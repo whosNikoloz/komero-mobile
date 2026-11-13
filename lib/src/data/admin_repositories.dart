@@ -282,3 +282,470 @@ class FaqRepository {
 
 final faqRepositoryProvider =
     Provider((ref) => FaqRepository(ref.watch(apiProvider)));
+
+// ─── Customers ───────────────────────────────────────────────────────────────
+
+/// `GET api/Customer` — one shopper as the list and the detail both show them.
+/// Operator-only: this is personal data, and the backend gates it on
+/// `customers.manage`.
+class Customer {
+  Customer({
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+    required this.email,
+    required this.phone,
+    required this.ordersCount,
+    required this.totalSpent,
+    required this.status,
+    this.joinDate,
+  });
+
+  factory Customer.fromJson(Map j) => Customer(
+        id: '${j['id'] ?? ''}',
+        firstName: '${j['firstName'] ?? ''}'.trim(),
+        lastName: '${j['lastName'] ?? ''}'.trim(),
+        email: '${j['email'] ?? ''}'.trim(),
+        phone: '${j['phone'] ?? ''}'.trim(),
+        ordersCount: (j['ordersCount'] ?? 0) as num,
+        totalSpent: (j['totalSpent'] ?? 0) as num,
+        status: '${j['status'] ?? ''}',
+        joinDate: DateTime.tryParse('${j['joinDate']}'),
+      );
+
+  final String id;
+  final String firstName;
+  final String lastName;
+  final String email;
+  final String phone;
+  final num ordersCount;
+  final num totalSpent;
+  final String status;
+  final DateTime? joinDate;
+
+  /// Falls back to the e-mail: a guest checkout leaves the name empty, and a
+  /// blank row is worse than an address.
+  String get name {
+    final full = '$firstName $lastName'.trim();
+
+    return full.isEmpty ? (email.isEmpty ? id : email) : full;
+  }
+}
+
+class CustomerRepository {
+  CustomerRepository(this._api);
+
+  final KomeroApi _api;
+
+  /// The list is paged server-side and carries no search parameter, so the
+  /// screen filters the page it has rather than asking for a query the API
+  /// does not take.
+  Future<({List<Customer> items, int total, bool hasMore})> list({
+    int page = 1,
+    int pageSize = 30,
+  }) async {
+    final res = await _api.get<Map<String, dynamic>>(
+      'api/Customer',
+      query: {'page': page, 'pageSize': pageSize},
+    );
+
+    return (
+      items: ((res['items'] ?? const []) as List)
+          .map((e) => Customer.fromJson(e as Map))
+          .toList(),
+      total: (res['totalCount'] ?? 0) as int,
+      hasMore: res['hasNextPage'] == true,
+    );
+  }
+}
+
+final customerRepositoryProvider =
+    Provider((ref) => CustomerRepository(ref.watch(apiProvider)));
+
+// ─── Operators (staff and permissions) ───────────────────────────────────────
+
+/// `GET User/operators` — who else can sign in to this store. An Owner has
+/// every permission implicitly, which is why [permissions] is empty on one.
+class Operator {
+  Operator({
+    required this.userId,
+    required this.email,
+    required this.username,
+    required this.isActive,
+    required this.role,
+    required this.permissions,
+  });
+
+  factory Operator.fromJson(Map j) => Operator(
+        userId: '${j['userId'] ?? ''}',
+        email: '${j['email'] ?? ''}',
+        username: (j['username'] as String?)?.trim(),
+        isActive: j['isActive'] != false,
+        role: '${j['role'] ?? 'Member'}',
+        permissions: ((j['permissions'] ?? const []) as List)
+            .map((e) => '$e')
+            .toList(),
+      );
+
+  final String userId;
+  final String email;
+  final String? username;
+  final bool isActive;
+
+  /// `Owner` or `Member`.
+  final String role;
+  final List<String> permissions;
+
+  bool get isOwner => role == 'Owner';
+
+  String get displayName =>
+      (username?.isNotEmpty ?? false) ? username! : email;
+}
+
+class OperatorRepository {
+  OperatorRepository(this._api);
+
+  final KomeroApi _api;
+
+  Future<List<Operator>> list() async {
+    final res = await _api.get<List<dynamic>>('User/operators');
+
+    return res.map((e) => Operator.fromJson(e as Map)).toList();
+  }
+
+  /// The permission keys this backend knows about. Fetched rather than
+  /// hardcoded: a phone that lists a stale vocabulary silently drops whatever
+  /// the store was actually granted.
+  Future<List<String>> permissionCatalog() async {
+    final res = await _api.get<List<dynamic>>('User/operators/permissions');
+
+    return res.map((e) => '$e').toList();
+  }
+
+  Future<void> add({
+    required String email,
+    required String password,
+    String? username,
+    required bool asOwner,
+    required List<String> permissions,
+  }) =>
+      _api.post<dynamic>(
+        'User/operators',
+        body: {
+          'email': email,
+          'password': password,
+          'username': ?username,
+          'asOwner': asOwner,
+          'permissions': asOwner ? const <String>[] : permissions,
+        },
+      );
+
+  Future<void> setPermissions({
+    required String userId,
+    required bool asOwner,
+    required List<String> permissions,
+  }) =>
+      _api.put<dynamic>(
+        'User/operators/$userId/permissions',
+        body: {
+          'asOwner': asOwner,
+          'permissions': asOwner ? const <String>[] : permissions,
+        },
+      );
+
+  Future<void> setActive({required String userId, required bool isActive}) =>
+      _api.put<dynamic>(
+        'User/operators/$userId/active',
+        query: {'isActive': isActive},
+      );
+
+  Future<void> remove(String userId) =>
+      _api.delete<dynamic>('User/operators/$userId');
+}
+
+final operatorRepositoryProvider =
+    Provider((ref) => OperatorRepository(ref.watch(apiProvider)));
+
+// ─── Delivery zones and rates ────────────────────────────────────────────────
+
+/// How a rule turns an order into a delivery cost.
+enum ShippingMethod {
+  flat(0),
+  weight(1),
+  orderValue(2),
+  distance(3);
+
+  const ShippingMethod(this.wire);
+
+  final int wire;
+
+  static ShippingMethod from(Object? value) {
+    final n = value is int ? value : int.tryParse('$value');
+
+    for (final m in ShippingMethod.values) {
+      if (m.wire == n) return m;
+    }
+
+    return ShippingMethod.flat;
+  }
+}
+
+/// One priced rule inside a zone. The phone edits the three numbers a shop
+/// actually changes — the base rate, free-delivery threshold and whether the
+/// rule is on — and leaves the weight and distance maths to the web.
+class ShippingRule {
+  ShippingRule({
+    required this.id,
+    required this.zoneId,
+    required this.name,
+    required this.method,
+    required this.baseRate,
+    required this.currency,
+    required this.isActive,
+    this.ratePerKg,
+    this.freeShippingThreshold,
+    this.ratePerKm,
+    this.minOrderValue,
+    this.maxOrderValue,
+    this.maxWeightKg,
+    this.estimatedDeliveryDays,
+    required this.priority,
+  });
+
+  factory ShippingRule.fromJson(Map j) => ShippingRule(
+        id: '${j['id'] ?? ''}',
+        zoneId: '${j['shippingZoneId'] ?? ''}',
+        name: '${j['name'] ?? ''}',
+        method: ShippingMethod.from(j['calculationMethod']),
+        baseRate: (j['baseRate'] ?? 0) as num,
+        currency: '${j['currency'] ?? 'GEL'}',
+        isActive: j['isActive'] != false,
+        ratePerKg: j['ratePerKg'] as num?,
+        freeShippingThreshold: j['freeShippingThreshold'] as num?,
+        ratePerKm: j['ratePerKm'] as num?,
+        minOrderValue: j['minOrderValue'] as num?,
+        maxOrderValue: j['maxOrderValue'] as num?,
+        maxWeightKg: j['maxWeightKg'] as num?,
+        estimatedDeliveryDays: j['estimatedDeliveryDays'] as num?,
+        priority: (j['priority'] ?? 0) as num,
+      );
+
+  final String id;
+  final String zoneId;
+  final String name;
+  final ShippingMethod method;
+  final num baseRate;
+  final String currency;
+  final bool isActive;
+  final num? ratePerKg;
+  final num? freeShippingThreshold;
+  final num? ratePerKm;
+  final num? minOrderValue;
+  final num? maxOrderValue;
+  final num? maxWeightKg;
+  final num? estimatedDeliveryDays;
+  final num priority;
+
+  /// `PUT Shipping/rules/{id}` replaces the rule, so an edit has to send
+  /// everything back, not just the fields the phone touched.
+  Map<String, dynamic> toJson({
+    num? baseRate,
+    num? freeShippingThreshold,
+    bool? isActive,
+  }) =>
+      {
+        'shippingZoneId': zoneId,
+        'name': name,
+        'calculationMethod': method.wire,
+        'baseRate': baseRate ?? this.baseRate,
+        'ratePerKg': ratePerKg,
+        'freeShippingThreshold':
+            freeShippingThreshold ?? this.freeShippingThreshold,
+        'ratePerKm': ratePerKm,
+        'minOrderValue': minOrderValue,
+        'maxOrderValue': maxOrderValue,
+        'maxWeightKg': maxWeightKg,
+        'currency': currency,
+        'estimatedDeliveryDays': estimatedDeliveryDays,
+        'priority': priority,
+        'isActive': isActive ?? this.isActive,
+      };
+}
+
+/// `GET Shipping/zones` — where the store delivers, with its rates.
+class ShippingZone {
+  ShippingZone({
+    required this.id,
+    required this.name,
+    required this.cities,
+    required this.isActive,
+    required this.isException,
+    required this.sortOrder,
+    required this.rules,
+    this.description,
+    this.districts,
+    required this.countryCode,
+  });
+
+  factory ShippingZone.fromJson(Map j) => ShippingZone(
+        id: '${j['id'] ?? ''}',
+        name: '${j['name'] ?? ''}',
+        cities: '${j['cities'] ?? ''}',
+        isActive: j['isActive'] != false,
+        isException: j['isException'] == true,
+        sortOrder: (j['sortOrder'] ?? 0) as num,
+        description: (j['description'] as String?)?.trim(),
+        districts: (j['districts'] as String?)?.trim(),
+        countryCode: '${j['countryCode'] ?? 'GE'}',
+        rules: ((j['rules'] ?? const []) as List)
+            .map((e) => ShippingRule.fromJson(e as Map))
+            .toList(),
+      );
+
+  final String id;
+  final String name;
+  final String cities;
+  final bool isActive;
+  final bool isException;
+  final num sortOrder;
+  final String? description;
+  final String? districts;
+  final String countryCode;
+  final List<ShippingRule> rules;
+
+  /// What a delivery to this zone costs before any free-delivery threshold:
+  /// the cheapest active rule, which is what a shopper would be quoted.
+  num? get fromRate {
+    final active = rules.where((r) => r.isActive).map((r) => r.baseRate);
+
+    return active.isEmpty ? null : active.reduce((a, b) => a < b ? a : b);
+  }
+
+  /// `PUT Shipping/zones/{id}` replaces the zone the same way rules do.
+  Map<String, dynamic> toJson({bool? isActive}) => {
+        'name': name,
+        'description': description,
+        'cities': cities,
+        'districts': districts,
+        'countryCode': countryCode,
+        'sortOrder': sortOrder,
+        'isException': isException,
+        'isActive': isActive ?? this.isActive,
+      };
+}
+
+class ShippingRepository {
+  ShippingRepository(this._api);
+
+  final KomeroApi _api;
+
+  Future<List<ShippingZone>> zones() async {
+    final res = await _api.get<List<dynamic>>(
+      'Shipping/zones',
+      query: {'activeOnly': false},
+    );
+
+    return (res.map((e) => ShippingZone.fromJson(e as Map)).toList()
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)));
+  }
+
+  Future<void> setZoneActive({
+    required ShippingZone zone,
+    required bool isActive,
+  }) =>
+      _api.put<dynamic>(
+        'Shipping/zones/${zone.id}',
+        body: zone.toJson(isActive: isActive),
+      );
+
+  Future<void> saveRule({
+    required ShippingRule rule,
+    num? baseRate,
+    num? freeShippingThreshold,
+    bool? isActive,
+  }) =>
+      _api.put<dynamic>(
+        'Shipping/rules/${rule.id}',
+        body: rule.toJson(
+          baseRate: baseRate,
+          freeShippingThreshold: freeShippingThreshold,
+          isActive: isActive,
+        ),
+      );
+}
+
+final shippingRepositoryProvider =
+    Provider((ref) => ShippingRepository(ref.watch(apiProvider)));
+
+// ─── Integrations (payment and delivery providers) ───────────────────────────
+
+/// `GET api/Integration/statuses` — one connected service: a payment gateway,
+/// a courier, an ERP. The phone reports and switches these; the credentials
+/// behind them are typed on the web, where a long secret can be pasted.
+class IntegrationStatus {
+  IntegrationStatus({
+    required this.integrationType,
+    required this.name,
+    required this.category,
+    required this.isEnabled,
+    required this.isPrimary,
+  });
+
+  factory IntegrationStatus.fromJson(Map j) => IntegrationStatus(
+        integrationType: (j['integrationType'] ?? 0) as int,
+        name: '${j['integrationTypeName'] ?? ''}',
+        category: '${j['category'] ?? ''}',
+        isEnabled: j['isEnabled'] == true,
+        isPrimary: j['isPrimary'] == true,
+      );
+
+  final int integrationType;
+  final String name;
+
+  /// `Payment`, `Delivery`, `Erp`… as the backend words it.
+  final String category;
+  final bool isEnabled;
+  final bool isPrimary;
+}
+
+class IntegrationRepository {
+  IntegrationRepository(this._api);
+
+  final KomeroApi _api;
+
+  Future<List<IntegrationStatus>> statuses() async {
+    final res = await _api.get<Map<String, dynamic>>(
+      'api/Integration/statuses',
+    );
+
+    return ((res['integrations'] ?? const []) as List)
+        .map((e) => IntegrationStatus.fromJson(e as Map))
+        .toList();
+  }
+
+  /// Switching one off stops the storefront offering it. Switching it back on
+  /// is a web job: enabling takes the configuration with it, and that means
+  /// pasting keys.
+  Future<void> disable(int integrationType) => _api.post<dynamic>(
+        'api/Integration/disable',
+        body: {'integrationType': integrationType},
+      );
+
+  /// Asks the backend to call the provider. Answers whatever the provider
+  /// said, so the message is shown as it comes.
+  Future<({bool ok, String message})> test(int integrationType) async {
+    final res = await _api.post<Map<String, dynamic>>(
+      'api/Integration/test/$integrationType',
+    );
+
+    // The backend answers `success: false` on a refusal and leaves the field
+    // out when it worked, so only an explicit false is a failure.
+    return (
+      ok: res['success'] != false,
+      message: '${res['message'] ?? ''}',
+    );
+  }
+}
+
+final integrationRepositoryProvider =
+    Provider((ref) => IntegrationRepository(ref.watch(apiProvider)));

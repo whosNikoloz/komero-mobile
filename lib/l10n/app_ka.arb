@@ -403,5 +403,182 @@
   "noRecentSearches": "ბოლო ძიებები არ არის",
   "navigation": "ნავიგაცია",
   "searchEverything": "ძებნა პროდუქტებში, შეკვეთებში, გვერდებზე",
-  "clearRecent": "გასუფთავება"
+  "clearRecent": "გასუფთავება",
+  "refundPayment": "თანხის დაბრუნება",
+  "refundThroughGateway": "თანხა უბრუნდება {provider}-ის გავლით. დადასტურებამდე გადახედეთ შეჯამებას.",
+  "refundAmount": "თანხა",
+  "refundAmountHint": "დატოვეთ ცარიელი, რომ დაბრუნდეს გადახდაზე დარჩენილი მთლიანი თანხა.",
+  "refundAmountInvalid": "შეიყვანეთ დადებითი თანხა.",
+  "refundReason": "მიზეზი",
+  "refundReasonHint": "მომხმარებელმა დააბრუნა ერთი პროდუქტი",
+  "refundReview": "დაბრუნების გადახედვა",
+  "refundNow": "თანხის დაბრუნება",
+  "refundAlreadyRefunded": "უკვე დაბრუნებული",
+  "refundFullNotice": "სრული დაბრუნება შეკვეთას გადაიყვანს „დაბრუნებულ“ სტატუსში: მარაგი უბრუნდება გაყიდვას და მომხმარებელს ეგზავნება იმეილი.",
+  "refundBogNotice": "BOG-ის დაბრუნება ელოდება ბანკის პასუხს და შეიძლება 20 წამამდე გაგრძელდეს. განვადებით გადახდა მხოლოდ სრულად ბრუნდება.",
+  "refundSent": "თანხა დაბრუნდა",
+  "refundUnconfirmedHint": "შეამოწმეთ გადახდა ბანკის პორტალში. მოგვიანებით ხელახლა გაშვება უსაფრთხოა.",
+  "@refundThroughGateway": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "tabAi": "AI",
+  "ordersByStatus": "შეკვეთები სტატუსით",
+  "sortMostContacted": "ყველაზე მეტი კონტაქტი",
+  "sortMostCheckouts": "ყველაზე მეტი ჩექაუთი",
+  "sortMostAbandoned": "ყველაზე მეტად მიტოვებული",
+  "aiVisits": "AI ვიზიტები",
+  "aiShare": "წილი ვიზიტებში",
+  "aiFailures": "შეცდომები",
+  "aiConversion": "AI კონვერსია",
+  "nonAiConversion": "AI-ის გარეშე",
+  "aiCarts": "AI კალათები",
+  "aiFeatures": "AI ფუნქციები",
+  "aiUses": "გამოყენება",
+  "aiQuestions": "რას კითხავდნენ მომხმარებლები",
+  "aiSearches": "AI ძიებები",
+  "aiCartRecovery": "კალათის აღდგენა",
+  "aiRecoveryShown": "ნაჩვენები",
+  "aiRecoveryContinued": "გააგრძელა შოპინგი",
+  "aiRecoveryOrders": "შემდეგ შეკვეთა",
+  "aiAnsweredWithoutProducts": "{count} პასუხი პროდუქტის გარეშე",
+  "aiZeroHits": "{count}-ჯერ ვერაფერი მოიძებნა",
+  "aiFeatureChat": "ჩატი",
+  "aiFeatureSearch": "AI ძიება",
+  "aiFeatureHighlights": "პროდუქტის მთავარი",
+  "aiFeatureRecommendations": "რეკომენდაციები",
+  "aiFeatureCompare": "შედარება",
+  "aiFeatureCartRecovery": "კალათის აღდგენა",
+  "@aiAnsweredWithoutProducts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@aiZeroHits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeSetup": "მაღაზიის კონფიგურაცია",
+  "staff": "თანამშრომლები და უფლებები",
+  "customerSince": "მომხმარებელი {date}-დან",
+  "searchCustomers": "ძიება სახელით, იმეილით ან ნომრით",
+  "showingOf": "ნაჩვენებია {shown} / {total}",
+  "loadMore": "მეტის ჩატვირთვა",
+  "ordersCount": "{count, plural, =1{1 შეკვეთა} other{{count} შეკვეთა}}",
+  "totalSpent": "სულ დახარჯული",
+  "invoice": "ინვოისი",
+  "permissions": "უფლებები",
+  "permissionCount": "{count, plural, =0{უფლებების გარეშე} =1{1 უფლება} other{{count} უფლება}}",
+  "fullAccess": "სრული წვდომა",
+  "ownerOnly": "თანამშრომლებს მხოლოდ მაღაზიის მფლობელი მართავს.",
+  "ownerMeansEverything": "მფლობელს ყველაფერის უფლება აცვია, თანამშრომლების მართვის ჩათვლით.",
+  "inviteOperator": "ოპერატორის დამატება",
+  "nameOptional": "სახელი (არასავალდებულო)",
+  "passwordHint": "მინიმუმ 6 სიმბოლო",
+  "suspend": "შეცერება",
+  "suspended": "შეცერებული",
+  "reactivate": "აღდგენა",
+  "remove": "წაშლა",
+  "removeOperator": "ოპერატორის წაშლა",
+  "removeOperatorWarning": "{email} დაკარგავს ამ მაღაზიაზე წვდომას.",
+  "deliveryZones": "მიწოდების ზონები",
+  "deliveryRate": "მიწოდების ფასი",
+  "deliveryFrom": "{amount}-დან",
+  "deliveryDays": "{count, plural, =1{1 დღე} other{{count} დღე}}",
+  "freeOver": "უფასო {amount}-ზე მეტზე",
+  "freeDeliveryOver": "უფასო მიწოდება თანხიდან",
+  "freeDeliveryHint": "დატოვეთ ცარიელი, თუ უფასო მიწოდება არ გჭირდებათ.",
+  "noDeliveryZones": "მიწოდების ზონები ჯერ არ არის",
+  "noDeliveryRules": "ამ ზონაში ფასები არ არის",
+  "methodFlat": "ფიქსირებული",
+  "methodWeight": "წონით",
+  "methodOrderValue": "შეკვეთის თანხით",
+  "methodDistance": "მანძილით",
+  "deliveryWebNote": "ახალი ზონები, წონის დიაპაზონები და მანძილის ტარიფები ვებ ადმინში იქმნება.",
+  "integrations": "ინტეგრაციები",
+  "noIntegrations": "ინტეგრაციები არ არის დაკავშირებული",
+  "integrationsWebNote": "პროვაიდერის დაკავშირება გასაღებებს მოითხოვს, ამიტომ ეს ვებ ადმინში ხდება. აქედან შეგიძლიათ შემოწმება და გამორთვა.",
+  "testConnection": "კავშირის შემოწმება",
+  "connectionOk": "კავშირი წარმატებულია",
+  "connectionFailed": "კავშირი ვერ დამყარდა",
+  "disable": "გამორთვა",
+  "disableIntegration": "ინტეგრაციის გამორთვა",
+  "disableIntegrationWarning": "{name} მაღაზიაში აღარ შემოგთავაზდებათ, სანამ ვებ ადმინიდან არ ჩაირთვება.",
+  "enabled": "ჩართული",
+  "disabled": "გამორთული",
+  "primary": "ძირითადი",
+  "@customerSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@showingOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@ordersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@permissionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@removeOperatorWarning": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "@deliveryFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@deliveryDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@freeOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@disableIntegrationWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -139,6 +139,20 @@ class StatsRepository {
         .toList();
   }
 
+  /// What the storefront's AI was asked, which of its surfaces got used, and
+  /// whether the visits that used it converted better than the ones that did
+  /// not.
+  Future<AiUsageReport> aiUsage({DateTime? from, DateTime? to}) async =>
+      AiUsageReport.fromJson(
+        await _api.get<Map<String, dynamic>>(
+          'api/admin/behavior/ai',
+          query: {
+            if (from != null) 'from': _d(from),
+            if (to != null) 'to': _d(to),
+          },
+        ),
+      );
+
   /// Checkouts that were started and never finished.
   Future<Paged<AbandonedSession>> abandonedCheckouts({
     DateTime? from,
@@ -193,6 +207,45 @@ class OrderRepository {
         _camel(await _api.get<Map<String, dynamic>>('Order/get-order-by-$id')),
       );
 
+  /// `GET Order/invoice/{id}` — the order's invoice as a PDF, straight off
+  /// dio so the bytes are not pushed through the JSON decoder. The same
+  /// interceptor adds the operator token and the store domain.
+  Future<({List<int> bytes, String fileName})> invoice(String orderId) async {
+    final res = await _api.dio.get<List<int>>(
+      'Order/invoice/$orderId',
+      options: Options(responseType: ResponseType.bytes),
+    );
+
+    final status = res.statusCode ?? 0;
+
+    if (status < 200 || status >= 300) {
+      throw ApiException(status, 'Invoice error $status');
+    }
+
+    final disposition = res.headers.value('content-disposition') ?? '';
+    final match = RegExp('filename="?([^";]+)"?').firstMatch(disposition);
+
+    return (
+      bytes: res.data ?? const <int>[],
+      fileName: match?.group(1) ?? 'invoice-$orderId.pdf',
+    );
+  }
+
+  /// `GET Order/get-user-orders` — one customer's orders, newest first. The
+  /// same paged envelope as the main list.
+  Future<List<OrderSummary>> byCustomer(
+    String customerId, {
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    final res = await _api.get<Map<String, dynamic>>(
+      'Order/get-user-orders',
+      query: {'userId': customerId, 'page': page, 'pageSize': pageSize},
+    );
+
+    return Paged.fromJson(_camel(res), OrderSummary.fromJson).data;
+  }
+
   /// `PUT Order/update-order-status`. The body is PascalCase — the backend does
   /// not camel-case this one. Fulfilment is this call with
   /// `status: shipped` + a tracking number.
@@ -212,6 +265,37 @@ class OrderRepository {
           'TrackingNumber': trackingNumber,
           'EstimatedDelivery': estimatedDelivery?.toIso8601String(),
         },
+      );
+
+  /// `POST api/admin/orders/{id}/refund` — sends a card payment back through
+  /// the gateway it was paid with (United Payment, BOG or Flitt). Guarded
+  /// write: call it once with `dryRun: true`, show the summary, then call it
+  /// again with `dryRun: false` and the `confirmToken` the dry run returned.
+  ///
+  /// Leave [amount] null to refund everything left on the payment. A full
+  /// refund moves the order to Refunded (stock back on sale, sales reversed,
+  /// customer emailed); a partial one leaves the status and marks the payment
+  /// `PartialReturned`.
+  ///
+  /// Money first, order second: nothing is recorded until the gateway answers,
+  /// which for BOG means waiting on the bank for up to ~20s.
+  Future<RefundResult> refund({
+    required String orderId,
+    required bool dryRun,
+    num? amount,
+    String? reason,
+    String? confirmToken,
+  }) async =>
+      RefundResult.fromJson(
+        await _api.post<Map<String, dynamic>>(
+          'api/admin/orders/$orderId/refund',
+          body: {
+            'amount': ?amount,
+            if (reason != null && reason.isNotEmpty) 'reason': reason,
+            'dryRun': dryRun,
+            'confirmToken': ?confirmToken,
+          },
+        ),
       );
 
   Future<void> cancel({

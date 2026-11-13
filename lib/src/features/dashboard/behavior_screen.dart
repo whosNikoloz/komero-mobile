@@ -50,6 +50,12 @@ final productBehaviorProvider = FutureProvider((ref) {
   );
 });
 
+final aiUsageProvider = FutureProvider((ref) {
+  final r = ref.watch(statsRangeProvider);
+
+  return ref.watch(statsRepositoryProvider).aiUsage(from: r.from, to: r.to);
+});
+
 final abandonedProvider = FutureProvider((ref) {
   final repo = ref.watch(statsRepositoryProvider);
   final range = ref.watch(statsRangeProvider);
@@ -62,7 +68,7 @@ final abandonedProvider = FutureProvider((ref) {
 /// for, which products they looked at, and the checkouts they walked away
 /// from. Home answers "how is the store doing"; this answers "why".
 ///
-/// Three tabs rather than one long scroll. Stacked, the four lists ran to
+/// Tabs rather than one long scroll. Stacked, the four lists ran to
 /// several screens of scrolling and the funnel — the one thing that explains
 /// all of them — was off screen by the time an operator reached the numbers
 /// it explains. A tab is a phone's version of putting them side by side.
@@ -75,7 +81,7 @@ class BehaviorScreen extends ConsumerWidget {
     final l = context.l;
 
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: AppScaffold(
         title: l.customerBehavior,
         body: Column(
@@ -118,6 +124,7 @@ class BehaviorScreen extends ConsumerWidget {
                         Tab(text: l.tabOverview),
                         Tab(text: l.tabTraffic),
                         Tab(text: l.tabCatalog),
+                        Tab(text: l.tabAi),
                       ],
                     ),
                   ),
@@ -126,7 +133,12 @@ class BehaviorScreen extends ConsumerWidget {
             ),
             const Expanded(
               child: TabBarView(
-                children: [_OverviewTab(), _TrafficTab(), _CatalogTab()],
+                children: [
+                  _OverviewTab(),
+                  _TrafficTab(),
+                  _CatalogTab(),
+                  _AiTab(),
+                ],
               ),
             ),
           ],
@@ -627,8 +639,11 @@ class _Products extends ConsumerWidget {
           BehaviorSort.views => l.sortMostViewed,
           BehaviorSort.cart => l.sortMostAddedToCart,
           BehaviorSort.wishlists => l.sortMostWishlisted,
+          BehaviorSort.contacts => l.sortMostContacted,
+          BehaviorSort.checkouts => l.sortMostCheckouts,
           BehaviorSort.sold => l.sortBestSelling,
           BehaviorSort.lowCartRate => l.sortLowestCartRate,
+          BehaviorSort.abandoned => l.sortMostAbandoned,
         };
 
     return _Section(
@@ -867,6 +882,204 @@ class _RowTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The storefront AI, as the one comparison that decides whether it is worth
+/// anything — did the visits that used it buy more often than the rest — with
+/// the evidence under it: which surfaces got used, what shoppers asked, what
+/// the AI found nothing for, and what the recovery message did.
+class _AiTab extends ConsumerWidget {
+  const _AiTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final c = context.c;
+    final tag = context.localeTag;
+    final report = ref.watch(aiUsageProvider);
+
+    String featureLabel(String wire) => switch (wire.toLowerCase()) {
+          'chat' => l.aiFeatureChat,
+          'search' => l.aiFeatureSearch,
+          'highlights' => l.aiFeatureHighlights,
+          'recommendations' => l.aiFeatureRecommendations,
+          'compare' => l.aiFeatureCompare,
+          'cart_recovery' => l.aiFeatureCartRecovery,
+          _ => wire,
+        };
+
+    return _Tab(
+      onRefresh: () async {
+        ref.invalidate(aiUsageProvider);
+        await ref.read(aiUsageProvider.future);
+      },
+      children: [
+        AsyncView(
+          value: report,
+          onRetry: () => ref.invalidate(aiUsageProvider),
+          loading: const Padding(
+            padding: EdgeInsets.symmetric(vertical: 60),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          data: (r) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Panel(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _Cell(
+                            label: l.aiVisits,
+                            value: compactNumber(r.aiSessions, locale: tag),
+                          ),
+                        ),
+                        Expanded(
+                          child: _Cell(
+                            label: l.aiShare,
+                            value: '${r.aiShare.toStringAsFixed(0)}%',
+                          ),
+                        ),
+                        Expanded(
+                          child: _Cell(
+                            label: l.aiFailures,
+                            value: compactNumber(r.failures, locale: tag),
+                            warn: r.failures > 0,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      child: Divider(height: 1, thickness: 1, color: c.border),
+                    ),
+                    // The whole point of the tab: the two conversion rates
+                    // side by side. One number on its own says nothing about
+                    // whether the AI earned its keep.
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _Cell(
+                            label: l.aiConversion,
+                            value: '${r.aiConversionRate.toStringAsFixed(1)}%',
+                          ),
+                        ),
+                        Expanded(
+                          child: _Cell(
+                            label: l.nonAiConversion,
+                            value:
+                                '${r.otherConversionRate.toStringAsFixed(1)}%',
+                          ),
+                        ),
+                        Expanded(
+                          child: _Cell(
+                            label: l.aiCarts,
+                            value: compactNumber(r.aiCartSessions, locale: tag),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              if (r.features.isNotEmpty) ...[
+                SectionTitle(l.aiFeatures),
+                Panel(
+                  padding: EdgeInsets.zero,
+                  child: _Rows([
+                    for (final f in r.features)
+                      _Row(
+                        label: featureLabel(f.feature),
+                        value: compactNumber(f.uses, locale: tag),
+                        valueSub: l.aiUses,
+                        sub: '${l.sessions}: ${compactNumber(f.sessions, locale: tag)}'
+                            ' · ${f.conversionRate.toStringAsFixed(0)}%'
+                            '${f.failures > 0 ? ' · ${l.aiFailures}: ${f.failures}' : ''}',
+                        subIsWarning: f.failures > 0,
+                      ),
+                  ]),
+                ),
+                const SizedBox(height: 18),
+              ],
+              if (r.questions.isNotEmpty) ...[
+                SectionTitle(l.aiQuestions),
+                Panel(
+                  padding: EdgeInsets.zero,
+                  child: _Rows([
+                    for (final q in r.questions.take(15))
+                      _Row(
+                        label: q.text,
+                        value: compactNumber(q.times, locale: tag),
+                        // Asked and answered without a product is either a
+                        // catalog gap or a question the shop should answer on
+                        // a page instead.
+                        sub: q.answeredWithProducts < q.times
+                            ? l.aiAnsweredWithoutProducts(
+                                (q.times - q.answeredWithProducts).toInt(),
+                              )
+                            : null,
+                        subIsWarning: q.answeredWithProducts < q.times,
+                      ),
+                  ]),
+                ),
+                const SizedBox(height: 18),
+              ],
+              if (r.searches.isNotEmpty) ...[
+                SectionTitle(l.aiSearches),
+                Panel(
+                  padding: EdgeInsets.zero,
+                  child: _Rows([
+                    for (final s in r.searches.take(15))
+                      _Row(
+                        label: s.term,
+                        value: compactNumber(s.searches, locale: tag),
+                        sub: s.zeroAiHits > 0
+                            ? l.aiZeroHits(s.zeroAiHits.toInt())
+                            : null,
+                        subIsWarning: s.zeroAiHits > 0,
+                      ),
+                  ]),
+                ),
+                const SizedBox(height: 18),
+              ],
+              if (!r.cartRecovery.isEmpty) ...[
+                SectionTitle(l.aiCartRecovery),
+                Panel(
+                  padding: EdgeInsets.zero,
+                  child: _Rows([
+                    _Row(
+                      label: l.aiRecoveryShown,
+                      value: compactNumber(r.cartRecovery.shown, locale: tag),
+                    ),
+                    _Row(
+                      label: l.aiRecoveryContinued,
+                      value:
+                          compactNumber(r.cartRecovery.continued, locale: tag),
+                    ),
+                    _Row(
+                      label: l.aiRecoveryOrders,
+                      value: compactNumber(
+                        r.cartRecovery.orderSessions,
+                        locale: tag,
+                      ),
+                    ),
+                  ]),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

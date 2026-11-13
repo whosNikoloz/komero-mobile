@@ -9,8 +9,12 @@ import '../../core/theme/tokens.dart';
 import '../../l10n_ext.dart';
 import '../../data/branding.dart';
 import '../../widgets/app_scaffold.dart';
+import '../customers/customers_screen.dart';
 import '../store/content_screens.dart';
 import '../store/promotions_screen.dart';
+import 'delivery_screen.dart';
+import 'integrations_screen.dart';
+import 'staff_screen.dart';
 import '../../widgets/branding.dart';
 import '../shell/app_shell.dart' show kNavClearance;
 import '../../widgets/language_picker.dart';
@@ -87,6 +91,44 @@ class SettingsScreen extends ConsumerWidget {
                 label: l.faqs,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const FaqsScreen()),
+                ),
+              ),
+            ],
+          ),
+          _GroupHeader(l.storeSetup),
+          _Group(
+            children: [
+              // The configuration an operator does change away from the desk:
+              // who may sign in, what delivery costs, and whether a provider
+              // is still answering.
+              _Row(
+                icon: Icons.people_rounded,
+                label: l.customers,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CustomersScreen()),
+                ),
+              ),
+              _Row(
+                icon: Icons.badge_rounded,
+                label: l.staff,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const StaffScreen()),
+                ),
+              ),
+              _Row(
+                icon: Icons.local_shipping_rounded,
+                label: l.deliveryZones,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const DeliveryScreen()),
+                ),
+              ),
+              _Row(
+                icon: Icons.extension_rounded,
+                label: l.integrations,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const IntegrationsScreen(),
+                  ),
                 ),
               ),
             ],

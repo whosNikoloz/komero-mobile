@@ -1148,4 +1148,325 @@ class LRu extends L {
 
   @override
   String get clearRecent => 'Очистить';
+
+  @override
+  String get refundPayment => 'Вернуть платёж';
+
+  @override
+  String refundThroughGateway(String provider) {
+    return 'Деньги вернутся через $provider. Проверьте сводку перед подтверждением.';
+  }
+
+  @override
+  String get refundAmount => 'Сумма';
+
+  @override
+  String get refundAmountHint =>
+      'Оставьте пустым, чтобы вернуть всё, что осталось на платеже.';
+
+  @override
+  String get refundAmountInvalid => 'Введите положительную сумму.';
+
+  @override
+  String get refundReason => 'Причина';
+
+  @override
+  String get refundReasonHint => 'Клиент вернул один товар';
+
+  @override
+  String get refundReview => 'Проверить возврат';
+
+  @override
+  String get refundNow => 'Вернуть сейчас';
+
+  @override
+  String get refundAlreadyRefunded => 'Уже возвращено';
+
+  @override
+  String get refundFullNotice =>
+      'Полный возврат переводит заказ в статус «Возвращён»: товар возвращается в продажу, клиенту отправляется письмо.';
+
+  @override
+  String get refundBogNotice =>
+      'Возврат через BOG ждёт ответа банка и может занять до 20 секунд. Рассрочку можно вернуть только полностью.';
+
+  @override
+  String get refundSent => 'Возврат отправлен';
+
+  @override
+  String get refundUnconfirmedHint =>
+      'Проверьте платёж в портале банка. Повторный запуск возврата позже безопасен.';
+
+  @override
+  String get tabAi => 'AI';
+
+  @override
+  String get ordersByStatus => 'Заказы по статусам';
+
+  @override
+  String get sortMostContacted => 'Больше всего обращений';
+
+  @override
+  String get sortMostCheckouts => 'Больше всего оформлений';
+
+  @override
+  String get sortMostAbandoned => 'Больше всего брошено';
+
+  @override
+  String get aiVisits => 'Визиты с AI';
+
+  @override
+  String get aiShare => 'Доля визитов';
+
+  @override
+  String get aiFailures => 'Сбои';
+
+  @override
+  String get aiConversion => 'Конверсия с AI';
+
+  @override
+  String get nonAiConversion => 'Без AI';
+
+  @override
+  String get aiCarts => 'Корзины с AI';
+
+  @override
+  String get aiFeatures => 'Функции AI';
+
+  @override
+  String get aiUses => 'обращений';
+
+  @override
+  String get aiQuestions => 'О чём спрашивали покупатели';
+
+  @override
+  String get aiSearches => 'AI-поиск';
+
+  @override
+  String get aiCartRecovery => 'Возврат корзины';
+
+  @override
+  String get aiRecoveryShown => 'Показано';
+
+  @override
+  String get aiRecoveryContinued => 'Продолжили покупки';
+
+  @override
+  String get aiRecoveryOrders => 'Заказали после';
+
+  @override
+  String aiAnsweredWithoutProducts(int count) {
+    return '$count ответов без товара';
+  }
+
+  @override
+  String aiZeroHits(int count) {
+    return '$count раз ничего не найдено';
+  }
+
+  @override
+  String get aiFeatureChat => 'Чат';
+
+  @override
+  String get aiFeatureSearch => 'AI-поиск';
+
+  @override
+  String get aiFeatureHighlights => 'Главное о товаре';
+
+  @override
+  String get aiFeatureRecommendations => 'Рекомендации';
+
+  @override
+  String get aiFeatureCompare => 'Сравнение';
+
+  @override
+  String get aiFeatureCartRecovery => 'Возврат корзины';
+
+  @override
+  String get storeSetup => 'Настройки магазина';
+
+  @override
+  String get staff => 'Сотрудники и права';
+
+  @override
+  String customerSince(String date) {
+    return 'Клиент с $date';
+  }
+
+  @override
+  String get searchCustomers => 'Поиск по имени, почте или телефону';
+
+  @override
+  String showingOf(int shown, int total) {
+    return 'Показано $shown из $total';
+  }
+
+  @override
+  String get loadMore => 'Показать ещё';
+
+  @override
+  String ordersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заказов',
+      one: '1 заказ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get totalSpent => 'Всего потрачено';
+
+  @override
+  String get invoice => 'Счёт';
+
+  @override
+  String get permissions => 'Права';
+
+  @override
+  String permissionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count прав',
+      one: '1 право',
+      zero: 'Без прав',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fullAccess => 'Полный доступ';
+
+  @override
+  String get ownerOnly => 'Сотрудниками управляет только владелец магазина.';
+
+  @override
+  String get ownerMeansEverything =>
+      'Владельцу доступно всё, включая управление сотрудниками.';
+
+  @override
+  String get inviteOperator => 'Добавить оператора';
+
+  @override
+  String get nameOptional => 'Имя (необязательно)';
+
+  @override
+  String get passwordHint => 'Минимум 6 символов';
+
+  @override
+  String get suspend => 'Приостановить';
+
+  @override
+  String get suspended => 'Приостановлен';
+
+  @override
+  String get reactivate => 'Восстановить';
+
+  @override
+  String get remove => 'Удалить';
+
+  @override
+  String get removeOperator => 'Удалить оператора';
+
+  @override
+  String removeOperatorWarning(String email) {
+    return '$email потеряет доступ к этому магазину.';
+  }
+
+  @override
+  String get deliveryZones => 'Зоны доставки';
+
+  @override
+  String get deliveryRate => 'Стоимость доставки';
+
+  @override
+  String deliveryFrom(String amount) {
+    return 'От $amount';
+  }
+
+  @override
+  String deliveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дней',
+      one: '1 день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String freeOver(String amount) {
+    return 'Бесплатно от $amount';
+  }
+
+  @override
+  String get freeDeliveryOver => 'Бесплатная доставка от';
+
+  @override
+  String get freeDeliveryHint =>
+      'Оставьте пустым, если бесплатной доставки нет.';
+
+  @override
+  String get noDeliveryZones => 'Зон доставки пока нет';
+
+  @override
+  String get noDeliveryRules => 'В этой зоне нет тарифов';
+
+  @override
+  String get methodFlat => 'Фиксированная';
+
+  @override
+  String get methodWeight => 'По весу';
+
+  @override
+  String get methodOrderValue => 'По сумме заказа';
+
+  @override
+  String get methodDistance => 'По расстоянию';
+
+  @override
+  String get deliveryWebNote =>
+      'Новые зоны, весовые диапазоны и тарифы по расстоянию создаются в веб-админке.';
+
+  @override
+  String get integrations => 'Интеграции';
+
+  @override
+  String get noIntegrations => 'Интеграции не подключены';
+
+  @override
+  String get integrationsWebNote =>
+      'Подключение провайдера требует ключей, поэтому делается в веб-админке. Здесь можно проверить и отключить.';
+
+  @override
+  String get testConnection => 'Проверить подключение';
+
+  @override
+  String get connectionOk => 'Подключение успешно';
+
+  @override
+  String get connectionFailed => 'Не удалось подключиться';
+
+  @override
+  String get disable => 'Отключить';
+
+  @override
+  String get disableIntegration => 'Отключить интеграцию';
+
+  @override
+  String disableIntegrationWarning(String name) {
+    return '$name перестанет предлагаться в магазине, пока его не включат из веб-админки.';
+  }
+
+  @override
+  String get enabled => 'Вкл';
+
+  @override
+  String get disabled => 'Выкл';
+
+  @override
+  String get primary => 'Основной';
 }

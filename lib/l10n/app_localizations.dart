@@ -2144,6 +2144,546 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Clear'**
   String get clearRecent;
+
+  /// No description provided for @refundPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund payment'**
+  String get refundPayment;
+
+  /// No description provided for @refundThroughGateway.
+  ///
+  /// In en, this message translates to:
+  /// **'Money goes back through {provider}. Review the summary before confirming.'**
+  String refundThroughGateway(String provider);
+
+  /// No description provided for @refundAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get refundAmount;
+
+  /// No description provided for @refundAmountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to refund everything left on the payment.'**
+  String get refundAmountHint;
+
+  /// No description provided for @refundAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive amount.'**
+  String get refundAmountInvalid;
+
+  /// No description provided for @refundReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get refundReason;
+
+  /// No description provided for @refundReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer returned one item'**
+  String get refundReasonHint;
+
+  /// No description provided for @refundReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review refund'**
+  String get refundReview;
+
+  /// No description provided for @refundNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund now'**
+  String get refundNow;
+
+  /// No description provided for @refundAlreadyRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Already refunded'**
+  String get refundAlreadyRefunded;
+
+  /// No description provided for @refundFullNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'A full refund moves the order to Refunded: stock goes back on sale and the customer is emailed.'**
+  String get refundFullNotice;
+
+  /// No description provided for @refundBogNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'BOG refunds wait for the bank and can take up to 20 seconds. Installment payments can only be refunded in full.'**
+  String get refundBogNotice;
+
+  /// No description provided for @refundSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund sent'**
+  String get refundSent;
+
+  /// No description provided for @refundUnconfirmedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the payment in the bank portal. Running the refund again later is safe.'**
+  String get refundUnconfirmedHint;
+
+  /// No description provided for @tabAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI'**
+  String get tabAi;
+
+  /// No description provided for @ordersByStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders by status'**
+  String get ordersByStatus;
+
+  /// No description provided for @sortMostContacted.
+  ///
+  /// In en, this message translates to:
+  /// **'Most contacted'**
+  String get sortMostContacted;
+
+  /// No description provided for @sortMostCheckouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Most checkouts'**
+  String get sortMostCheckouts;
+
+  /// No description provided for @sortMostAbandoned.
+  ///
+  /// In en, this message translates to:
+  /// **'Most abandoned'**
+  String get sortMostAbandoned;
+
+  /// No description provided for @aiVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'AI visits'**
+  String get aiVisits;
+
+  /// No description provided for @aiShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of visits'**
+  String get aiShare;
+
+  /// No description provided for @aiFailures.
+  ///
+  /// In en, this message translates to:
+  /// **'Failures'**
+  String get aiFailures;
+
+  /// No description provided for @aiConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'AI conversion'**
+  String get aiConversion;
+
+  /// No description provided for @nonAiConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Without AI'**
+  String get nonAiConversion;
+
+  /// No description provided for @aiCarts.
+  ///
+  /// In en, this message translates to:
+  /// **'AI carts'**
+  String get aiCarts;
+
+  /// No description provided for @aiFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features'**
+  String get aiFeatures;
+
+  /// No description provided for @aiUses.
+  ///
+  /// In en, this message translates to:
+  /// **'uses'**
+  String get aiUses;
+
+  /// No description provided for @aiQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'What shoppers asked'**
+  String get aiQuestions;
+
+  /// No description provided for @aiSearches.
+  ///
+  /// In en, this message translates to:
+  /// **'AI searches'**
+  String get aiSearches;
+
+  /// No description provided for @aiCartRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart recovery'**
+  String get aiCartRecovery;
+
+  /// No description provided for @aiRecoveryShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown'**
+  String get aiRecoveryShown;
+
+  /// No description provided for @aiRecoveryContinued.
+  ///
+  /// In en, this message translates to:
+  /// **'Continued shopping'**
+  String get aiRecoveryContinued;
+
+  /// No description provided for @aiRecoveryOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered after'**
+  String get aiRecoveryOrders;
+
+  /// No description provided for @aiAnsweredWithoutProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} answered without a product'**
+  String aiAnsweredWithoutProducts(int count);
+
+  /// No description provided for @aiZeroHits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} found nothing'**
+  String aiZeroHits(int count);
+
+  /// No description provided for @aiFeatureChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get aiFeatureChat;
+
+  /// No description provided for @aiFeatureSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'AI search'**
+  String get aiFeatureSearch;
+
+  /// No description provided for @aiFeatureHighlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Product highlights'**
+  String get aiFeatureHighlights;
+
+  /// No description provided for @aiFeatureRecommendations.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendations'**
+  String get aiFeatureRecommendations;
+
+  /// No description provided for @aiFeatureCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get aiFeatureCompare;
+
+  /// No description provided for @aiFeatureCartRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart recovery'**
+  String get aiFeatureCartRecovery;
+
+  /// No description provided for @storeSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Store setup'**
+  String get storeSetup;
+
+  /// No description provided for @staff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff and permissions'**
+  String get staff;
+
+  /// No description provided for @customerSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer since {date}'**
+  String customerSince(String date);
+
+  /// No description provided for @searchCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, e-mail or phone'**
+  String get searchCustomers;
+
+  /// No description provided for @showingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}'**
+  String showingOf(int shown, int total);
+
+  /// No description provided for @loadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get loadMore;
+
+  /// No description provided for @ordersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 order} other{{count} orders}}'**
+  String ordersCount(int count);
+
+  /// No description provided for @totalSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Total spent'**
+  String get totalSpent;
+
+  /// No description provided for @invoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get invoice;
+
+  /// No description provided for @permissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get permissions;
+
+  /// No description provided for @permissionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No permissions} =1{1 permission} other{{count} permissions}}'**
+  String permissionCount(int count);
+
+  /// No description provided for @fullAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Full access'**
+  String get fullAccess;
+
+  /// No description provided for @ownerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the store owner can manage staff.'**
+  String get ownerOnly;
+
+  /// No description provided for @ownerMeansEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'An owner can do everything, including managing staff.'**
+  String get ownerMeansEverything;
+
+  /// No description provided for @inviteOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite operator'**
+  String get inviteOperator;
+
+  /// No description provided for @nameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get nameOptional;
+
+  /// No description provided for @passwordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get passwordHint;
+
+  /// No description provided for @suspend.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend'**
+  String get suspend;
+
+  /// No description provided for @suspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get suspended;
+
+  /// No description provided for @reactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactivate'**
+  String get reactivate;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @removeOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove operator'**
+  String get removeOperator;
+
+  /// No description provided for @removeOperatorWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} will lose access to this store.'**
+  String removeOperatorWarning(String email);
+
+  /// No description provided for @deliveryZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery zones'**
+  String get deliveryZones;
+
+  /// No description provided for @deliveryRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery rate'**
+  String get deliveryRate;
+
+  /// No description provided for @deliveryFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {amount}'**
+  String deliveryFrom(String amount);
+
+  /// No description provided for @deliveryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String deliveryDays(int count);
+
+  /// No description provided for @freeOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Free over {amount}'**
+  String freeOver(String amount);
+
+  /// No description provided for @freeDeliveryOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Free delivery over'**
+  String get freeDeliveryOver;
+
+  /// No description provided for @freeDeliveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for no free-delivery threshold.'**
+  String get freeDeliveryHint;
+
+  /// No description provided for @noDeliveryZones.
+  ///
+  /// In en, this message translates to:
+  /// **'No delivery zones yet'**
+  String get noDeliveryZones;
+
+  /// No description provided for @noDeliveryRules.
+  ///
+  /// In en, this message translates to:
+  /// **'No rates in this zone'**
+  String get noDeliveryRules;
+
+  /// No description provided for @methodFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat rate'**
+  String get methodFlat;
+
+  /// No description provided for @methodWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'By weight'**
+  String get methodWeight;
+
+  /// No description provided for @methodOrderValue.
+  ///
+  /// In en, this message translates to:
+  /// **'By order value'**
+  String get methodOrderValue;
+
+  /// No description provided for @methodDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'By distance'**
+  String get methodDistance;
+
+  /// No description provided for @deliveryWebNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New zones, weight brackets and distance rates are set up in the web admin.'**
+  String get deliveryWebNote;
+
+  /// No description provided for @integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Integrations'**
+  String get integrations;
+
+  /// No description provided for @noIntegrations.
+  ///
+  /// In en, this message translates to:
+  /// **'No integrations connected'**
+  String get noIntegrations;
+
+  /// No description provided for @integrationsWebNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting a provider needs its keys, so it is done in the web admin. Here you can check one and switch it off.'**
+  String get integrationsWebNote;
+
+  /// No description provided for @testConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get testConnection;
+
+  /// No description provided for @connectionOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection successful'**
+  String get connectionOk;
+
+  /// No description provided for @connectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get connectionFailed;
+
+  /// No description provided for @disable.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off'**
+  String get disable;
+
+  /// No description provided for @disableIntegration.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off integration'**
+  String get disableIntegration;
+
+  /// No description provided for @disableIntegrationWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} stops being offered on the storefront until it is switched back on from the web admin.'**
+  String disableIntegrationWarning(String name);
+
+  /// No description provided for @enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get enabled;
+
+  /// No description provided for @disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get disabled;
+
+  /// No description provided for @primary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get primary;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

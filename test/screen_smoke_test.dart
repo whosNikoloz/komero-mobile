@@ -7,6 +7,11 @@ import 'package:komero_mobile/l10n/app_localizations.dart';
 import 'package:komero_mobile/src/core/prefs.dart';
 import 'package:komero_mobile/src/core/theme/app_theme.dart';
 import 'package:komero_mobile/src/data/branding.dart';
+import 'package:komero_mobile/src/data/admin_repositories.dart';
+import 'package:komero_mobile/src/features/customers/customers_screen.dart';
+import 'package:komero_mobile/src/features/settings/delivery_screen.dart';
+import 'package:komero_mobile/src/features/settings/integrations_screen.dart';
+import 'package:komero_mobile/src/features/settings/staff_screen.dart';
 import 'package:komero_mobile/src/features/orders/order_detail_screen.dart';
 import 'package:komero_mobile/src/features/dashboard/dashboard_screen.dart'
     show meProvider;
@@ -332,6 +337,41 @@ void main() {
               }),
             ],
           ),
+          aiUsageProvider.overrideWith(
+            (ref) async => AiUsageReport.fromJson({
+              'sessions': 420,
+              'aiSessions': 90,
+              'aiCartSessions': 20,
+              'aiPurchaseSessions': 7,
+              'otherSessions': 330,
+              'otherPurchaseSessions': 11,
+              'features': [
+                {
+                  'feature': 'chat',
+                  'uses': 60,
+                  'sessions': 40,
+                  'failures': 2,
+                  'orderSessions': 4,
+                },
+                {'feature': 'recommendations', 'uses': 30, 'sessions': 25},
+              ],
+              'questions': [
+                {
+                  'text': 'აქვს გარანტია?',
+                  'times': 5,
+                  'answeredWithProducts': 2,
+                },
+              ],
+              'searches': [
+                {'term': 'კარავი', 'searches': 4, 'zeroAiHits': 4},
+              ],
+              'cartRecovery': {
+                'shown': 12,
+                'continued': 5,
+                'orderSessions': 2,
+              },
+            }),
+          ),
           abandonedProvider.overrideWith(
             (ref) async => Paged.fromJson({
               'total': 1,
@@ -357,11 +397,174 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Each tab lays out on its own — an overflow only shows once it is built.
-    for (final tab in [1, 2]) {
+    for (final tab in [1, 2, 3]) {
       await tester.tap(find.byType(Tab).at(tab));
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
     }
   });
 
+
+  testWidgets('customers list renders', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          meProvider.overrideWith((ref) async => _me),
+          customersProvider.overrideWith(
+            (ref) async => (
+              items: [
+                Customer.fromJson({
+                  'id': 'c1',
+                  'firstName': 'ნიკოლოზ',
+                  'lastName': 'ქობაიძე',
+                  'email': 'demo@komero.ge',
+                  'phone': '+995555123456',
+                  'ordersCount': 4,
+                  'totalSpent': 1820.5,
+                }),
+                Customer.fromJson({
+                  'id': 'c2',
+                  'email': 'guest-with-a-very-long-address@example.com',
+                  'ordersCount': 1,
+                  'totalSpent': 99,
+                }),
+              ],
+              total: 2,
+              hasMore: false,
+            ),
+          ),
+        ],
+        child: _app(const CustomersScreen()),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('staff list renders for an owner', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          meProvider.overrideWith((ref) async => _me),
+          permissionCatalogProvider.overrideWith(
+            (ref) async => ['orders.manage', 'products.manage'],
+          ),
+          operatorsProvider.overrideWith(
+            (ref) async => [
+              Operator.fromJson({
+                'userId': 'u1',
+                'email': 'owner@komero.ge',
+                'role': 'Owner',
+                'permissions': [],
+              }),
+              Operator.fromJson({
+                'userId': 'u2',
+                'email': 'staff@komero.ge',
+                'username': 'ოპერატორი',
+                'role': 'Member',
+                'isActive': false,
+                'permissions': ['orders.manage'],
+              }),
+            ],
+          ),
+        ],
+        child: _app(const StaffScreen()),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('delivery zones render with their rates', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          meProvider.overrideWith((ref) async => _me),
+          shippingZonesProvider.overrideWith(
+            (ref) async => [
+              ShippingZone.fromJson({
+                'id': 'z1',
+                'name': 'თბილისი',
+                'cities': 'თბილისი, რუსთავი',
+                'isActive': true,
+                'rules': [
+                  {
+                    'id': 'r1',
+                    'shippingZoneId': 'z1',
+                    'name': 'სტანდარტული',
+                    'calculationMethod': 0,
+                    'baseRate': 5,
+                    'currency': 'GEL',
+                    'freeShippingThreshold': 100,
+                    'estimatedDeliveryDays': 2,
+                    'isActive': true,
+                  },
+                ],
+              }),
+              ShippingZone.fromJson({
+                'id': 'z2',
+                'name': 'რეგიონები',
+                'cities': 'ყველა სხვა ქალაქი',
+                'isActive': false,
+                'rules': [],
+              }),
+            ],
+          ),
+        ],
+        child: _app(const DeliveryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('integrations render grouped by category', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          meProvider.overrideWith((ref) async => _me),
+          integrationsProvider.overrideWith(
+            (ref) async => [
+              IntegrationStatus.fromJson({
+                'integrationType': 3,
+                'integrationTypeName': 'BOG',
+                'category': 'Payment',
+                'isEnabled': true,
+                'isPrimary': true,
+              }),
+              IntegrationStatus.fromJson({
+                'integrationType': 7,
+                'integrationTypeName': 'Quickshipper',
+                'category': 'Delivery',
+                'isEnabled': false,
+              }),
+            ],
+          ),
+        ],
+        child: _app(const IntegrationsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+
+    expect(tester.takeException(), isNull);
+  });
 }

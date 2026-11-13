@@ -492,5 +492,182 @@
   "noRecentSearches": "No recent searches",
   "navigation": "Navigation",
   "searchEverything": "Search products, orders, pages",
-  "clearRecent": "Clear"
+  "clearRecent": "Clear",
+  "refundPayment": "Refund payment",
+  "refundThroughGateway": "Money goes back through {provider}. Review the summary before confirming.",
+  "refundAmount": "Amount",
+  "refundAmountHint": "Leave empty to refund everything left on the payment.",
+  "refundAmountInvalid": "Enter a positive amount.",
+  "refundReason": "Reason",
+  "refundReasonHint": "Customer returned one item",
+  "refundReview": "Review refund",
+  "refundNow": "Refund now",
+  "refundAlreadyRefunded": "Already refunded",
+  "refundFullNotice": "A full refund moves the order to Refunded: stock goes back on sale and the customer is emailed.",
+  "refundBogNotice": "BOG refunds wait for the bank and can take up to 20 seconds. Installment payments can only be refunded in full.",
+  "refundSent": "Refund sent",
+  "refundUnconfirmedHint": "Check the payment in the bank portal. Running the refund again later is safe.",
+  "@refundThroughGateway": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "tabAi": "AI",
+  "ordersByStatus": "Orders by status",
+  "sortMostContacted": "Most contacted",
+  "sortMostCheckouts": "Most checkouts",
+  "sortMostAbandoned": "Most abandoned",
+  "aiVisits": "AI visits",
+  "aiShare": "Share of visits",
+  "aiFailures": "Failures",
+  "aiConversion": "AI conversion",
+  "nonAiConversion": "Without AI",
+  "aiCarts": "AI carts",
+  "aiFeatures": "AI features",
+  "aiUses": "uses",
+  "aiQuestions": "What shoppers asked",
+  "aiSearches": "AI searches",
+  "aiCartRecovery": "Cart recovery",
+  "aiRecoveryShown": "Shown",
+  "aiRecoveryContinued": "Continued shopping",
+  "aiRecoveryOrders": "Ordered after",
+  "aiAnsweredWithoutProducts": "{count} answered without a product",
+  "aiZeroHits": "{count} found nothing",
+  "aiFeatureChat": "Chat",
+  "aiFeatureSearch": "AI search",
+  "aiFeatureHighlights": "Product highlights",
+  "aiFeatureRecommendations": "Recommendations",
+  "aiFeatureCompare": "Compare",
+  "aiFeatureCartRecovery": "Cart recovery",
+  "@aiAnsweredWithoutProducts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@aiZeroHits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeSetup": "Store setup",
+  "staff": "Staff and permissions",
+  "customerSince": "Customer since {date}",
+  "searchCustomers": "Search by name, e-mail or phone",
+  "showingOf": "Showing {shown} of {total}",
+  "loadMore": "Load more",
+  "ordersCount": "{count, plural, =1{1 order} other{{count} orders}}",
+  "totalSpent": "Total spent",
+  "invoice": "Invoice",
+  "permissions": "Permissions",
+  "permissionCount": "{count, plural, =0{No permissions} =1{1 permission} other{{count} permissions}}",
+  "fullAccess": "Full access",
+  "ownerOnly": "Only the store owner can manage staff.",
+  "ownerMeansEverything": "An owner can do everything, including managing staff.",
+  "inviteOperator": "Invite operator",
+  "nameOptional": "Name (optional)",
+  "passwordHint": "At least 6 characters",
+  "suspend": "Suspend",
+  "suspended": "Suspended",
+  "reactivate": "Reactivate",
+  "remove": "Remove",
+  "removeOperator": "Remove operator",
+  "removeOperatorWarning": "{email} will lose access to this store.",
+  "deliveryZones": "Delivery zones",
+  "deliveryRate": "Delivery rate",
+  "deliveryFrom": "From {amount}",
+  "deliveryDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "freeOver": "Free over {amount}",
+  "freeDeliveryOver": "Free delivery over",
+  "freeDeliveryHint": "Leave empty for no free-delivery threshold.",
+  "noDeliveryZones": "No delivery zones yet",
+  "noDeliveryRules": "No rates in this zone",
+  "methodFlat": "Flat rate",
+  "methodWeight": "By weight",
+  "methodOrderValue": "By order value",
+  "methodDistance": "By distance",
+  "deliveryWebNote": "New zones, weight brackets and distance rates are set up in the web admin.",
+  "integrations": "Integrations",
+  "noIntegrations": "No integrations connected",
+  "integrationsWebNote": "Connecting a provider needs its keys, so it is done in the web admin. Here you can check one and switch it off.",
+  "testConnection": "Test connection",
+  "connectionOk": "Connection successful",
+  "connectionFailed": "Connection failed",
+  "disable": "Switch off",
+  "disableIntegration": "Switch off integration",
+  "disableIntegrationWarning": "{name} stops being offered on the storefront until it is switched back on from the web admin.",
+  "enabled": "On",
+  "disabled": "Off",
+  "primary": "Primary",
+  "@customerSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@showingOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@ordersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@permissionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@removeOperatorWarning": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "@deliveryFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@deliveryDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@freeOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@disableIntegrationWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

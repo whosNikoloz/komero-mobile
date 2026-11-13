@@ -1137,4 +1137,324 @@ class LEn extends L {
 
   @override
   String get clearRecent => 'Clear';
+
+  @override
+  String get refundPayment => 'Refund payment';
+
+  @override
+  String refundThroughGateway(String provider) {
+    return 'Money goes back through $provider. Review the summary before confirming.';
+  }
+
+  @override
+  String get refundAmount => 'Amount';
+
+  @override
+  String get refundAmountHint =>
+      'Leave empty to refund everything left on the payment.';
+
+  @override
+  String get refundAmountInvalid => 'Enter a positive amount.';
+
+  @override
+  String get refundReason => 'Reason';
+
+  @override
+  String get refundReasonHint => 'Customer returned one item';
+
+  @override
+  String get refundReview => 'Review refund';
+
+  @override
+  String get refundNow => 'Refund now';
+
+  @override
+  String get refundAlreadyRefunded => 'Already refunded';
+
+  @override
+  String get refundFullNotice =>
+      'A full refund moves the order to Refunded: stock goes back on sale and the customer is emailed.';
+
+  @override
+  String get refundBogNotice =>
+      'BOG refunds wait for the bank and can take up to 20 seconds. Installment payments can only be refunded in full.';
+
+  @override
+  String get refundSent => 'Refund sent';
+
+  @override
+  String get refundUnconfirmedHint =>
+      'Check the payment in the bank portal. Running the refund again later is safe.';
+
+  @override
+  String get tabAi => 'AI';
+
+  @override
+  String get ordersByStatus => 'Orders by status';
+
+  @override
+  String get sortMostContacted => 'Most contacted';
+
+  @override
+  String get sortMostCheckouts => 'Most checkouts';
+
+  @override
+  String get sortMostAbandoned => 'Most abandoned';
+
+  @override
+  String get aiVisits => 'AI visits';
+
+  @override
+  String get aiShare => 'Share of visits';
+
+  @override
+  String get aiFailures => 'Failures';
+
+  @override
+  String get aiConversion => 'AI conversion';
+
+  @override
+  String get nonAiConversion => 'Without AI';
+
+  @override
+  String get aiCarts => 'AI carts';
+
+  @override
+  String get aiFeatures => 'AI features';
+
+  @override
+  String get aiUses => 'uses';
+
+  @override
+  String get aiQuestions => 'What shoppers asked';
+
+  @override
+  String get aiSearches => 'AI searches';
+
+  @override
+  String get aiCartRecovery => 'Cart recovery';
+
+  @override
+  String get aiRecoveryShown => 'Shown';
+
+  @override
+  String get aiRecoveryContinued => 'Continued shopping';
+
+  @override
+  String get aiRecoveryOrders => 'Ordered after';
+
+  @override
+  String aiAnsweredWithoutProducts(int count) {
+    return '$count answered without a product';
+  }
+
+  @override
+  String aiZeroHits(int count) {
+    return '$count found nothing';
+  }
+
+  @override
+  String get aiFeatureChat => 'Chat';
+
+  @override
+  String get aiFeatureSearch => 'AI search';
+
+  @override
+  String get aiFeatureHighlights => 'Product highlights';
+
+  @override
+  String get aiFeatureRecommendations => 'Recommendations';
+
+  @override
+  String get aiFeatureCompare => 'Compare';
+
+  @override
+  String get aiFeatureCartRecovery => 'Cart recovery';
+
+  @override
+  String get storeSetup => 'Store setup';
+
+  @override
+  String get staff => 'Staff and permissions';
+
+  @override
+  String customerSince(String date) {
+    return 'Customer since $date';
+  }
+
+  @override
+  String get searchCustomers => 'Search by name, e-mail or phone';
+
+  @override
+  String showingOf(int shown, int total) {
+    return 'Showing $shown of $total';
+  }
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String ordersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders',
+      one: '1 order',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get totalSpent => 'Total spent';
+
+  @override
+  String get invoice => 'Invoice';
+
+  @override
+  String get permissions => 'Permissions';
+
+  @override
+  String permissionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count permissions',
+      one: '1 permission',
+      zero: 'No permissions',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fullAccess => 'Full access';
+
+  @override
+  String get ownerOnly => 'Only the store owner can manage staff.';
+
+  @override
+  String get ownerMeansEverything =>
+      'An owner can do everything, including managing staff.';
+
+  @override
+  String get inviteOperator => 'Invite operator';
+
+  @override
+  String get nameOptional => 'Name (optional)';
+
+  @override
+  String get passwordHint => 'At least 6 characters';
+
+  @override
+  String get suspend => 'Suspend';
+
+  @override
+  String get suspended => 'Suspended';
+
+  @override
+  String get reactivate => 'Reactivate';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get removeOperator => 'Remove operator';
+
+  @override
+  String removeOperatorWarning(String email) {
+    return '$email will lose access to this store.';
+  }
+
+  @override
+  String get deliveryZones => 'Delivery zones';
+
+  @override
+  String get deliveryRate => 'Delivery rate';
+
+  @override
+  String deliveryFrom(String amount) {
+    return 'From $amount';
+  }
+
+  @override
+  String deliveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String freeOver(String amount) {
+    return 'Free over $amount';
+  }
+
+  @override
+  String get freeDeliveryOver => 'Free delivery over';
+
+  @override
+  String get freeDeliveryHint => 'Leave empty for no free-delivery threshold.';
+
+  @override
+  String get noDeliveryZones => 'No delivery zones yet';
+
+  @override
+  String get noDeliveryRules => 'No rates in this zone';
+
+  @override
+  String get methodFlat => 'Flat rate';
+
+  @override
+  String get methodWeight => 'By weight';
+
+  @override
+  String get methodOrderValue => 'By order value';
+
+  @override
+  String get methodDistance => 'By distance';
+
+  @override
+  String get deliveryWebNote =>
+      'New zones, weight brackets and distance rates are set up in the web admin.';
+
+  @override
+  String get integrations => 'Integrations';
+
+  @override
+  String get noIntegrations => 'No integrations connected';
+
+  @override
+  String get integrationsWebNote =>
+      'Connecting a provider needs its keys, so it is done in the web admin. Here you can check one and switch it off.';
+
+  @override
+  String get testConnection => 'Test connection';
+
+  @override
+  String get connectionOk => 'Connection successful';
+
+  @override
+  String get connectionFailed => 'Connection failed';
+
+  @override
+  String get disable => 'Switch off';
+
+  @override
+  String get disableIntegration => 'Switch off integration';
+
+  @override
+  String disableIntegrationWarning(String name) {
+    return '$name stops being offered on the storefront until it is switched back on from the web admin.';
+  }
+
+  @override
+  String get enabled => 'On';
+
+  @override
+  String get disabled => 'Off';
+
+  @override
+  String get primary => 'Primary';
 }

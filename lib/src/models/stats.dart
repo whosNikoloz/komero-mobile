@@ -372,8 +372,11 @@ enum BehaviorSort {
   views('views'),
   cart('cart'),
   wishlists('wishlists'),
+  contacts('contacts'),
+  checkouts('checkouts'),
   sold('sold'),
-  lowCartRate('low_cart_rate');
+  lowCartRate('low_cart_rate'),
+  abandoned('abandoned');
 
   const BehaviorSort(this.wire);
 
@@ -437,5 +440,176 @@ class SourceRow {
         sessions: (j['sessions'] ?? 0) as num,
         cartSessions: (j['cartSessions'] ?? 0) as num,
         purchases: (j['purchaseSessions'] ?? j['purchases'] ?? 0) as num,
+      );
+}
+
+/// `GET api/admin/behavior/ai` — how much work the storefront's AI did and
+/// whether the visits that used it bought more than the ones that did not.
+/// The single question an operator has about the AI, with the evidence under
+/// it: which features were used, what shoppers asked, and what the AI could
+/// not answer.
+class AiUsageReport {
+  AiUsageReport({
+    required this.sessions,
+    required this.aiSessions,
+    required this.aiCartSessions,
+    required this.aiPurchaseSessions,
+    required this.otherSessions,
+    required this.otherPurchaseSessions,
+    required this.features,
+    required this.questions,
+    required this.searches,
+    required this.cartRecovery,
+  });
+
+  /// Every visit in the period, AI or not.
+  final num sessions;
+
+  /// Visits where the shopper actively used the AI.
+  final num aiSessions;
+  final num aiCartSessions;
+  final num aiPurchaseSessions;
+  final num otherSessions;
+  final num otherPurchaseSessions;
+  final List<AiFeatureUsage> features;
+
+  /// The questions asked most, redacted and never tied to a customer.
+  final List<AiQuestion> questions;
+
+  /// Searches the AI answered with nothing — catalog gaps in the shopper's
+  /// own words, as the AI saw them.
+  final List<AiSearchTerm> searches;
+  final AiCartRecovery cartRecovery;
+
+  /// Share of visits that used the AI at all.
+  double get aiShare => sessions == 0 ? 0 : (aiSessions / sessions) * 100;
+
+  double get aiConversionRate =>
+      aiSessions == 0 ? 0 : (aiPurchaseSessions / aiSessions) * 100;
+
+  /// The comparison the whole tab exists for: did AI visits buy more often?
+  double get otherConversionRate =>
+      otherSessions == 0 ? 0 : (otherPurchaseSessions / otherSessions) * 100;
+
+  num get failures =>
+      features.fold<num>(0, (sum, f) => sum + f.failures);
+
+  factory AiUsageReport.fromJson(Map<String, dynamic> j) => AiUsageReport(
+        sessions: (j['sessions'] ?? 0) as num,
+        aiSessions: (j['aiSessions'] ?? 0) as num,
+        aiCartSessions: (j['aiCartSessions'] ?? 0) as num,
+        aiPurchaseSessions: (j['aiPurchaseSessions'] ?? 0) as num,
+        otherSessions: (j['otherSessions'] ?? 0) as num,
+        otherPurchaseSessions: (j['otherPurchaseSessions'] ?? 0) as num,
+        features: ((j['features'] ?? const []) as List)
+            .map((e) => AiFeatureUsage.fromJson(e as Map))
+            .toList(),
+        questions: ((j['questions'] ?? const []) as List)
+            .map((e) => AiQuestion.fromJson(e as Map))
+            .toList(),
+        searches: ((j['searches'] ?? const []) as List)
+            .map((e) => AiSearchTerm.fromJson(e as Map))
+            .toList(),
+        cartRecovery: AiCartRecovery.fromJson(
+          (j['cartRecovery'] ?? const {}) as Map,
+        ),
+      );
+}
+
+/// One AI surface: chat, search, highlights, recommendations, compare or
+/// cart_recovery. The wire's own word — the screen maps it to a label.
+class AiFeatureUsage {
+  AiFeatureUsage({
+    required this.feature,
+    required this.uses,
+    required this.sessions,
+    required this.failures,
+    required this.productClicks,
+    required this.orderSessions,
+  });
+
+  final String feature;
+  final num uses;
+  final num sessions;
+  final num failures;
+  final num productClicks;
+
+  /// Visits that ordered after first using this feature.
+  final num orderSessions;
+
+  double get conversionRate =>
+      sessions == 0 ? 0 : (orderSessions / sessions) * 100;
+
+  factory AiFeatureUsage.fromJson(Map j) => AiFeatureUsage(
+        feature: '${j['feature'] ?? ''}',
+        uses: (j['uses'] ?? 0) as num,
+        sessions: (j['sessions'] ?? 0) as num,
+        failures: (j['failures'] ?? 0) as num,
+        productClicks: (j['productClicks'] ?? 0) as num,
+        orderSessions: (j['orderSessions'] ?? 0) as num,
+      );
+}
+
+class AiQuestion {
+  AiQuestion({
+    required this.text,
+    required this.times,
+    required this.answeredWithProducts,
+  });
+
+  final String text;
+  final num times;
+
+  /// Answers that showed a product. Short of [times], the AI was asked
+  /// something the catalog did not answer.
+  final num answeredWithProducts;
+
+  factory AiQuestion.fromJson(Map j) => AiQuestion(
+        text: '${j['text'] ?? ''}',
+        times: (j['times'] ?? 0) as num,
+        answeredWithProducts: (j['answeredWithProducts'] ?? 0) as num,
+      );
+}
+
+class AiSearchTerm {
+  AiSearchTerm({
+    required this.term,
+    required this.searches,
+    required this.zeroAiHits,
+  });
+
+  final String term;
+  final num searches;
+  final num zeroAiHits;
+
+  factory AiSearchTerm.fromJson(Map j) => AiSearchTerm(
+        term: '${j['term'] ?? ''}',
+        searches: (j['searches'] ?? 0) as num,
+        zeroAiHits: (j['zeroAiHits'] ?? 0) as num,
+      );
+}
+
+/// The abandoned-cart message the AI writes: shown, acted on, and how many of
+/// those visits ordered.
+class AiCartRecovery {
+  AiCartRecovery({
+    required this.shown,
+    required this.continued,
+    required this.dismissed,
+    required this.orderSessions,
+  });
+
+  final num shown;
+  final num continued;
+  final num dismissed;
+  final num orderSessions;
+
+  bool get isEmpty => shown == 0 && continued == 0 && orderSessions == 0;
+
+  factory AiCartRecovery.fromJson(Map j) => AiCartRecovery(
+        shown: (j['shown'] ?? 0) as num,
+        continued: (j['continued'] ?? 0) as num,
+        dismissed: (j['dismissed'] ?? 0) as num,
+        orderSessions: (j['orderSessions'] ?? 0) as num,
       );
 }

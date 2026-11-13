@@ -1136,4 +1136,325 @@ class LKa extends L {
 
   @override
   String get clearRecent => 'გასუფთავება';
+
+  @override
+  String get refundPayment => 'თანხის დაბრუნება';
+
+  @override
+  String refundThroughGateway(String provider) {
+    return 'თანხა უბრუნდება $provider-ის გავლით. დადასტურებამდე გადახედეთ შეჯამებას.';
+  }
+
+  @override
+  String get refundAmount => 'თანხა';
+
+  @override
+  String get refundAmountHint =>
+      'დატოვეთ ცარიელი, რომ დაბრუნდეს გადახდაზე დარჩენილი მთლიანი თანხა.';
+
+  @override
+  String get refundAmountInvalid => 'შეიყვანეთ დადებითი თანხა.';
+
+  @override
+  String get refundReason => 'მიზეზი';
+
+  @override
+  String get refundReasonHint => 'მომხმარებელმა დააბრუნა ერთი პროდუქტი';
+
+  @override
+  String get refundReview => 'დაბრუნების გადახედვა';
+
+  @override
+  String get refundNow => 'თანხის დაბრუნება';
+
+  @override
+  String get refundAlreadyRefunded => 'უკვე დაბრუნებული';
+
+  @override
+  String get refundFullNotice =>
+      'სრული დაბრუნება შეკვეთას გადაიყვანს „დაბრუნებულ“ სტატუსში: მარაგი უბრუნდება გაყიდვას და მომხმარებელს ეგზავნება იმეილი.';
+
+  @override
+  String get refundBogNotice =>
+      'BOG-ის დაბრუნება ელოდება ბანკის პასუხს და შეიძლება 20 წამამდე გაგრძელდეს. განვადებით გადახდა მხოლოდ სრულად ბრუნდება.';
+
+  @override
+  String get refundSent => 'თანხა დაბრუნდა';
+
+  @override
+  String get refundUnconfirmedHint =>
+      'შეამოწმეთ გადახდა ბანკის პორტალში. მოგვიანებით ხელახლა გაშვება უსაფრთხოა.';
+
+  @override
+  String get tabAi => 'AI';
+
+  @override
+  String get ordersByStatus => 'შეკვეთები სტატუსით';
+
+  @override
+  String get sortMostContacted => 'ყველაზე მეტი კონტაქტი';
+
+  @override
+  String get sortMostCheckouts => 'ყველაზე მეტი ჩექაუთი';
+
+  @override
+  String get sortMostAbandoned => 'ყველაზე მეტად მიტოვებული';
+
+  @override
+  String get aiVisits => 'AI ვიზიტები';
+
+  @override
+  String get aiShare => 'წილი ვიზიტებში';
+
+  @override
+  String get aiFailures => 'შეცდომები';
+
+  @override
+  String get aiConversion => 'AI კონვერსია';
+
+  @override
+  String get nonAiConversion => 'AI-ის გარეშე';
+
+  @override
+  String get aiCarts => 'AI კალათები';
+
+  @override
+  String get aiFeatures => 'AI ფუნქციები';
+
+  @override
+  String get aiUses => 'გამოყენება';
+
+  @override
+  String get aiQuestions => 'რას კითხავდნენ მომხმარებლები';
+
+  @override
+  String get aiSearches => 'AI ძიებები';
+
+  @override
+  String get aiCartRecovery => 'კალათის აღდგენა';
+
+  @override
+  String get aiRecoveryShown => 'ნაჩვენები';
+
+  @override
+  String get aiRecoveryContinued => 'გააგრძელა შოპინგი';
+
+  @override
+  String get aiRecoveryOrders => 'შემდეგ შეკვეთა';
+
+  @override
+  String aiAnsweredWithoutProducts(int count) {
+    return '$count პასუხი პროდუქტის გარეშე';
+  }
+
+  @override
+  String aiZeroHits(int count) {
+    return '$count-ჯერ ვერაფერი მოიძებნა';
+  }
+
+  @override
+  String get aiFeatureChat => 'ჩატი';
+
+  @override
+  String get aiFeatureSearch => 'AI ძიება';
+
+  @override
+  String get aiFeatureHighlights => 'პროდუქტის მთავარი';
+
+  @override
+  String get aiFeatureRecommendations => 'რეკომენდაციები';
+
+  @override
+  String get aiFeatureCompare => 'შედარება';
+
+  @override
+  String get aiFeatureCartRecovery => 'კალათის აღდგენა';
+
+  @override
+  String get storeSetup => 'მაღაზიის კონფიგურაცია';
+
+  @override
+  String get staff => 'თანამშრომლები და უფლებები';
+
+  @override
+  String customerSince(String date) {
+    return 'მომხმარებელი $date-დან';
+  }
+
+  @override
+  String get searchCustomers => 'ძიება სახელით, იმეილით ან ნომრით';
+
+  @override
+  String showingOf(int shown, int total) {
+    return 'ნაჩვენებია $shown / $total';
+  }
+
+  @override
+  String get loadMore => 'მეტის ჩატვირთვა';
+
+  @override
+  String ordersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count შეკვეთა',
+      one: '1 შეკვეთა',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get totalSpent => 'სულ დახარჯული';
+
+  @override
+  String get invoice => 'ინვოისი';
+
+  @override
+  String get permissions => 'უფლებები';
+
+  @override
+  String permissionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count უფლება',
+      one: '1 უფლება',
+      zero: 'უფლებების გარეშე',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fullAccess => 'სრული წვდომა';
+
+  @override
+  String get ownerOnly => 'თანამშრომლებს მხოლოდ მაღაზიის მფლობელი მართავს.';
+
+  @override
+  String get ownerMeansEverything =>
+      'მფლობელს ყველაფერის უფლება აცვია, თანამშრომლების მართვის ჩათვლით.';
+
+  @override
+  String get inviteOperator => 'ოპერატორის დამატება';
+
+  @override
+  String get nameOptional => 'სახელი (არასავალდებულო)';
+
+  @override
+  String get passwordHint => 'მინიმუმ 6 სიმბოლო';
+
+  @override
+  String get suspend => 'შეცერება';
+
+  @override
+  String get suspended => 'შეცერებული';
+
+  @override
+  String get reactivate => 'აღდგენა';
+
+  @override
+  String get remove => 'წაშლა';
+
+  @override
+  String get removeOperator => 'ოპერატორის წაშლა';
+
+  @override
+  String removeOperatorWarning(String email) {
+    return '$email დაკარგავს ამ მაღაზიაზე წვდომას.';
+  }
+
+  @override
+  String get deliveryZones => 'მიწოდების ზონები';
+
+  @override
+  String get deliveryRate => 'მიწოდების ფასი';
+
+  @override
+  String deliveryFrom(String amount) {
+    return '$amount-დან';
+  }
+
+  @override
+  String deliveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count დღე',
+      one: '1 დღე',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String freeOver(String amount) {
+    return 'უფასო $amount-ზე მეტზე';
+  }
+
+  @override
+  String get freeDeliveryOver => 'უფასო მიწოდება თანხიდან';
+
+  @override
+  String get freeDeliveryHint =>
+      'დატოვეთ ცარიელი, თუ უფასო მიწოდება არ გჭირდებათ.';
+
+  @override
+  String get noDeliveryZones => 'მიწოდების ზონები ჯერ არ არის';
+
+  @override
+  String get noDeliveryRules => 'ამ ზონაში ფასები არ არის';
+
+  @override
+  String get methodFlat => 'ფიქსირებული';
+
+  @override
+  String get methodWeight => 'წონით';
+
+  @override
+  String get methodOrderValue => 'შეკვეთის თანხით';
+
+  @override
+  String get methodDistance => 'მანძილით';
+
+  @override
+  String get deliveryWebNote =>
+      'ახალი ზონები, წონის დიაპაზონები და მანძილის ტარიფები ვებ ადმინში იქმნება.';
+
+  @override
+  String get integrations => 'ინტეგრაციები';
+
+  @override
+  String get noIntegrations => 'ინტეგრაციები არ არის დაკავშირებული';
+
+  @override
+  String get integrationsWebNote =>
+      'პროვაიდერის დაკავშირება გასაღებებს მოითხოვს, ამიტომ ეს ვებ ადმინში ხდება. აქედან შეგიძლიათ შემოწმება და გამორთვა.';
+
+  @override
+  String get testConnection => 'კავშირის შემოწმება';
+
+  @override
+  String get connectionOk => 'კავშირი წარმატებულია';
+
+  @override
+  String get connectionFailed => 'კავშირი ვერ დამყარდა';
+
+  @override
+  String get disable => 'გამორთვა';
+
+  @override
+  String get disableIntegration => 'ინტეგრაციის გამორთვა';
+
+  @override
+  String disableIntegrationWarning(String name) {
+    return '$name მაღაზიაში აღარ შემოგთავაზდებათ, სანამ ვებ ადმინიდან არ ჩაირთვება.';
+  }
+
+  @override
+  String get enabled => 'ჩართული';
+
+  @override
+  String get disabled => 'გამორთული';
+
+  @override
+  String get primary => 'ძირითადი';
 }

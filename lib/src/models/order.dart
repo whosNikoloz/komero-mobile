@@ -365,3 +365,79 @@ class OrderEvent {
         customerName: j['customerName'] as String?,
       );
 }
+
+/// `POST api/admin/orders/{id}/refund` — one order has one payment, so the
+/// response's `changes` list only ever carries the one entry we read here.
+///
+/// A guarded write: the dry run answers a merchant-facing [summary] and a
+/// [confirmToken], and only a second call carrying that token moves money.
+class RefundResult {
+  RefundResult({
+    required this.dryRun,
+    required this.summary,
+    required this.provider,
+    required this.currency,
+    required this.paid,
+    required this.alreadyRefunded,
+    required this.refundAmount,
+    required this.full,
+    this.confirmToken,
+  });
+
+  final bool dryRun;
+
+  /// Show as-is: the backend writes the sentence the merchant should read.
+  final String summary;
+  final String provider;
+  final String currency;
+  final num paid;
+  final num alreadyRefunded;
+  final num refundAmount;
+
+  /// A full refund moves the order to Refunded; a partial one leaves it.
+  final bool full;
+  final String? confirmToken;
+
+  /// The gateways a refund can be sent to from here.
+  static const refundableProviders = {'unitedpayment', 'bog', 'flitt'};
+
+  /// Payment states that still hold money we could send back.
+  static const refundablePaymentStatuses = {'succeeded', 'partialreturned'};
+
+  /// Whether the refund is on offer for this order's payment: paid through a
+  /// gateway we can refund, with money still on it. POS orders never reach
+  /// here — the detail screen hides every action for them. A detail that
+  /// carries no payment status is left refundable; the backend then answers
+  /// `payment_not_refundable`.
+  static bool canRefund({String? provider, String? paymentStatus}) {
+    if (!refundableProviders.contains((provider ?? '').toLowerCase())) {
+      return false;
+    }
+
+    final status = (paymentStatus ?? '').toLowerCase();
+
+    return status.isEmpty || refundablePaymentStatuses.contains(status);
+  }
+
+  factory RefundResult.fromJson(Map<String, dynamic> j) {
+    final changes = (j['changes'] ?? const []) as List;
+    final change = changes.isEmpty ? null : changes.first as Map;
+
+    return RefundResult(
+      dryRun: j['dryRun'] == true,
+      summary: '${j['summary'] ?? ''}',
+      provider: '${change?['provider'] ?? ''}',
+      currency: '${change?['currency'] ?? ''}',
+      paid: (change?['paid'] ?? 0) as num,
+      alreadyRefunded: (change?['alreadyRefunded'] ?? 0) as num,
+      refundAmount: (change?['refundAmount'] ?? 0) as num,
+      full: change?['full'] == true,
+      confirmToken: j['confirmToken'] as String?,
+    );
+  }
+}
+
+/// The refund was sent but the gateway has not confirmed it: neither a failure
+/// nor a success. Running it again later is safe — the backend first reads how
+/// much the gateway has already sent back.
+const kRefundUnconfirmed = 'refund_unconfirmed';

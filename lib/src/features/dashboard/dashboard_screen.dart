@@ -7,6 +7,7 @@ import '../../data/order_stream.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/me.dart';
+import '../../models/order.dart';
 import '../../models/stats.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/branding.dart';
@@ -251,6 +252,28 @@ class _DashboardBody extends ConsumerWidget {
                 ),
                 const SizedBox(height: 22),
               ],
+              // Where the period's orders actually sit. The backend already
+              // sends this with the dashboard — it was being parsed and
+              // dropped, and "how many are still to ship" is the question an
+              // operator asks straight after "how much did we take".
+              if (d.orders.statusBreakdown.isNotEmpty) ...[
+                SectionTitle(l.ordersByStatus),
+                Panel(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Column(
+                    children: [
+                      for (final (i, st) in _ranked(d.orders.statusBreakdown).indexed)
+                        _MetricRow(
+                          label: l.orderStatusLabel(OrderStatus.fromWire(st.status)),
+                          value: '${compactNumber(st.count, locale: tag)}'
+                              ' · ${st.percentage.toStringAsFixed(0)}%',
+                          isLast: i == d.orders.statusBreakdown.length - 1,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+              ],
               // The funnel is the slowest read on the screen, so it sits last.
               if (behavior.value case final b?) ...[
                 SectionTitle(
@@ -269,6 +292,11 @@ class _DashboardBody extends ConsumerWidget {
 
 /// Today in the one place an operator looks first: money taken, orders placed,
 /// and the live traffic that explains both.
+/// Biggest pile first: the statuses arrive in the backend's enum order, which
+/// buries the one an operator is looking for under the empty ones.
+List<StatusCount> _ranked(List<StatusCount> counts) =>
+    [...counts]..sort((a, b) => b.count.compareTo(a.count));
+
 class _TodayPanel extends StatelessWidget {
   const _TodayPanel({
     required this.revenue,

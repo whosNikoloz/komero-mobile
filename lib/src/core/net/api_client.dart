@@ -11,14 +11,19 @@ const kApiBaseUrl = String.fromEnvironment(
 );
 
 /// Thrown for every non-2xx answer, carrying the backend's unified error shape
-/// (`{ statusCode, errorCode, message, traceId, details }`).
+/// (`{ statusCode, errorCode, message, traceId, details }`). Guarded admin
+/// writes under `api/admin/*` answer `{ code, message, next }` instead — same
+/// two fields under different names, plus a hint to show under the message.
 class ApiException implements Exception {
-  ApiException(this.status, this.message, {this.errorCode, this.details});
+  ApiException(this.status, this.message, {this.errorCode, this.details, this.next});
 
   final int status;
   final String message;
   final String? errorCode;
   final Object? details;
+
+  /// The server's hint for what to do next; show it under [message].
+  final String? next;
 
   bool get isAuth => status == 401 || errorCode == 'auth_required';
   bool get isTenantUnresolved => errorCode == 'tenant_not_resolved';
@@ -137,8 +142,9 @@ class KomeroApi {
       return ApiException(
         status,
         (data['message'] ?? data['error'] ?? 'Request failed ($status)').toString(),
-        errorCode: data['errorCode']?.toString() ?? data['error']?.toString(),
+        errorCode: (data['errorCode'] ?? data['code'] ?? data['error'])?.toString(),
         details: data['details'],
+        next: data['next']?.toString(),
       );
     }
 

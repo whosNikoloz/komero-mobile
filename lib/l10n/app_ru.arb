@@ -403,5 +403,182 @@
   "noRecentSearches": "Нет недавних запросов",
   "navigation": "Навигация",
   "searchEverything": "Поиск товаров, заказов, страниц",
-  "clearRecent": "Очистить"
+  "clearRecent": "Очистить",
+  "refundPayment": "Вернуть платёж",
+  "refundThroughGateway": "Деньги вернутся через {provider}. Проверьте сводку перед подтверждением.",
+  "refundAmount": "Сумма",
+  "refundAmountHint": "Оставьте пустым, чтобы вернуть всё, что осталось на платеже.",
+  "refundAmountInvalid": "Введите положительную сумму.",
+  "refundReason": "Причина",
+  "refundReasonHint": "Клиент вернул один товар",
+  "refundReview": "Проверить возврат",
+  "refundNow": "Вернуть сейчас",
+  "refundAlreadyRefunded": "Уже возвращено",
+  "refundFullNotice": "Полный возврат переводит заказ в статус «Возвращён»: товар возвращается в продажу, клиенту отправляется письмо.",
+  "refundBogNotice": "Возврат через BOG ждёт ответа банка и может занять до 20 секунд. Рассрочку можно вернуть только полностью.",
+  "refundSent": "Возврат отправлен",
+  "refundUnconfirmedHint": "Проверьте платёж в портале банка. Повторный запуск возврата позже безопасен.",
+  "@refundThroughGateway": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "tabAi": "AI",
+  "ordersByStatus": "Заказы по статусам",
+  "sortMostContacted": "Больше всего обращений",
+  "sortMostCheckouts": "Больше всего оформлений",
+  "sortMostAbandoned": "Больше всего брошено",
+  "aiVisits": "Визиты с AI",
+  "aiShare": "Доля визитов",
+  "aiFailures": "Сбои",
+  "aiConversion": "Конверсия с AI",
+  "nonAiConversion": "Без AI",
+  "aiCarts": "Корзины с AI",
+  "aiFeatures": "Функции AI",
+  "aiUses": "обращений",
+  "aiQuestions": "О чём спрашивали покупатели",
+  "aiSearches": "AI-поиск",
+  "aiCartRecovery": "Возврат корзины",
+  "aiRecoveryShown": "Показано",
+  "aiRecoveryContinued": "Продолжили покупки",
+  "aiRecoveryOrders": "Заказали после",
+  "aiAnsweredWithoutProducts": "{count} ответов без товара",
+  "aiZeroHits": "{count} раз ничего не найдено",
+  "aiFeatureChat": "Чат",
+  "aiFeatureSearch": "AI-поиск",
+  "aiFeatureHighlights": "Главное о товаре",
+  "aiFeatureRecommendations": "Рекомендации",
+  "aiFeatureCompare": "Сравнение",
+  "aiFeatureCartRecovery": "Возврат корзины",
+  "@aiAnsweredWithoutProducts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@aiZeroHits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeSetup": "Настройки магазина",
+  "staff": "Сотрудники и права",
+  "customerSince": "Клиент с {date}",
+  "searchCustomers": "Поиск по имени, почте или телефону",
+  "showingOf": "Показано {shown} из {total}",
+  "loadMore": "Показать ещё",
+  "ordersCount": "{count, plural, =1{1 заказ} other{{count} заказов}}",
+  "totalSpent": "Всего потрачено",
+  "invoice": "Счёт",
+  "permissions": "Права",
+  "permissionCount": "{count, plural, =0{Без прав} =1{1 право} other{{count} прав}}",
+  "fullAccess": "Полный доступ",
+  "ownerOnly": "Сотрудниками управляет только владелец магазина.",
+  "ownerMeansEverything": "Владельцу доступно всё, включая управление сотрудниками.",
+  "inviteOperator": "Добавить оператора",
+  "nameOptional": "Имя (необязательно)",
+  "passwordHint": "Минимум 6 символов",
+  "suspend": "Приостановить",
+  "suspended": "Приостановлен",
+  "reactivate": "Восстановить",
+  "remove": "Удалить",
+  "removeOperator": "Удалить оператора",
+  "removeOperatorWarning": "{email} потеряет доступ к этому магазину.",
+  "deliveryZones": "Зоны доставки",
+  "deliveryRate": "Стоимость доставки",
+  "deliveryFrom": "От {amount}",
+  "deliveryDays": "{count, plural, =1{1 день} other{{count} дней}}",
+  "freeOver": "Бесплатно от {amount}",
+  "freeDeliveryOver": "Бесплатная доставка от",
+  "freeDeliveryHint": "Оставьте пустым, если бесплатной доставки нет.",
+  "noDeliveryZones": "Зон доставки пока нет",
+  "noDeliveryRules": "В этой зоне нет тарифов",
+  "methodFlat": "Фиксированная",
+  "methodWeight": "По весу",
+  "methodOrderValue": "По сумме заказа",
+  "methodDistance": "По расстоянию",
+  "deliveryWebNote": "Новые зоны, весовые диапазоны и тарифы по расстоянию создаются в веб-админке.",
+  "integrations": "Интеграции",
+  "noIntegrations": "Интеграции не подключены",
+  "integrationsWebNote": "Подключение провайдера требует ключей, поэтому делается в веб-админке. Здесь можно проверить и отключить.",
+  "testConnection": "Проверить подключение",
+  "connectionOk": "Подключение успешно",
+  "connectionFailed": "Не удалось подключиться",
+  "disable": "Отключить",
+  "disableIntegration": "Отключить интеграцию",
+  "disableIntegrationWarning": "{name} перестанет предлагаться в магазине, пока его не включат из веб-админки.",
+  "enabled": "Вкл",
+  "disabled": "Выкл",
+  "primary": "Основной",
+  "@customerSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@showingOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@ordersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@permissionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@removeOperatorWarning": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "@deliveryFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@deliveryDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@freeOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@disableIntegrationWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

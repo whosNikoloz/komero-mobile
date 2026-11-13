@@ -73,4 +73,5 @@ abstract final class Perm {
   static const analytics = 'analytics.view';
   static const orders = 'orders.manage';
   static const products = 'products.manage';
+  static const customers = 'customers.manage';
 }

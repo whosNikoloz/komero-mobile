@@ -82,4 +82,53 @@ void main() {
       expect(a, isNot(StatsRange.preset(RangePreset.days30)));
     });
   });
+
+  group('AiUsageReport', () {
+    test('compares AI visits with the rest and sums the failures', () {
+      final r = AiUsageReport.fromJson({
+        'sessions': 500,
+        'aiSessions': 100,
+        'aiCartSessions': 30,
+        'aiPurchaseSessions': 10,
+        'otherSessions': 400,
+        'otherPurchaseSessions': 20,
+        'features': [
+          {
+            'feature': 'chat',
+            'uses': 80,
+            'sessions': 60,
+            'failures': 2,
+            'orderSessions': 6,
+          },
+          {'feature': 'search', 'uses': 40, 'sessions': 40, 'failures': 1},
+        ],
+        'questions': [
+          {'text': 'is it waterproof', 'times': 4, 'answeredWithProducts': 1},
+        ],
+        'searches': [
+          {'term': 'tent', 'searches': 5, 'zeroAiHits': 5},
+        ],
+        'cartRecovery': {'shown': 10, 'continued': 4, 'orderSessions': 2},
+      });
+
+      expect(r.aiShare, 20);
+      expect(r.aiConversionRate, 10);
+      expect(r.otherConversionRate, 5);
+      expect(r.failures, 3);
+      expect(r.features.first.conversionRate, closeTo(10, 0.01));
+      expect(r.questions.single.answeredWithProducts, 1);
+      expect(r.searches.single.zeroAiHits, 5);
+      expect(r.cartRecovery.isEmpty, isFalse);
+    });
+
+    test('an AI that was never used reads as zero, not as a crash', () {
+      final r = AiUsageReport.fromJson({'sessions': 10});
+
+      expect(r.aiShare, 0);
+      expect(r.aiConversionRate, 0);
+      expect(r.otherConversionRate, 0);
+      expect(r.features, isEmpty);
+      expect(r.cartRecovery.isEmpty, isTrue);
+    });
+  });
 }
