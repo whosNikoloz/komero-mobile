@@ -12,6 +12,7 @@ import '../../models/stats.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/branding.dart';
 import '../../widgets/common.dart';
+import '../../widgets/skeleton.dart';
 import '../inventory/inventory_screen.dart' show StockFilter, stockFilterProvider;
 import '../shell/app_shell.dart' show kNavClearance, navIndexProvider;
 import 'behavior_screen.dart';
@@ -84,13 +85,45 @@ class DashboardScreen extends ConsumerWidget {
 }
 
 /// Visitors on the storefront right now, straight off the behaviour API.
-class _LivePill extends ConsumerWidget {
+class _LivePill extends ConsumerStatefulWidget {
   const _LivePill();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_LivePill> createState() => _LivePillState();
+}
+
+class _LivePillState extends ConsumerState<_LivePill>
+    with SingleTickerProviderStateMixin {
+  // The number refreshes once a minute, so without this the one "live" thing
+  // on the screen is indistinguishable from a static badge. A slow breath, not
+  // a blink: it should read as a pulse you catch, not as something demanding
+  // to be looked at.
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.c;
     final active = ref.watch(behaviorProvider).value?.activeNow;
+
+    // Someone who has asked the OS to stop animations gets a steady dot, not a
+    // breathing one. It also keeps the repeat out of widget tests, where a
+    // never-ending animation means pumpAndSettle never returns.
+    final still = MediaQuery.disableAnimationsOf(context);
+
+    if (still) {
+      _pulse.stop();
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
 
     if (active == null) return const SizedBox.shrink();
 
@@ -102,10 +135,16 @@ class _LivePill extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: c.success, shape: BoxShape.circle),
+          FadeTransition(
+            opacity: Tween(begin: 1.0, end: 0.35).animate(
+              CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),
+            ),
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration:
+                  BoxDecoration(color: c.success, shape: BoxShape.circle),
+            ),
           ),
           const SizedBox(width: 7),
           Text(
@@ -148,14 +187,20 @@ class _DashboardBody extends ConsumerWidget {
           revenue: dashboard.value?.revenue.today,
           orders: dashboard.value?.orders.today,
           behavior: behavior.value,
+          series: dashboard.value?.salesOverTime ?? const [],
         ),
-        const SizedBox(height: 18),
-        const RangeChips(),
-        const SizedBox(height: 18),
+        const SizedBox(height: 22),
         dashboard.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: CircularProgressIndicator()),
+          skipLoadingOnReload: true,
+          loading: () => const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SkeletonPanel(),
+              SizedBox(height: 22),
+              SkeletonBlock(height: 180),
+              SizedBox(height: 22),
+              SkeletonPanel(),
+            ],
           ),
           error: (e, _) => ErrorState(
             error: e,
@@ -169,7 +214,11 @@ class _DashboardBody extends ConsumerWidget {
                 _BehaviorCard(behavior: b),
                 const SizedBox(height: 22),
               ],
-              SectionTitle(ref.watch(statsRangeProvider).label(context)),
+              // The chips sit at the head of the only block they control.
+              // Above the fold they looked like a page-wide switch while
+              // moving nothing an operator was actually looking at.
+              const RangeChips(),
+              const SizedBox(height: 14),
               Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Column(
@@ -202,7 +251,8 @@ class _DashboardBody extends ConsumerWidget {
               const SizedBox(height: 22),
               SectionTitle(l.last30Days),
               summary.when(
-                loading: () => const _MetricsSkeleton(),
+                skipLoadingOnReload: true,
+                loading: () => const SkeletonPanel(),
                 error: (e, _) => ErrorState(
                   error: e,
                   onRetry: () => ref.invalidate(summaryProvider),
@@ -302,11 +352,35 @@ class _TodayPanel extends StatelessWidget {
     required this.revenue,
     required this.orders,
     required this.behavior,
+    required this.series,
   });
 
   final num? revenue;
   final num? orders;
   final BehaviorOverview? behavior;
+
+  /// The period's daily takings. Only read to find yesterday's row, so today's
+  /// figure arrives with something to be bigger or smaller than.
+  final List<SalesPoint> series;
+
+  /// Yesterday's takings, when the period on screen happens to cover them — a
+  /// range that ended last week has no yesterday, and gets no comparison
+  /// rather than an invented one.
+  num? get _yesterday {
+    final now = DateTime.now();
+    final day =
+        DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+
+    for (final point in series) {
+      final d = point.date.toLocal();
+
+      if (d.year == day.year && d.month == day.month && d.day == day.day) {
+        return point.revenue;
+      }
+    }
+
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -314,9 +388,20 @@ class _TodayPanel extends StatelessWidget {
     final l = context.l;
     final tag = context.localeTag;
     final b = behavior;
+    final before = _yesterday;
+    final now = revenue;
 
-    return Panel(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+    // Nine identical bordered panels down the screen gave the first one — the
+    // figure an operator opens the app for — no more weight than the funnel at
+    // the bottom. A brand-tinted plate and a larger figure make it read as the
+    // headline it is; everything below stays a plain panel.
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        color: c.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.primary.withValues(alpha: 0.18)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -324,27 +409,50 @@ class _TodayPanel extends StatelessWidget {
             l.today,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.3,
-              color: c.textMuted,
-            ),
-          ),
-          const SizedBox(height: 6),
-          // An em dash until the figure lands, rather than a zero: a store
-          // that has taken nothing today and a store whose numbers have not
-          // arrived are different facts.
-          Text(
-            revenue == null ? '—' : money(revenue!, locale: tag),
-            style: TextStyle(
-              fontSize: 32,
               fontWeight: FontWeight.w700,
-              height: 1.05,
-              letterSpacing: -1,
-              color: c.text,
+              letterSpacing: 0.4,
+              color: c.primary,
             ),
           ),
-          const SizedBox(height: 14),
-          Divider(height: 1, thickness: 1, color: c.border),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              // An em dash until the figure lands, rather than a zero: a store
+              // that has taken nothing today and a store whose numbers have
+              // not arrived are different facts.
+              Flexible(
+                child: Text(
+                  now == null ? '—' : money(now, locale: tag),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 38,
+                    fontWeight: FontWeight.w700,
+                    height: 1.0,
+                    letterSpacing: -1.4,
+                    color: c.text,
+                  ),
+                ),
+              ),
+              if (now != null && before != null && before > 0) ...[
+                const SizedBox(width: 10),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: _DeltaChip(
+                    percent: (now - before) / before * 100,
+                    caption: l.vsYesterday,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: c.primary.withValues(alpha: 0.14),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -370,6 +478,57 @@ class _TodayPanel extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Today against yesterday, as a tinted capsule beside the figure. Up and
+/// down both carry an arrow, so the direction survives a colour-blind read and
+/// a greyscale screenshot.
+class _DeltaChip extends StatelessWidget {
+  const _DeltaChip({required this.percent, required this.caption});
+
+  final double percent;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final up = percent >= 0;
+    final tone = up ? c.success : c.error;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: tone.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                up ? Icons.arrow_upward : Icons.arrow_downward,
+                size: 13,
+                color: tone,
+              ),
+              const SizedBox(width: 2),
+              Text(
+                '${percent.abs().toStringAsFixed(0)}%',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: tone,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(caption, style: TextStyle(fontSize: 10, color: c.textMuted)),
+      ],
     );
   }
 }
@@ -492,26 +651,46 @@ class _Task extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 19, color: color),
+            // A soft tile behind the icon, and the count in a capsule of the
+            // same tone. These three rows are the only ones on the screen that
+            // are work rather than reading, and they were drawn exactly like
+            // the metric rows below them.
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: color),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 text,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
                   color: c.text,
                 ),
               ),
             ),
-            Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: color,
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
               ),
             ),
             Icon(Icons.chevron_right, size: 18, color: c.textDisabled),
@@ -605,22 +784,6 @@ class _MetricRow extends StatelessWidget {
   }
 }
 
-class _MetricsSkeleton extends StatelessWidget {
-  const _MetricsSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 4 * 48,
-      decoration: BoxDecoration(
-        color: context.c.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.c.border),
-      ),
-    );
-  }
-}
-
 class _MiniStat extends StatelessWidget {
   const _MiniStat({required this.label, required this.value});
 
@@ -674,6 +837,10 @@ class _SalesChart extends StatelessWidget {
 
     final maxY = spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
 
+    // Days between two labelled ticks. At least one, or fl_chart draws a
+    // label per pixel-wide day on a short range.
+    final step = (points.length / 5).ceilToDouble().clamp(1.0, double.infinity);
+
     return LineChart(
       LineChartData(
         minY: 0,
@@ -701,11 +868,18 @@ class _SalesChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 24,
               // One label per ~5 days keeps the axis readable on a phone.
-              interval: (points.length / 5).ceilToDouble(),
+              interval: step,
               getTitlesWidget: (value, _) {
                 final i = value.round();
+                final last = points.length - 1;
 
-                if (i < 0 || i >= points.length) return const SizedBox.shrink();
+                if (i < 0 || i > last) return const SizedBox.shrink();
+
+                // fl_chart labels the axis end as well as every step, so the
+                // final step and the end landed on top of each other and the
+                // right of the axis read "2/123/12". The end always wins; a
+                // step too close to it is dropped.
+                if (i != last && last - i < step) return const SizedBox.shrink();
 
                 return Padding(
                   padding: const EdgeInsets.only(top: 6),

@@ -307,7 +307,7 @@ class LEn extends L {
   String get guestShopper => 'Guest';
 
   @override
-  String get vsLastMonth => 'vs last month';
+  String get vsYesterday => 'vs yesterday';
 
   @override
   String get ordersToFulfil => 'Orders to fulfil';
@@ -845,6 +845,16 @@ class LEn extends L {
 
   @override
   String get markLiquidated => 'Show as clearance';
+
+  @override
+  String get preOrder => 'Pre-order';
+
+  @override
+  String get continueSelling => 'Keep selling at zero stock';
+
+  @override
+  String get continueSellingHint =>
+      'Shoppers can pre-order it when it runs out. Stock goes below zero to show how many units you owe.';
 
   @override
   String get markComingSoon => 'Show as coming soon';

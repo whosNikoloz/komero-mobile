@@ -309,7 +309,7 @@ class LKa extends L {
   String get guestShopper => 'სტუმარი';
 
   @override
-  String get vsLastMonth => 'გასულ თვესთან';
+  String get vsYesterday => 'გუშინთან';
 
   @override
   String get ordersToFulfil => 'დასამუშავებელი შეკვეთები';
@@ -846,6 +846,16 @@ class LKa extends L {
 
   @override
   String get markLiquidated => 'აჩვენე როგორც ლიკვიდაცია';
+
+  @override
+  String get preOrder => 'წინასწარი შეკვეთა';
+
+  @override
+  String get continueSelling => 'გაყიდვა ნულოვან მარაგზეც';
+
+  @override
+  String get continueSellingHint =>
+      'მარაგის ამოწურვის შემდეგაც შეძლებენ წინასწარ შეკვეთას. მარაგი ნულს ქვემოთ ჩამოდის და აჩვენებს რამდენი ერთეული გაქვთ დასაბრუნებელი.';
 
   @override
   String get markComingSoon => 'აჩვენე როგორც მოსალოდნელი';

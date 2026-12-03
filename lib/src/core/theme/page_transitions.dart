@@ -80,7 +80,10 @@ class _EdgeBackGesture<T> extends StatefulWidget {
 }
 
 class _EdgeBackGestureState<T> extends State<_EdgeBackGesture<T>> {
-  static const _edgeWidth = 20.0;
+  // iOS's own strip is 20; a thumb reaching across a 6" phone one-handed
+  // misses it often enough that the gesture feels unreliable, and nothing in
+  // this app scrolls horizontally against the left edge of a pushed screen.
+  static const _edgeWidth = 36.0;
   static const _minFlingVelocity = 1.0; // screen widths per second
   static const _settle = Duration(milliseconds: 350);
   static const _curve = Curves.fastEaseInToSlowEaseOut;

@@ -145,6 +145,8 @@ class Product {
     this.mpn,
     this.isIndexable = true,
     this.canonicalOverride,
+    this.continueSellingWhenOutOfStock = false,
+    this.raw = const {},
   });
 
   final String id;
@@ -172,6 +174,22 @@ class Product {
   final String? mpn;
   final bool isIndexable;
   final String? canonicalOverride;
+
+  /// Shopify's "continue selling when out of stock", as the web admin calls
+  /// it: at zero stock the product stays buyable as a pre-order, the order
+  /// line is marked IsPreOrder and stock is allowed below zero to record how
+  /// many units the store owes. Mirrors `commerce/lib/preorder.ts`.
+  final bool continueSellingWhenOutOfStock;
+
+  /// The record exactly as the API sent it.
+  ///
+  /// `Product/update-product` replaces the row rather than patching it, so an
+  /// edit has to send back everything — including the fields this app has no
+  /// editor for (facet values, subscription settings, rail sections, group
+  /// membership, translations). Keeping the source map is what lets
+  /// [toRequestJson] put them back untouched, the way the web admin's
+  /// `{...current, ...changes}` does.
+  final Map<String, dynamic> raw;
 
   String? get coverImage {
     if (images.isEmpty) return null;
@@ -213,16 +231,47 @@ class Product {
         mpn: j['mpn'] as String?,
         isIndexable: j['isIndexable'] != false,
         canonicalOverride: j['canonicalOverride'] as String?,
+        continueSellingWhenOutOfStock:
+            j['continueSellingWhenOutOfStock'] == true,
+        raw: j,
       );
+
+  /// Facet links in the write shape, carried over from the record as it was
+  /// read. The phone has no facet editor, so the only correct thing to send is
+  /// what the product already had — and the request model wants
+  /// `{id, facetValueId}` where the response carries a richer row.
+  ///
+  /// A product inside a variant group also lists its siblings' values, with
+  /// only its own marked `isSelected`; sending the lot would hand one variant
+  /// every colour in the group. Same rule as the web admin's edit modal.
+  List<Map<String, String>> get _facetValues {
+    final source = (raw['productFacetValues'] ?? const []) as List;
+    final grouped = raw['productGroupId'] != null;
+
+    return [
+      for (final value in source.whereType<Map>())
+        if (!grouped || value['isSelected'] == true)
+          {
+            'id': '${value['id'] ?? value['facetValueId'] ?? ''}',
+            'facetValueId': '${value['facetValueId'] ?? ''}',
+          },
+    ];
+  }
 
   /// The write shape: `brandId`/`categoryId` instead of nested objects, and
   /// `productFacetValues` is required by the backend even when empty.
+  ///
+  /// Built on top of [raw] rather than from scratch: the endpoint replaces the
+  /// record, so anything left out here is wiped from the storefront. Before
+  /// this merge, saving a price on the phone cleared the product's facets,
+  /// its Subscribe & Save settings and its rail sections.
   Map<String, dynamic> toRequestJson({
     required String brandId,
     required String categoryId,
     int? initialStock,
   }) =>
       {
+        ...raw,
         'id': id,
         'name': name,
         if (sku != null) 'sku': sku,
@@ -239,7 +288,8 @@ class Product {
         'isNewArrival': isNewArrival,
         'isLiquidated': isLiquidated,
         'isComingSoon': isComingSoon,
-        'productFacetValues': const [],
+        'continueSellingWhenOutOfStock': continueSellingWhenOutOfStock,
+        'productFacetValues': _facetValues,
         'initialStock': ?initialStock,
         'stockQuantity': ?stockQuantity,
         // Sent even when empty: the update endpoint replaces the record, so a
@@ -251,7 +301,9 @@ class Product {
         'mpn': mpn ?? '',
         'isIndexable': isIndexable,
         'canonicalOverride': canonicalOverride ?? '',
-      };
+        // Response-only nesting the request model has no room for; brandId
+        // and categoryId above carry the same information.
+      }..removeWhere((key, _) => key == 'brand' || key == 'category');
 }
 
 /// How the product list is sorted. Maps to the `sortColumn`/`sortOrder` pair

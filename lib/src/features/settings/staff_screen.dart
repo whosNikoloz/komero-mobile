@@ -7,6 +7,7 @@ import '../../data/admin_repositories.dart';
 import '../../l10n_ext.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/sheet.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
 
@@ -364,10 +365,7 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
           ),
           const SizedBox(height: 4),
           catalog.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            loading: () => const SkeletonList(rows: 4, padding: EdgeInsets.zero),
             error: (e, _) => ErrorState(
               error: e,
               onRetry: () => ref.invalidate(permissionCatalogProvider),

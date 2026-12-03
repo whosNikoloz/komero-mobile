@@ -65,14 +65,14 @@ class AppShell extends ConsumerWidget {
       // view leaves [kNavClearance] below its last row to stay reachable —
       // with no opaque bar in the slot, nothing reserves that space for them.
       extendBody: true,
-      body: IndexedStack(
+      body: _LazyTabs(
         index: index,
-        children: const [
-          DashboardScreen(),
-          OrdersScreen(),
-          InventoryScreen(),
-          ProductsScreen(),
-          SettingsScreen(),
+        builders: const [
+          DashboardScreen.new,
+          OrdersScreen.new,
+          InventoryScreen.new,
+          ProductsScreen.new,
+          SettingsScreen.new,
         ],
       ),
       bottomNavigationBar: _FloatingNav(
@@ -93,18 +93,74 @@ class AppShell extends ConsumerWidget {
         // way of searching for a product, not a separate errand.
         onSearch: () {
           HapticFeedback.lightImpact();
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const SearchScreen()),
-          );
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
         },
         items: [
-          (icon: Icons.insights_outlined, selected: Icons.insights, label: l.navHome),
-          (icon: Icons.receipt_long_outlined, selected: Icons.receipt_long, label: l.navOrders),
-          (icon: Icons.inventory_2_outlined, selected: Icons.inventory_2, label: l.navInventory),
-          (icon: Icons.sell_outlined, selected: Icons.sell, label: l.navProducts),
-          (icon: Icons.settings_outlined, selected: Icons.settings, label: l.navSettings),
+          (
+            icon: Icons.insights_outlined,
+            selected: Icons.insights,
+            label: l.navHome,
+          ),
+          (
+            icon: Icons.receipt_long_outlined,
+            selected: Icons.receipt_long,
+            label: l.navOrders,
+          ),
+          (
+            icon: Icons.inventory_2_outlined,
+            selected: Icons.inventory_2,
+            label: l.navInventory,
+          ),
+          (
+            icon: Icons.sell_outlined,
+            selected: Icons.sell,
+            label: l.navProducts,
+          ),
+          (
+            icon: Icons.settings_outlined,
+            selected: Icons.settings,
+            label: l.navSettings,
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// An IndexedStack that builds a tab the first time it is opened and keeps it
+/// alive after.
+///
+/// A plain IndexedStack builds all five at once, so opening the app mounted
+/// Orders, Inventory, Products and Settings behind Home — five screens' worth
+/// of widgets and, worse, five screens' worth of requests competing with the
+/// one the operator is actually waiting to read.
+class _LazyTabs extends StatefulWidget {
+  const _LazyTabs({required this.index, required this.builders});
+
+  final int index;
+  final List<Widget Function()> builders;
+
+  @override
+  State<_LazyTabs> createState() => _LazyTabsState();
+}
+
+class _LazyTabsState extends State<_LazyTabs> {
+  late final _built = <int, Widget>{};
+
+  @override
+  Widget build(BuildContext context) {
+    _built[widget.index] ??= widget.builders[widget.index]();
+
+    return IndexedStack(
+      // IndexedStack shows one child by position, so every tab needs a slot
+      // whether or not it has been opened; the unopened ones are nothing.
+      index: widget.index,
+      children: [
+        for (var i = 0; i < widget.builders.length; i++)
+          _built[i] ?? const SizedBox.shrink(),
+      ],
     );
   }
 }
@@ -145,45 +201,53 @@ class _FloatingNav extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-        child: Row(
-          children: [
-            _Floating(
-              width: _Floating.height,
-              child: _IconTap(
-                icon: Icons.search_rounded,
-                label: l.search,
-                onTap: onSearch,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _Floating(
-                child: Row(
-                  children: [
-                    for (final (i, item) in items.indexed)
-                      if (i != _accountIndex)
-                        Expanded(
-                          child: _NavButton(
-                            item: item,
-                            isSelected: i == index,
-                            onTap: () => onSelect(i),
-                          ),
-                        ),
-                  ],
+        // Three glass surfaces used to mean three backdrop passes — three
+        // reads of everything painted behind them, on every frame of every
+        // scroll. Grouped, the engine blurs the area once and all three
+        // sample that one result.
+        child: BackdropGroup(
+          child: Row(
+            children: [
+              _Floating(
+                width: _Floating.height,
+                child: _IconTap(
+                  icon: Icons.search_rounded,
+                  label: l.search,
+                  onTap: onSearch,
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            _Floating(
-              width: _Floating.height,
-              child: _IconTap(
-                icon: index == _accountIndex ? account.selected : account.icon,
-                label: account.label,
-                isSelected: index == _accountIndex,
-                onTap: () => onSelect(_accountIndex),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _Floating(
+                  child: Row(
+                    children: [
+                      for (final (i, item) in items.indexed)
+                        if (i != _accountIndex)
+                          Expanded(
+                            child: _NavButton(
+                              item: item,
+                              isSelected: i == index,
+                              onTap: () => onSelect(i),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              _Floating(
+                width: _Floating.height,
+                child: _IconTap(
+                  icon: index == _accountIndex
+                      ? account.selected
+                      : account.icon,
+                  label: account.label,
+                  isSelected: index == _accountIndex,
+                  onTap: () => onSelect(_accountIndex),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -233,7 +297,7 @@ class _Floating extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: BackdropFilter(
+        child: BackdropFilter.grouped(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: Container(
             width: width,

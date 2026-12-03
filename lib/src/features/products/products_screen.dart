@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import '../../models/me.dart';
 import '../../models/product.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
+import '../../widgets/skeleton.dart';
 import '../shell/app_shell.dart' show kNavClearance;
 import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'catalog_screen.dart';
@@ -64,18 +67,7 @@ class ProductsScreen extends ConsumerWidget {
       ],
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: TextField(
-              onChanged: (v) =>
-                  ref.read(productSearchProvider.notifier).state = v,
-              decoration: InputDecoration(
-                hintText: l.search,
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-              ),
-            ),
-          ),
+          const _SearchField(),
           if (filter.activeCount > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -104,12 +96,30 @@ class ProductsScreen extends ConsumerWidget {
               },
               child: AsyncView(
                 value: products,
+                loading: const SkeletonList(hasThumb: true),
                 onRetry: () => ref.invalidate(productListProvider),
                 data: (list) {
                   if (list.isEmpty) {
+                    // An empty catalog and an empty search result need
+                    // different things: the first is a store waiting to be
+                    // filled, so it gets the way to fill it.
+                    final isSearching = ref.watch(productSearchProvider).trim().isNotEmpty ||
+                        filter.activeCount > 0;
+
                     return EmptyState(
                       message: l.noResults,
                       icon: Icons.inventory_2_outlined,
+                      action: canManage && !isSearching
+                          ? FilledButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const ProductEditScreen(),
+                                ),
+                              ),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: Text(l.addProduct),
+                            )
+                          : null,
                     );
                   }
 
@@ -134,6 +144,48 @@ class ProductsScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The catalog's search box. Its own widget, and stateful, because the query
+/// is a server-side filter: writing every keystroke straight into the provider
+/// fired a request per letter, so the field holds the text and only publishes
+/// it once the typing stops — the same quarter second global search uses.
+class _SearchField extends ConsumerStatefulWidget {
+  const _SearchField();
+
+  @override
+  ConsumerState<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends ConsumerState<_SearchField> {
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: TextField(
+        textInputAction: TextInputAction.search,
+        onChanged: (v) {
+          _debounce?.cancel();
+          _debounce = Timer(const Duration(milliseconds: 250), () {
+            if (mounted) ref.read(productSearchProvider.notifier).state = v;
+          });
+        },
+        decoration: InputDecoration(
+          hintText: context.l.search,
+          prefixIcon: const Icon(Icons.search),
+          isDense: true,
+        ),
       ),
     );
   }
@@ -253,8 +305,19 @@ class _ProductRow extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 92),
               child: inactive || out
                   ? _Tag(
-                      label: inactive ? l.visibility : l.outOfStock,
-                      color: inactive ? c.textMuted : c.error,
+                      // Out of stock and still selling is not sold out — it is
+                      // a pre-order, which is what the storefront shows the
+                      // shopper, so it is what the operator should read here.
+                      label: inactive
+                          ? l.visibility
+                          : (product.continueSellingWhenOutOfStock
+                              ? l.preOrder
+                              : l.outOfStock),
+                      color: inactive
+                          ? c.textMuted
+                          : (product.continueSellingWhenOutOfStock
+                              ? c.info
+                              : c.error),
                     )
                   : Text(
                       product.stockQuantity == null ? '' : '${product.stockQuantity}',

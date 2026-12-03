@@ -7,6 +7,7 @@ import '../core/net/api_client.dart';
 import '../core/theme/tokens.dart';
 import '../l10n_ext.dart';
 import '../models/order.dart';
+import 'skeleton.dart';
 
 /// Section heading above a group of cards.
 class SectionTitle extends StatelessWidget {
@@ -76,91 +77,6 @@ class Panel extends StatelessWidget {
   }
 }
 
-/// A headline number with its period-over-period delta.
-class StatTile extends StatelessWidget {
-  const StatTile({
-    super.key,
-    required this.label,
-    required this.value,
-    this.deltaPercent,
-    this.icon,
-  });
-
-  final String label;
-  final String value;
-  final num? deltaPercent;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final delta = deltaPercent;
-    final up = (delta ?? 0) >= 0;
-
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (icon != null) Icon(icon, size: 15, color: c.textMuted),
-              if (icon != null) const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(fontSize: 12, color: c.textMuted),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              height: 1.1,
-              color: c.text,
-            ),
-          ),
-          if (delta != null && delta != 0) ...[
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Icon(
-                  up ? Icons.trending_up : Icons.trending_down,
-                  size: 14,
-                  color: up ? c.success : c.error,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${up ? '+' : ''}${delta.toStringAsFixed(1)}%',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: up ? c.success : c.error,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    context.l.vsLastMonth,
-                    style: TextStyle(fontSize: 11, color: c.textMuted),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Order status as a coloured dot plus a label.
 ///
 /// Flat on purpose: no pill background, no border, no radius — the Komero
@@ -186,10 +102,7 @@ class StatusBadge extends StatelessWidget {
       OrderStatus.refunded => c.textMuted,
     };
 
-    return StatusDot(
-      label: context.l.orderStatusLabel(status),
-      color: color,
-    );
+    return StatusDot(label: context.l.orderStatusLabel(status), color: color);
   }
 }
 
@@ -226,6 +139,27 @@ class StatusDot extends StatelessWidget {
   }
 }
 
+/// A segmented-control label that shrinks instead of wrapping.
+///
+/// Material gives each segment an equal share of the row and lets the label
+/// wrap inside it, which clips the second line against the segment's height.
+/// Georgian hits that first — its words run about half again as long as the
+/// English they are translated from — but a long enough English label does the
+/// same, so every segment in the app uses this rather than a bare Text.
+class SegmentLabel extends StatelessWidget {
+  const SegmentLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false),
+    );
+  }
+}
+
 /// Product/order thumbnail. Image paths from the API may be relative.
 class EntityThumb extends StatelessWidget {
   const EntityThumb({super.key, this.path, this.size = 48, this.icon});
@@ -246,10 +180,20 @@ class EntityThumb extends StatelessWidget {
         height: size,
         color: c.surfaceHover,
         child: url == null
-            ? Icon(icon ?? Icons.inventory_2_outlined, size: size * 0.45, color: c.textMuted)
+            ? Icon(
+                icon ?? Icons.inventory_2_outlined,
+                size: size * 0.45,
+                color: c.textMuted,
+              )
             : CachedNetworkImage(
                 imageUrl: url,
                 fit: BoxFit.cover,
+                // A catalog photo is a couple of thousand pixels wide; drawn
+                // at 40dp it was costing ~16 MB of decoded image per row for
+                // 160x160 of screen. Decoding at the drawn size is what keeps
+                // a long list scrolling at frame rate.
+                memCacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
                 errorWidget: (_, _, _) => Icon(
                   icon ?? Icons.broken_image_outlined,
                   size: size * 0.45,
@@ -283,9 +227,7 @@ String? absoluteImageUrl(String? path) {
     return 'https://${raw.substring('http://'.length)}';
   }
 
-  final base = kApiBaseUrl.endsWith('/')
-      ? kApiBaseUrl
-      : '$kApiBaseUrl/';
+  final base = kApiBaseUrl.endsWith('/') ? kApiBaseUrl : '$kApiBaseUrl/';
 
   return '$base${raw.startsWith('/') ? raw.substring(1) : raw}';
 }
@@ -389,10 +331,33 @@ class AsyncView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return value.when(
-      data: data,
-      loading: () => loading ?? const Center(child: CircularProgressIndicator()),
-      error: (e, _) => ErrorState(error: e, onRetry: onRetry),
+    final child = value.when(
+      // Keep the rows on screen while a refetch runs — a filter change or a
+      // keystroke in a search box is a reload, and replacing the whole list
+      // with a spinner for it makes the screen flash on every change.
+      skipLoadingOnReload: true,
+      data: (d) => KeyedSubtree(key: const ValueKey('data'), child: data(d)),
+      // Bones, not a spinner: the rows arrive where they were already drawn,
+      // so nothing jumps when the data lands. Screens whose content is not a
+      // list pass their own.
+      loading: () => KeyedSubtree(
+        key: const ValueKey('loading'),
+        child: loading ?? const SkeletonList(hasThumb: true),
+      ),
+      error: (e, _) => KeyedSubtree(
+        key: const ValueKey('error'),
+        child: ErrorState(error: e, onRetry: onRetry),
+      ),
+    );
+
+    // The bones dissolve into the rows rather than being cut away. Keyed by
+    // state, not by content, so a list that merely gains rows is not
+    // cross-faded against itself while the operator is reading it.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: child,
     );
   }
 }
@@ -418,8 +383,9 @@ String money(num value, {String currency = 'GEL', String? locale}) {
 String compactNumber(num value, {String? locale}) =>
     NumberFormat.compact(locale: locale).format(value);
 
-String shortDate(DateTime? value, {String? locale}) =>
-    value == null ? '—' : DateFormat.MMMd(locale).add_Hm().format(value.toLocal());
+String shortDate(DateTime? value, {String? locale}) => value == null
+    ? '—'
+    : DateFormat.MMMd(locale).add_Hm().format(value.toLocal());
 
 /// The disclosure arrow in front of a tree row. A leaf gets the same slot
 /// with nothing in it, so labels at one level all start on the same line.
@@ -451,7 +417,11 @@ class TreeTwisty extends StatelessWidget {
           turns: isExpanded ? 0.25 : 0,
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
-          child: Icon(Icons.chevron_right_rounded, size: 20, color: c.textSecondary),
+          child: Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: c.textSecondary,
+          ),
         ),
       ),
     );

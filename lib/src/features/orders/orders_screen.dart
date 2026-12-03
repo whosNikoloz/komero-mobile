@@ -8,6 +8,7 @@ import '../../l10n_ext.dart';
 import '../../models/order.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
+import '../../widgets/skeleton.dart';
 import '../shell/app_shell.dart' show kNavClearance;
 import 'order_detail_screen.dart';
 import 'order_filter.dart';
@@ -66,24 +67,6 @@ class OrdersScreen extends ConsumerStatefulWidget {
 }
 
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
-  final _scroll = ScrollController();
-
-  @override
-  void initState() {
-    super.initState();
-    _scroll.addListener(() {
-      if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
-        ref.read(ordersProvider.notifier).loadMore();
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l;
@@ -126,11 +109,24 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         },
         child: AsyncView(
           value: orders,
+          loading: const SkeletonList(),
           onRetry: () => ref.invalidate(ordersProvider),
           data: (all) {
             final list = all.where(filter.matches).toList();
 
             if (list.isEmpty) {
+              // Nothing in the pages loaded so far matches — but a filter is
+              // matched on the device, so "none here" is not "none at all"
+              // while the server still has pages. Keep pulling rather than
+              // telling the operator their orders do not exist.
+              if (ref.read(ordersProvider.notifier).hasMore) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) ref.read(ordersProvider.notifier).loadMore();
+                });
+
+                return const SkeletonList(hasThumb: false);
+              }
+
               return EmptyState(
                 message: l.noResults,
                 icon: Icons.receipt_long_outlined,
@@ -138,7 +134,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             }
 
             return ListView.separated(
-              controller: _scroll,
               // No side padding and no per-row card: the rows run the full
               // width of the sheet and a hairline separates them, which is how
               // a list of records reads on a phone. Boxing every order in its
@@ -153,12 +148,28 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               ),
               itemBuilder: (context, i) {
                 if (i == list.length) {
-                  return ref.read(ordersProvider.notifier).hasMore
-                      ? const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      : const SizedBox(height: 8);
+                  if (!ref.read(ordersProvider.notifier).hasMore) {
+                    return const SizedBox(height: 8);
+                  }
+
+                  // The footer is only built when the list has scrolled far
+                  // enough to need it, so building it *is* the signal to fetch
+                  // the next page. A scroll-offset listener got this wrong
+                  // whenever a filter was on: the statuses are matched on the
+                  // device, so twenty loaded orders can be three rows on
+                  // screen, the list never scrolls, and the operator is shown
+                  // three of the orders they asked for with no way to reach
+                  // the rest.
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) ref.read(ordersProvider.notifier).loadMore();
+                  });
+
+                  // Two more rows of bones: the list grows into them rather
+                  // than pushing a spinner along in front of it.
+                  return const SkeletonList(
+                    rows: 2,
+                    padding: EdgeInsets.zero,
+                  );
                 }
 
                 return _OrderRow(order: list[i]);
@@ -217,12 +228,41 @@ class _OrderRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    '${l.itemCount(order.items)}  ·  '
-                    '${shortDate(order.date, locale: tag)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, height: 1.2, color: c.textMuted),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${l.itemCount(order.items)}  ·  '
+                          '${shortDate(order.date, locale: tag)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.2,
+                            color: c.textMuted,
+                          ),
+                        ),
+                      ),
+                      // An order holding a pre-ordered line cannot ship until
+                      // the goods land, which is the one thing about it an
+                      // operator has to know before opening it.
+                      if (order.hasPreOrder) ...[
+                        const SizedBox(width: 8),
+                        Icon(Icons.schedule, size: 12, color: c.warning),
+                        const SizedBox(width: 3),
+                        Text(
+                          l.preOrder,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.2,
+                            fontWeight: FontWeight.w600,
+                            color: c.warning,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ),

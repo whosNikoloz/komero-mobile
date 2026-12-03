@@ -86,7 +86,9 @@ class _PromotionTile extends ConsumerStatefulWidget {
 class _PromotionTileState extends ConsumerState<_PromotionTile> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function(PromotionRepository repo) action) async {
+  Future<void> _run(
+    Future<void> Function(PromotionRepository repo) action,
+  ) async {
     setState(() => _busy = true);
 
     final messenger = ScaffoldMessenger.of(context);
@@ -121,7 +123,11 @@ class _PromotionTileState extends ConsumerState<_PromotionTile> {
         p.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.text),
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: c.text,
+        ),
       ),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 4),
@@ -207,7 +213,9 @@ class _NewDiscountFormState extends ConsumerState<_NewDiscountForm> {
     final messenger = ScaffoldMessenger.of(context);
 
     try {
-      await ref.read(promotionRepositoryProvider).create(
+      await ref
+          .read(promotionRepositoryProvider)
+          .create(
             name: name,
             kind: _kind,
             value: value,
@@ -237,9 +245,16 @@ class _NewDiscountFormState extends ConsumerState<_NewDiscountForm> {
         ),
         const SizedBox(height: 12),
         SegmentedButton<DiscountKind>(
+          showSelectedIcon: false,
           segments: [
-            ButtonSegment(value: DiscountKind.percent, label: Text(l.percentOff)),
-            ButtonSegment(value: DiscountKind.amount, label: Text(l.amountOff)),
+            ButtonSegment(
+              value: DiscountKind.percent,
+              label: SegmentLabel(l.percentOff),
+            ),
+            ButtonSegment(
+              value: DiscountKind.amount,
+              label: SegmentLabel(l.amountOff),
+            ),
           ],
           selected: {_kind},
           onSelectionChanged: (s) => setState(() => _kind = s.first),

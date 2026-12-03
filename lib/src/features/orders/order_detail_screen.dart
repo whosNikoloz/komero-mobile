@@ -13,6 +13,7 @@ import '../../l10n_ext.dart';
 import '../../models/me.dart';
 import '../../models/order.dart';
 import '../../widgets/common.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/delivery_map.dart';
 import '../../widgets/sheet.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
@@ -37,6 +38,7 @@ class OrderDetailScreen extends ConsumerWidget {
       body: AsyncView(
         value: order,
         onRetry: () => ref.invalidate(orderDetailProvider(orderId)),
+        loading: const SkeletonForm(hasMedia: false, fields: 4),
         data: (order) => _OrderBody(order: order),
       ),
     );
@@ -210,6 +212,12 @@ class _OrderBody extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 13, color: c.text),
                             ),
+                            // Bought below zero stock: this is the line the
+                            // order is waiting on.
+                            if (order.orderItems[i].isPreOrder) ...[
+                              const SizedBox(height: 3),
+                              StatusDot(label: l.preOrder, color: c.warning),
+                            ],
                             if (order.orderItems[i].sku != null) ...[
                               const SizedBox(height: 2),
                               Text(

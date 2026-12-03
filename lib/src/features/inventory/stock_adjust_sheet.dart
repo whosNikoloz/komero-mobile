@@ -6,6 +6,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../widgets/sheet.dart';
+import '../../widgets/common.dart';
 import 'inventory_screen.dart' show stockListProvider;
 
 enum AdjustMode { add, remove, set }
@@ -61,8 +62,9 @@ class _StockAdjustSheet extends ConsumerStatefulWidget {
 }
 
 class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
-  late final TextEditingController _amount =
-      TextEditingController(text: '${widget.packQuantity}');
+  late final TextEditingController _amount = TextEditingController(
+    text: '${widget.packQuantity}',
+  );
 
   AdjustMode _mode = AdjustMode.add;
   AdjustReason _reason = AdjustReason.restocked;
@@ -77,10 +79,10 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
   int get _value => int.tryParse(_amount.text.trim()) ?? 0;
 
   int get _resulting => switch (_mode) {
-        AdjustMode.add => widget.currentQuantity + _value,
-        AdjustMode.remove => widget.currentQuantity - _value,
-        AdjustMode.set => _value,
-      };
+    AdjustMode.add => widget.currentQuantity + _value,
+    AdjustMode.remove => widget.currentQuantity - _value,
+    AdjustMode.set => _value,
+  };
 
   Future<void> _submit() async {
     if (_value <= 0 && _mode != AdjustMode.set) return;
@@ -94,15 +96,21 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
 
     try {
       await switch (_mode) {
-        AdjustMode.add =>
-          repo.addQuantity(widget.productId, _value, locationId: widget.locationId),
+        AdjustMode.add => repo.addQuantity(
+          widget.productId,
+          _value,
+          locationId: widget.locationId,
+        ),
         AdjustMode.remove => repo.removeQuantity(
-            widget.productId,
-            _value,
-            locationId: widget.locationId,
-          ),
-        AdjustMode.set =>
-          repo.setQuantity(widget.productId, _value, locationId: widget.locationId),
+          widget.productId,
+          _value,
+          locationId: widget.locationId,
+        ),
+        AdjustMode.set => repo.setQuantity(
+          widget.productId,
+          _value,
+          locationId: widget.locationId,
+        ),
       };
 
       ref.invalidate(stockListProvider);
@@ -133,109 +141,126 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(
+          '${l.onHand}: ${widget.currentQuantity}',
+          style: TextStyle(fontSize: 13, color: c.textMuted),
+        ),
+        if (widget.packQuantity > 1) ...[
+          const SizedBox(height: 6),
           Text(
-            '${l.onHand}: ${widget.currentQuantity}',
-            style: TextStyle(fontSize: 13, color: c.textMuted),
+            l.packQuantityNote(widget.packQuantity),
+            style: TextStyle(fontSize: 12, color: c.info),
           ),
-          if (widget.packQuantity > 1) ...[
-            const SizedBox(height: 6),
-            Text(
-              l.packQuantityNote(widget.packQuantity),
-              style: TextStyle(fontSize: 12, color: c.info),
+        ],
+        const SizedBox(height: 20),
+        SegmentedButton<AdjustMode>(
+          // The selected segment is already filled and tinted; the tick on
+          // top of that bought nothing and cost a Georgian word its room.
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: AdjustMode.add,
+              label: SegmentLabel(l.addQuantity),
+            ),
+            ButtonSegment(
+              value: AdjustMode.remove,
+              label: SegmentLabel(l.removeQuantity),
+            ),
+            ButtonSegment(
+              value: AdjustMode.set,
+              label: SegmentLabel(l.setQuantity),
             ),
           ],
-          const SizedBox(height: 20),
-          SegmentedButton<AdjustMode>(
-            segments: [
-              ButtonSegment(value: AdjustMode.add, label: Text(l.addQuantity)),
-              ButtonSegment(value: AdjustMode.remove, label: Text(l.removeQuantity)),
-              ButtonSegment(value: AdjustMode.set, label: Text(l.setQuantity)),
-            ],
-            selected: {_mode},
-            onSelectionChanged: (s) => setState(() => _mode = s.first),
+          selected: {_mode},
+          onSelectionChanged: (s) => setState(() => _mode = s.first),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            IconButton.outlined(
+              onPressed: () => setState(
+                () => _amount.text = '${(_value - 1).clamp(0, 999999)}',
+              ),
+              icon: const Icon(Icons.remove),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: _amount,
+                autofocus: true,
+                textAlign: TextAlign.center,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+                decoration: InputDecoration(
+                  labelText: _mode == AdjustMode.set
+                      ? l.newQuantity
+                      : l.transferQuantity,
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(width: 10),
+            IconButton.outlined(
+              onPressed: () => setState(() => _amount.text = '${_value + 1}'),
+              icon: const Icon(Icons.add),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        DropdownButtonFormField<AdjustReason>(
+          initialValue: _reason,
+          decoration: InputDecoration(labelText: l.adjustmentReason),
+          items: [
+            for (final r in AdjustReason.values)
+              DropdownMenuItem(value: r, child: Text(reasonLabel[r]!)),
+          ],
+          onChanged: (v) => setState(() => _reason = v ?? _reason),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: c.border),
           ),
-          const SizedBox(height: 16),
-          Row(
+          child: Row(
             children: [
-              IconButton.outlined(
-                onPressed: () => setState(
-                  () => _amount.text = '${(_value - 1).clamp(0, 999999)}',
-                ),
-                icon: const Icon(Icons.remove),
+              Text(
+                l.newQuantity,
+                style: TextStyle(fontSize: 13, color: c.textSecondary),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  controller: _amount,
-                  autofocus: true,
-                  textAlign: TextAlign.center,
-                  keyboardType: TextInputType.number,
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-                  decoration: InputDecoration(
-                    labelText: _mode == AdjustMode.set ? l.newQuantity : l.transferQuantity,
-                  ),
-                  onChanged: (_) => setState(() {}),
+              const Spacer(),
+              Text(
+                '${_resulting < 0 ? 0 : _resulting}',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: _resulting <= 0 ? c.error : c.success,
                 ),
-              ),
-              const SizedBox(width: 10),
-              IconButton.outlined(
-                onPressed: () => setState(() => _amount.text = '${_value + 1}'),
-                icon: const Icon(Icons.add),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<AdjustReason>(
-            initialValue: _reason,
-            decoration: InputDecoration(labelText: l.adjustmentReason),
-            items: [
-              for (final r in AdjustReason.values)
-                DropdownMenuItem(value: r, child: Text(reasonLabel[r]!)),
-            ],
-            onChanged: (v) => setState(() => _reason = v ?? _reason),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: c.border),
-            ),
-            child: Row(
-              children: [
-                Text(
-                  l.newQuantity,
-                  style: TextStyle(fontSize: 13, color: c.textSecondary),
-                ),
-                const Spacer(),
-                Text(
-                  '${_resulting < 0 ? 0 : _resulting}',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: _resulting <= 0 ? c.error : c.success,
+        ),
+        const SizedBox(height: 18),
+        FilledButton(
+          onPressed: _busy || (_value <= 0 && _mode != AdjustMode.set)
+              ? null
+              : _submit,
+          child: _busy
+              ? SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: c.primaryForeground,
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          FilledButton(
-            onPressed: _busy || (_value <= 0 && _mode != AdjustMode.set)
-                ? null
-                : _submit,
-            child: _busy
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: c.primaryForeground,
-                    ),
-                  )
-                : Text(l.save),
-          ),
+                )
+              : Text(l.save),
+        ),
       ],
     );
   }

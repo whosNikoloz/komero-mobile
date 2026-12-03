@@ -12,6 +12,7 @@ import '../../l10n_ext.dart';
 import '../../models/order.dart';
 import '../../models/product.dart';
 import '../../widgets/common.dart';
+import '../../widgets/skeleton.dart';
 import '../inventory/scanner_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../products/product_edit_screen.dart';
@@ -609,7 +610,7 @@ class _Results extends StatelessWidget {
 
     if (sections.isEmpty) {
       return busy
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList(hasThumb: true, rows: 5)
           : EmptyState(message: l.noResults, icon: Icons.search_off_rounded);
     }
 

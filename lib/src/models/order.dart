@@ -92,6 +92,7 @@ class OrderSummary {
     this.customerName,
     this.coverImage,
     this.isGuestOrder = false,
+    this.hasPreOrder = false,
   });
 
   final String id;
@@ -107,6 +108,10 @@ class OrderSummary {
   final String? customerName;
   final String? coverImage;
   final bool isGuestOrder;
+
+  /// At least one line is a pre-order: the stock has to arrive before this
+  /// order can ship. The web admin badges the row for the same reason.
+  final bool hasPreOrder;
 
   bool get isPos => channel == OrderChannel.pos;
 
@@ -132,6 +137,7 @@ class OrderSummary {
           // Order images are objects with `imagePath`, never bare strings.
           : '${(images.first as Map)['imagePath']}',
       isGuestOrder: j['isGuestOrder'] == true,
+      hasPreOrder: j['hasPreOrder'] == true,
     );
   }
 }
@@ -145,6 +151,7 @@ class OrderItem {
     this.productId,
     this.sku,
     this.image,
+    this.isPreOrder = false,
   });
 
   final String id;
@@ -155,7 +162,13 @@ class OrderItem {
   final String? sku;
   final String? image;
 
+  /// The backend marked this line a pre-order: it was bought at or below zero
+  /// stock, under the product's "continue selling" setting, so it cannot ship
+  /// until the goods arrive. Same flag the web admin badges.
+  final bool isPreOrder;
+
   factory OrderItem.fromJson(Map<String, dynamic> j) => OrderItem(
+        isPreOrder: j['isPreOrder'] == true,
         id: '${j['id']}',
         name: '${j['name'] ?? ''}',
         price: (j['price'] ?? 0) as num,

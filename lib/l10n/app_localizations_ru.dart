@@ -310,7 +310,7 @@ class LRu extends L {
   String get guestShopper => 'Гость';
 
   @override
-  String get vsLastMonth => 'к прошлому месяцу';
+  String get vsYesterday => 'к вчерашнему дню';
 
   @override
   String get ordersToFulfil => 'Заказы к обработке';
@@ -853,6 +853,16 @@ class LRu extends L {
 
   @override
   String get markLiquidated => 'Показывать как распродажу';
+
+  @override
+  String get preOrder => 'Предзаказ';
+
+  @override
+  String get continueSelling => 'Продавать при нулевом остатке';
+
+  @override
+  String get continueSellingHint =>
+      'Покупатели смогут оформить предзаказ после того, как товар закончится. Остаток уходит в минус и показывает, сколько единиц вы должны.';
 
   @override
   String get markComingSoon => 'Показывать как ожидается';

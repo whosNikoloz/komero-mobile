@@ -15,6 +15,7 @@ import '../../models/product.dart';
 import '../../widgets/common.dart';
 import '../../widgets/editor.dart';
 import '../../widgets/pull_to_preview.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/rich_editor.dart';
 import '../../widgets/sheet.dart';
 import 'products_screen.dart' show productListProvider;
@@ -48,7 +49,7 @@ class ProductEditScreen extends ConsumerWidget {
       onRetry: () => ref.invalidate(_productProvider(productId!)),
       loading: Scaffold(
         appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const SkeletonForm(),
       ),
       data: (product) => _ProductForm(existing: product),
     );
@@ -101,6 +102,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   bool _isNewArrival = false;
   bool _isLiquidated = false;
   bool _isComingSoon = false;
+  bool _continueSelling = false;
   bool _busy = false;
   String? _status;
 
@@ -129,6 +131,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     _isNewArrival = p.isNewArrival;
     _isLiquidated = p.isLiquidated;
     _isComingSoon = p.isComingSoon;
+    _continueSelling = p.continueSellingWhenOutOfStock;
     _slug.text = p.slug ?? '';
     _metaTitle.text = p.metaTitle ?? '';
     _metaDescription.text = p.metaDescription ?? '';
@@ -235,6 +238,10 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         isNewArrival: _isNewArrival,
         isLiquidated: _isLiquidated,
         isComingSoon: _isComingSoon,
+        continueSellingWhenOutOfStock: _continueSelling,
+        // Everything the phone has no editor for — facets, Subscribe & Save,
+        // rail sections — rides along in here and goes back unchanged.
+        raw: widget.existing?.raw ?? const {},
         slug: _trimmed(_slug),
         metaTitle: _trimmed(_metaTitle),
         metaDescription: _trimmed(_metaDescription),
@@ -660,6 +667,20 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                     value: _isComingSoon,
                     onChanged: (v) => setState(() => _isComingSoon = v),
                     title: Text(l.markComingSoon, style: const TextStyle(fontSize: 14)),
+                  ),
+                  // Pre-order. It changes what a shopper can do rather than
+                  // how the product is labelled, so it carries the sentence
+                  // that says what happens — the same wording the web admin
+                  // puts under its checkbox.
+                  SwitchListTile(
+                    value: _continueSelling,
+                    onChanged: (v) => setState(() => _continueSelling = v),
+                    title: Text(l.continueSelling, style: const TextStyle(fontSize: 14)),
+                    subtitle: Text(
+                      l.continueSellingHint,
+                      style: TextStyle(fontSize: 12, height: 1.35, color: c.textMuted),
+                    ),
+                    isThreeLine: true,
                   ),
                 ],
               ),

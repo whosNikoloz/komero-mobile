@@ -9,6 +9,7 @@ import '../../l10n_ext.dart';
 import '../../models/stats.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
+import '../../widgets/skeleton.dart';
 import 'stats_range.dart';
 
 /// Everything on this screen is read over the shared period, so each provider
@@ -186,9 +187,13 @@ class _OverviewTab extends ConsumerWidget {
         AsyncView(
           value: overview,
           onRetry: () => ref.invalidate(behaviorOverviewProvider),
-          loading: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 60),
-            child: Center(child: CircularProgressIndicator()),
+          loading: const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SkeletonPanel(),
+              SizedBox(height: 22),
+              SkeletonBlock(height: 170),
+            ],
           ),
           data: (b) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -757,10 +762,8 @@ class _Section<T> extends StatelessWidget {
         Panel(
           padding: EdgeInsets.zero,
           child: value.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            skipLoadingOnReload: true,
+            loading: () => const SkeletonList(rows: 3, padding: EdgeInsets.zero),
             error: (e, _) => Padding(
               padding: const EdgeInsets.all(12),
               child: ErrorState(error: e, onRetry: onRetry),
@@ -919,9 +922,13 @@ class _AiTab extends ConsumerWidget {
         AsyncView(
           value: report,
           onRetry: () => ref.invalidate(aiUsageProvider),
-          loading: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 60),
-            child: Center(child: CircularProgressIndicator()),
+          loading: const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SkeletonPanel(),
+              SizedBox(height: 22),
+              SkeletonBlock(height: 170),
+            ],
           ),
           data: (r) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

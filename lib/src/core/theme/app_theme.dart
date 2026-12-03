@@ -80,8 +80,7 @@ ThemeData komeroTheme(KomeroColors c, Brightness brightness) {
     // the face over the network on first launch. If the two platforms ever
     // need to look identical, bundle the Noto Sans Georgian TTFs as assets
     // instead of taking that package back.
-    textTheme: Typography.material2021(platform: TargetPlatform.android)
-        .black
+    textTheme: Typography.material2021(platform: TargetPlatform.android).black
         .apply(bodyColor: c.text, displayColor: c.text)
         .copyWith(
           bodySmall: TextStyle(color: c.textSecondary, fontSize: 12),
@@ -125,7 +124,9 @@ ThemeData komeroTheme(KomeroColors c, Brightness brightness) {
         // which asserts the moment a button sits in a Row. Callers that want
         // full width stretch it (Column stretch, SizedBox, Expanded).
         minimumSize: const Size(64, 50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius - 2)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius - 2),
+        ),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
@@ -134,7 +135,9 @@ ThemeData komeroTheme(KomeroColors c, Brightness brightness) {
         foregroundColor: c.text,
         side: BorderSide(color: c.borderStrong),
         minimumSize: const Size(64, 48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius - 2)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius - 2),
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -147,11 +150,17 @@ ThemeData komeroTheme(KomeroColors c, Brightness brightness) {
       elevation: 0,
       height: 64,
       labelTextStyle: WidgetStatePropertyAll(
-        TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.textSecondary),
+        TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: c.textSecondary,
+        ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
-          color: states.contains(WidgetState.selected) ? c.primary : c.textMuted,
+          color: states.contains(WidgetState.selected)
+              ? c.primary
+              : c.textMuted,
           size: 24,
         ),
       ),
@@ -173,7 +182,9 @@ ThemeData komeroTheme(KomeroColors c, Brightness brightness) {
     dialogTheme: DialogThemeData(
       backgroundColor: c.card,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius + 2)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius + 2),
+      ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: c.surface,
@@ -187,7 +198,9 @@ ThemeData komeroTheme(KomeroColors c, Brightness brightness) {
       backgroundColor: c.overlay,
       contentTextStyle: TextStyle(color: c.onOverlay),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius - 2)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius - 2),
+      ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: c.primary,
@@ -204,12 +217,22 @@ ThemeData komeroTheme(KomeroColors c, Brightness brightness) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
+        // Material's default is 12 a side plus the tick's slot, which is more
+        // chrome than a Georgian label can spare on a 360dp phone.
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 8),
+        ),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
         side: WidgetStatePropertyAll(BorderSide(color: c.border)),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? c.primary : c.textSecondary,
         ),
         backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? c.primary.withValues(alpha: 0.12) : c.card,
+          (s) => s.contains(WidgetState.selected)
+              ? c.primary.withValues(alpha: 0.12)
+              : c.card,
         ),
       ),
     ),
@@ -222,5 +245,7 @@ ThemeData komeroTheme(KomeroColors c, Brightness brightness) {
   );
 }
 
-ThemeData get komeroLightTheme => komeroTheme(KomeroColors.light, Brightness.light);
-ThemeData get komeroDarkTheme => komeroTheme(KomeroColors.dark, Brightness.dark);
+ThemeData get komeroLightTheme =>
+    komeroTheme(KomeroColors.light, Brightness.light);
+ThemeData get komeroDarkTheme =>
+    komeroTheme(KomeroColors.dark, Brightness.dark);

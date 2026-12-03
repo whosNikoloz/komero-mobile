@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/inventory.dart';
+import '../../widgets/common.dart';
 import 'inventory_screen.dart' show stockListProvider, selectedLocationProvider;
 import 'stock_adjust_sheet.dart';
 
@@ -84,10 +85,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
 
         ref.invalidate(stockListProvider);
 
-        _show(
-          '${result.name} → ${result.stockAmount}',
-          isError: false,
-        );
+        _show('${result.name} → ${result.stockAmount}', isError: false);
       } else {
         final found = await repo.lookup(code);
 
@@ -160,7 +158,8 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(32),
                       child: Text(
-                        error.errorCode == MobileScannerErrorCode.permissionDenied
+                        error.errorCode ==
+                                MobileScannerErrorCode.permissionDenied
                             ? l.cameraPermissionNeeded
                             : l.somethingWentWrong,
                         textAlign: TextAlign.center,
@@ -255,12 +254,20 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                   ),
                   if (_rapidCount)
                     SegmentedButton<int>(
+                      showSelectedIcon: false,
                       segments: [
-                        ButtonSegment(value: 1, label: Text('+1 ${l.addQuantity}')),
-                        ButtonSegment(value: -1, label: Text('−1 ${l.removeQuantity}')),
+                        ButtonSegment(
+                          value: 1,
+                          label: SegmentLabel('+1 ${l.addQuantity}'),
+                        ),
+                        ButtonSegment(
+                          value: -1,
+                          label: SegmentLabel('−1 ${l.removeQuantity}'),
+                        ),
                       ],
                       selected: {_delta},
-                      onSelectionChanged: (s) => setState(() => _delta = s.first),
+                      onSelectionChanged: (s) =>
+                          setState(() => _delta = s.first),
                     ),
                 ],
               ),

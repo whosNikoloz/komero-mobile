@@ -663,11 +663,11 @@ abstract class L {
   /// **'Guest'**
   String get guestShopper;
 
-  /// No description provided for @vsLastMonth.
+  /// No description provided for @vsYesterday.
   ///
   /// In en, this message translates to:
-  /// **'vs last month'**
-  String get vsLastMonth;
+  /// **'vs yesterday'**
+  String get vsYesterday;
 
   /// No description provided for @ordersToFulfil.
   ///
@@ -1646,6 +1646,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Show as clearance'**
   String get markLiquidated;
+
+  /// No description provided for @preOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-order'**
+  String get preOrder;
+
+  /// No description provided for @continueSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep selling at zero stock'**
+  String get continueSelling;
+
+  /// No description provided for @continueSellingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoppers can pre-order it when it runs out. Stock goes below zero to show how many units you owe.'**
+  String get continueSellingHint;
 
   /// No description provided for @markComingSoon.
   ///
