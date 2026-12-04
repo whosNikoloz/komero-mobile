@@ -27,16 +27,16 @@ final stockFilterProvider = StateProvider.autoDispose((_) => StockFilter.all);
 final selectedLocationProvider = StateProvider.autoDispose<String?>((_) => null);
 
 final locationsProvider =
-    FutureProvider((ref) => ref.watch(locationRepositoryProvider).list());
+    StreamProvider((ref) => ref.watch(locationRepositoryProvider).listLive());
 
-final stockListProvider = FutureProvider<List<ProductStock>>((ref) {
+final stockListProvider = StreamProvider<List<ProductStock>>((ref) {
   final repo = ref.watch(stockRepositoryProvider);
   final locationId = ref.watch(selectedLocationProvider);
 
   return switch (ref.watch(stockFilterProvider)) {
-    StockFilter.all => repo.all(locationId: locationId),
-    StockFilter.low => repo.lowStock(threshold: 10, locationId: locationId),
-    StockFilter.out => repo.outOfStock(locationId: locationId),
+    StockFilter.all => repo.allLive(locationId: locationId),
+    StockFilter.low => repo.lowStockLive(threshold: 10, locationId: locationId),
+    StockFilter.out => repo.outOfStockLive(locationId: locationId),
   };
 });
 

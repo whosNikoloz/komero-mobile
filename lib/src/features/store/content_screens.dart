@@ -5,6 +5,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/admin_repositories.dart';
 import '../../l10n_ext.dart';
 import '../../widgets/app_scaffold.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../../widgets/editor.dart';
 import '../../widgets/sheet.dart';
@@ -311,6 +312,7 @@ class FaqsScreen extends ConsumerWidget {
         },
         child: AsyncView(
           value: faqs,
+          loading: const SkeletonList(rows: 6),
           onRetry: () => ref.invalidate(faqsProvider),
           data: (items) {
             if (items.isEmpty) {

@@ -6,6 +6,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/admin_repositories.dart';
 import '../../l10n_ext.dart';
 import '../../widgets/app_scaffold.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 
@@ -35,6 +36,10 @@ class DeliveryScreen extends ConsumerWidget {
         },
         child: AsyncView(
           value: zones,
+          loading: const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: SkeletonGroup(rows: 3),
+          ),
           onRetry: () => ref.invalidate(shippingZonesProvider),
           data: (items) {
             if (items.isEmpty) {

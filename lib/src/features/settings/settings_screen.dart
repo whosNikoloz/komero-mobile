@@ -12,6 +12,7 @@ import '../../widgets/app_scaffold.dart';
 import '../customers/customers_screen.dart';
 import '../store/content_screens.dart';
 import '../store/promotions_screen.dart';
+import '../support/support_screen.dart';
 import 'delivery_screen.dart';
 import 'integrations_screen.dart';
 import 'staff_screen.dart';
@@ -167,6 +168,21 @@ class SettingsScreen extends ConsumerWidget {
                     : Icons.notifications_off_rounded,
                 label: l.notifications,
                 value: pushOn ? l.notifyNewOrders : l.pushUnavailable,
+              ),
+            ],
+          ),
+          _GroupHeader(l.support),
+          _Group(
+            children: [
+              // The way out of the app and to a person. It sits above sign-out
+              // rather than in a help menu, because the moment an operator
+              // needs it is the moment something is going wrong.
+              _Row(
+                icon: Icons.support_agent_rounded,
+                label: l.supportTitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SupportScreen()),
+                ),
               ),
             ],
           ),

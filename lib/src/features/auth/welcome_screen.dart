@@ -217,7 +217,22 @@ class _MarqueeState extends State<_Marquee> with SingleTickerProviderStateMixin 
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker(_tick)..start();
+    _ticker = createTicker(_tick);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    // Reduced motion gets two still rows of cards. A device asking for no
+    // animation should not have a scroll offset driven on every frame for
+    // decoration — the rest of the app already honours this (Shimmer, the
+    // live pill); this row was the one thing that did not.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _ticker.stop();
+    } else if (!_ticker.isActive) {
+      _ticker.start();
+    }
   }
 
   void _tick(Duration elapsed) {

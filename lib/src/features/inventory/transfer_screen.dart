@@ -8,6 +8,7 @@ import '../../l10n_ext.dart';
 import '../../models/inventory.dart';
 import '../../models/product.dart';
 import '../../widgets/common.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/sheet.dart';
 import 'inventory_screen.dart' show locationsProvider, stockListProvider;
 
@@ -97,6 +98,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
       appBar: AppBar(title: Text(l.transferStock)),
       body: AsyncView(
         value: locations,
+        loading: const SkeletonForm(hasMedia: false, fields: 4),
         onRetry: () => ref.invalidate(locationsProvider),
         data: (locations) {
           if (locations.length < 2) {

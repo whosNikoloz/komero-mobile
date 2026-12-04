@@ -33,6 +33,8 @@ class KomeroColors extends ThemeExtension<KomeroColors> {
     required this.warning,
     required this.error,
     required this.info,
+    required this.skeletonBase,
+    required this.skeletonSheen,
   });
 
   final Color primary;
@@ -62,6 +64,13 @@ class KomeroColors extends ThemeExtension<KomeroColors> {
   final Color error;
   final Color info;
 
+  /// A loading placeholder's bar, and the light that sweeps across it. Their
+  /// relationship is what no other pair of slots can supply: the sheen must
+  /// read as lighter than the bone, and on navy that is a different direction
+  /// along the scale than it is on white.
+  final Color skeletonBase;
+  final Color skeletonSheen;
+
   /// Light palette — the Komero landing's brand scale
   /// (`ecommerce-landing/app/globals.css`): brand-600 carries the primary
   /// action, brand-500 the accent, navy-950 the type, mint-600 success.
@@ -89,6 +98,8 @@ class KomeroColors extends ThemeExtension<KomeroColors> {
     warning: Color(0xFFD97706),
     error: Color(0xFFDC2626),
     info: Color(0xFF2D4EC4),
+    skeletonBase: Color(0xFFE6EBF2), // between surface and border
+    skeletonSheen: Color(0xFFFFFFFF),
   );
 
   /// Dark palette — the landing ships light-only, so this is its counterpart
@@ -118,6 +129,8 @@ class KomeroColors extends ThemeExtension<KomeroColors> {
     warning: Color(0xFFFBBF24),
     error: Color(0xFFF87171),
     info: Color(0xFF7D91FF),
+    skeletonBase: Color(0xFF1E293B), // navy-800
+    skeletonSheen: Color(0xFF334155),
   );
 
   @override
@@ -145,6 +158,8 @@ class KomeroColors extends ThemeExtension<KomeroColors> {
     Color? warning,
     Color? error,
     Color? info,
+    Color? skeletonBase,
+    Color? skeletonSheen,
   }) {
     return KomeroColors(
       primary: primary ?? this.primary,
@@ -170,6 +185,8 @@ class KomeroColors extends ThemeExtension<KomeroColors> {
       warning: warning ?? this.warning,
       error: error ?? this.error,
       info: info ?? this.info,
+      skeletonBase: skeletonBase ?? this.skeletonBase,
+      skeletonSheen: skeletonSheen ?? this.skeletonSheen,
     );
   }
 
@@ -201,6 +218,8 @@ class KomeroColors extends ThemeExtension<KomeroColors> {
       warning: Color.lerp(warning, other.warning, t)!,
       error: Color.lerp(error, other.error, t)!,
       info: Color.lerp(info, other.info, t)!,
+      skeletonBase: Color.lerp(skeletonBase, other.skeletonBase, t)!,
+      skeletonSheen: Color.lerp(skeletonSheen, other.skeletonSheen, t)!,
     );
   }
 }

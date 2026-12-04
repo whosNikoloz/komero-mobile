@@ -2702,6 +2702,132 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Primary'**
   String get primary;
+
+  /// No description provided for @rangeDaysShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d'**
+  String rangeDaysShort(int count);
+
+  /// No description provided for @support.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get support;
+
+  /// No description provided for @supportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Komero support'**
+  String get supportTitle;
+
+  /// No description provided for @supportHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon-Fri, 09:00-18:00'**
+  String get supportHours;
+
+  /// No description provided for @supportGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi! I\'m the Komero assistant. Pick a topic and I\'ll answer — or I can put you through to the team.'**
+  String get supportGreeting;
+
+  /// No description provided for @supportPickTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get supportPickTopic;
+
+  /// No description provided for @supportTopicOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders & delivery'**
+  String get supportTopicOrders;
+
+  /// No description provided for @supportTopicProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products & stock'**
+  String get supportTopicProducts;
+
+  /// No description provided for @supportTopicPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments & payouts'**
+  String get supportTopicPayments;
+
+  /// No description provided for @supportTopicBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is broken'**
+  String get supportTopicBug;
+
+  /// No description provided for @supportTopicHuman.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to a person'**
+  String get supportTopicHuman;
+
+  /// No description provided for @supportAnswerOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'The Orders tab holds everything paid, packed and shipped. Open an order to change its status, add a tracking number or send the invoice — a status change emails the customer automatically.'**
+  String get supportAnswerOrders;
+
+  /// No description provided for @supportAnswerProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'The Products tab edits names, prices, photos and stock. Scanning a barcode from search opens that product straight away, and Inventory counts stock in or out per location.'**
+  String get supportAnswerProducts;
+
+  /// No description provided for @supportAnswerPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Card payments settle through your gateway (BOG, Flitt or United Payment), and a refund for one is sent back from the order itself. Payout schedules and fees are set by the provider, not by Komero.'**
+  String get supportAnswerPayments;
+
+  /// No description provided for @supportAnswerBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the team what you were doing and what happened instead. Your store address and app version travel with the message, so nobody has to ask for them.'**
+  String get supportAnswerBug;
+
+  /// No description provided for @supportHandoffPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick how to reach us:'**
+  String get supportHandoffPrompt;
+
+  /// No description provided for @supportEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get supportEmail;
+
+  /// No description provided for @supportCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get supportCall;
+
+  /// No description provided for @supportHelpCentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Help centre'**
+  String get supportHelpCentre;
+
+  /// No description provided for @supportAnythingElse.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else?'**
+  String get supportAnythingElse;
+
+  /// No description provided for @supportDetailsAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Store and app details are attached'**
+  String get supportDetailsAttached;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

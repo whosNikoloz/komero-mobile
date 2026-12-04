@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../session.dart';
+import 'response_cache.dart';
 
 /// Default backend. Overridable at build time:
 /// `flutter run --dart-define=KOMERO_API_URL=https://api.komero.ge/`
@@ -88,6 +89,39 @@ class KomeroApi {
     Map<String, String>? headers,
   }) =>
       _send<T>(() => dio.get(path, queryParameters: query, options: Options(headers: headers)));
+
+  /// A GET that answers twice: once with the copy left on disk by the last
+  /// call (immediately, if there is one) and once with the network's, which
+  /// replaces it and becomes the new copy.
+  ///
+  /// This is what makes a screen paint in the first frame instead of after a
+  /// round trip. Use it for anything an operator reads; never for a write, or
+  /// for a number that being a second stale would make wrong (a payment, a
+  /// refund, a confirmation token).
+  ///
+  /// A failed refresh with a copy on disk is not an error — the screen keeps
+  /// what it is showing, which is what an operator in a stockroom with one bar
+  /// of signal needs. With nothing cached it throws like any other request.
+  Stream<T> cached<T>(
+    String path, {
+    Map<String, dynamic>? query,
+    Map<String, String>? headers,
+  }) async* {
+    final key = ResponseCache.keyFor(_session.domain, path, query);
+    final hit = await ResponseCache.read(key);
+
+    if (hit is T) yield hit;
+
+    try {
+      final fresh = await get<T>(path, query: query, headers: headers);
+
+      if (fresh is Object) ResponseCache.write(key, fresh);
+
+      yield fresh;
+    } catch (_) {
+      if (hit is! T) rethrow;
+    }
+  }
 
   Future<T> post<T>(
     String path, {

@@ -26,8 +26,8 @@ final productSearchProvider = StateProvider.autoDispose<String>((_) => '');
 final productFilterProvider =
     StateProvider.autoDispose<ProductFilter>((_) => const ProductFilter());
 
-final productListProvider = FutureProvider<List<Product>>((ref) {
-  return ref.watch(productRepositoryProvider).browse(
+final productListProvider = StreamProvider<List<Product>>((ref) {
+  return ref.watch(productRepositoryProvider).browseLive(
         query: ref.watch(productSearchProvider),
         filter: ref.watch(productFilterProvider),
       );

@@ -21,6 +21,7 @@ import 'package:komero_mobile/src/features/auth/welcome_screen.dart';
 import 'package:komero_mobile/src/features/inventory/inventory_screen.dart';
 import 'package:komero_mobile/src/features/products/products_screen.dart';
 import 'package:komero_mobile/src/features/settings/settings_screen.dart';
+import 'package:komero_mobile/src/features/support/support_screen.dart';
 import 'package:komero_mobile/src/models/inventory.dart';
 import 'package:komero_mobile/src/models/me.dart';
 import 'package:komero_mobile/src/models/order.dart';
@@ -100,7 +101,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
+          meProvider.overrideWith((ref) => Stream.value(_me)),
           storeBrandingProvider.overrideWith((ref) async => null),
           orderDetailProvider('x').overrideWith(
             (ref) async => _order(lat: 41.7151, lng: 44.7717),
@@ -123,7 +124,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
+          meProvider.overrideWith((ref) => Stream.value(_me)),
           storeBrandingProvider.overrideWith((ref) async => null),
           orderDetailProvider('y').overrideWith((ref) async => _order()),
         ],
@@ -143,8 +144,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
-          productListProvider.overrideWith((ref) async => [
+          meProvider.overrideWith((ref) => Stream.value(_me)),
+          productListProvider.overrideWith((ref) => Stream.value([
                 Product(
                   id: 'p1',
                   name: 'COURAGE GRAPHIC T-SHIRT',
@@ -162,7 +163,7 @@ void main() {
                   status: StockStatus.outOfStock,
                   condition: ProductCondition.isNew,
                 ),
-              ]),
+              ])),
         ],
         child: _app(const ProductsScreen()),
       ),
@@ -180,8 +181,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
-          productListProvider.overrideWith((ref) async => <Product>[]),
+          meProvider.overrideWith((ref) => Stream.value(_me)),
+          productListProvider.overrideWith((ref) => Stream.value(<Product>[])),
         ],
         child: _app(const ProductsScreen()),
       ),
@@ -199,9 +200,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
-          locationsProvider.overrideWith((ref) async => <StockLocation>[]),
-          stockListProvider.overrideWith((ref) async => [
+          meProvider.overrideWith((ref) => Stream.value(_me)),
+          locationsProvider.overrideWith((ref) => Stream.value(<StockLocation>[])),
+          stockListProvider.overrideWith((ref) => Stream.value([
                 ProductStock(
                   id: 's1',
                   productId: 'p1',
@@ -218,7 +219,7 @@ void main() {
                   reservedQuantity: 0,
                   availableQuantity: 0,
                 ),
-              ]),
+              ])),
         ],
         child: _app(const InventoryScreen()),
       ),
@@ -236,7 +237,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
+          meProvider.overrideWith((ref) => Stream.value(_me)),
           storeBrandingProvider.overrideWith(
             (ref) async => const StoreBranding(name: 'Shoper'),
           ),
@@ -413,7 +414,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
+          meProvider.overrideWith((ref) => Stream.value(_me)),
           customersProvider.overrideWith(
             (ref) async => (
               items: [
@@ -454,7 +455,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
+          meProvider.overrideWith((ref) => Stream.value(_me)),
           permissionCatalogProvider.overrideWith(
             (ref) async => ['orders.manage', 'products.manage'],
           ),
@@ -493,7 +494,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
+          meProvider.overrideWith((ref) => Stream.value(_me)),
           shippingZonesProvider.overrideWith(
             (ref) async => [
               ShippingZone.fromJson({
@@ -541,7 +542,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
+          meProvider.overrideWith((ref) => Stream.value(_me)),
           integrationsProvider.overrideWith(
             (ref) async => [
               IntegrationStatus.fromJson({
@@ -566,5 +567,51 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('support assistant answers a topic and offers the channels',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: _app(
+          // Stills the typing dots: a repeating animation means
+          // pumpAndSettle never returns.
+          const MediaQuery(
+            data: MediaQueryData(
+              size: Size(360, 780),
+              disableAnimations: true,
+            ),
+            child: SupportScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l = lookupL(const Locale('ka'));
+
+    // The quick replies are the only Wrap on the screen, which is how a
+    // chip is told apart from the same words echoed in a bubble above.
+    Finder chip(String label) =>
+        find.descendant(of: find.byType(Wrap), matching: find.text(label));
+
+    expect(find.text(l.supportGreeting), findsOneWidget);
+    expect(chip(l.supportTopicOrders), findsOneWidget);
+
+    await tester.tap(chip(l.supportTopicOrders));
+    await tester.pumpAndSettle();
+
+    // The answer, and the ways through to a person under it.
+    expect(find.text(l.supportAnswerOrders), findsOneWidget);
+    expect(find.text(l.supportEmail), findsOneWidget);
+    expect(find.text(l.supportCall), findsOneWidget);
+
+    // An answered topic drops out of the quick replies; the handoff never does.
+    expect(chip(l.supportTopicOrders), findsNothing);
+    expect(chip(l.supportTopicHuman), findsOneWidget);
   });
 }

@@ -7,12 +7,6 @@ import '../../l10n_ext.dart';
 import '../../models/product.dart';
 import '../../widgets/sheet.dart';
 
-final categoriesProvider =
-    FutureProvider((ref) => ref.watch(productRepositoryProvider).categories());
-
-final brandsProvider =
-    FutureProvider((ref) => ref.watch(productRepositoryProvider).brands());
-
 /// Opens the filter sheet and returns the filter the operator settled on, or
 /// null if they backed out.
 Future<ProductFilter?> showProductFilterSheet(

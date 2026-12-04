@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -423,6 +424,259 @@ class TreeTwisty extends StatelessWidget {
             color: c.textSecondary,
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A card of actions, hairline-separated — the thing to reach for when a
+/// screen ends in more than two of them.
+///
+/// A column of full-width buttons is right for one decision and wrong for
+/// five: at five they are the same size, the same weight and the same shape,
+/// so the one an operator wants is found by reading rather than by looking,
+/// and the page grows a 300px ladder of blue. Rows carry the same taps in a
+/// third of the height, with the icon doing the finding.
+///
+/// This is the action flavour of the grouped row the settings list uses: same
+/// geometry, same tinted tile, no value column and no chevron — these do
+/// something rather than lead somewhere.
+class ActionGroup extends StatelessWidget {
+  const ActionGroup({super.key, required this.children, this.busy = false});
+
+  final List<Widget> children;
+
+  /// Shows a hairline progress bar across the top of the card and expects the
+  /// rows to have been passed `onTap: null`. One indicator for the group, not
+  /// a spinner per row and not a dialog over the page.
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 2,
+            child: busy
+                ? LinearProgressIndicator(
+                    minHeight: 2,
+                    backgroundColor: c.surface,
+                  )
+                : null,
+          ),
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(height: 1, thickness: 1, color: c.border, indent: 54),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One action inside an [ActionGroup].
+class ActionTile extends StatelessWidget {
+  const ActionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.note,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String label;
+
+  /// Null disables the row — the group's [ActionGroup.busy] bar says why.
+  final VoidCallback? onTap;
+
+  /// A second line for an action whose consequence is not obvious from its
+  /// name, such as a refund that moves money versus one that only records it.
+  final String? note;
+
+  /// Cancellation and friends: error-tinted tile and label, so the one row
+  /// that cannot be undone does not look like the four that can.
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final enabled = onTap != null;
+    final tint = destructive ? c.error : c.primary;
+    final ink = destructive ? c.error : c.text;
+
+    return InkWell(
+      onTap: enabled
+          ? () {
+              HapticFeedback.selectionClick();
+              onTap!();
+            }
+          : null,
+      highlightColor: c.surfaceHover,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.45,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 16, color: tint),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: ink,
+                      ),
+                    ),
+                    if (note != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        note!,
+                        style: TextStyle(fontSize: 12, color: c.textMuted),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An iOS-style segmented control: a sunken track with a raised thumb that
+/// slides to the choice.
+///
+/// Use it wherever a screen had a sideways-scrolling row of pills. A chip
+/// row with more labels than fit cuts the last one off at the screen edge,
+/// drifts under a thumb, and reads as n separate buttons rather than as one
+/// setting with n values — and in Georgian every such row overflows.
+///
+/// The thumb is the app's card colour, not the brand blue: a row of
+/// heavyweight blue pills outshouts the content it is filtering.
+class SegmentedSwitch extends StatelessWidget {
+  const SegmentedSwitch({
+    super.key,
+    required this.labels,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<String> labels;
+
+  /// -1 for "none of these", which is what a custom range leaves behind.
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  static const height = 38.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+
+    return Container(
+      height: height,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: c.surfaceHover,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: c.border),
+      ),
+      child: Stack(
+        children: [
+          if (selected >= 0)
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              // Alignment runs -1..1 across the track, so n segments land on
+              // evenly spaced stops with the first and last flush to the ends.
+              alignment: Alignment(
+                labels.length == 1 ? 0 : selected / (labels.length - 1) * 2 - 1,
+                0,
+              ),
+              child: FractionallySizedBox(
+                widthFactor: 1 / labels.length,
+                heightFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: [
+                      BoxShadow(
+                        color: c.overlay.withValues(alpha: 0.10),
+                        blurRadius: 5,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          Row(
+            children: [
+              for (final (i, label) in labels.indexed)
+                Expanded(
+                  child: Semantics(
+                    selected: i == selected,
+                    button: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (i == selected) return;
+
+                        HapticFeedback.selectionClick();
+                        onSelect(i);
+                      },
+                      child: Center(
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 200),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: i == selected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                            color: i == selected ? c.primary : c.textMuted,
+                          ),
+                          // Scales down rather than ellipsising: a segment
+                          // reading "პროდუქტ…" is a segment nobody can use,
+                          // and Georgian runs about half again as long as the
+                          // English it is translated from.
+                          child: SegmentLabel(label),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

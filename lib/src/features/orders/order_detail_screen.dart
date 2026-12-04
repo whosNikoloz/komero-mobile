@@ -554,7 +554,6 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final c = context.c;
     final status = widget.order.status;
 
     final canFulfil =
@@ -572,90 +571,89 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     final canRefund = !canRefundOnline &&
         (status == OrderStatus.paid || status == OrderStatus.delivered);
 
+    // Exactly one thing is the next step for an order in a given state, and it
+    // is the only action that gets to be a button. Everything else an operator
+    // might also want is in the card below it: five identical full-width
+    // buttons made the page end in a ladder where the real decision was no
+    // easier to find than printing an invoice.
+    final (IconData, String, VoidCallback)? primary = switch (status) {
+      OrderStatus.pending => (
+          Icons.inventory_2_outlined,
+          l.statusProcessing,
+          () => _setStatus(OrderStatus.processing),
+        ),
+      _ when canFulfil => (
+          Icons.local_shipping_outlined,
+          l.markAsFulfilled,
+          () => _edit(preset: OrderStatus.shipped, title: l.markAsFulfilled),
+        ),
+      _ when canDeliver => (
+          Icons.check_circle_outline,
+          l.statusDelivered,
+          () => _setStatus(OrderStatus.delivered),
+        ),
+      _ => null,
+    };
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_busy)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 16),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        if (status == OrderStatus.pending)
+        if (primary case (final icon, final label, final run)) ...[
           FilledButton.icon(
-            onPressed: _busy ? null : () => _setStatus(OrderStatus.processing),
-            icon: const Icon(Icons.inventory_2_outlined, size: 18),
-            label: Text(l.statusProcessing),
+            onPressed: _busy ? null : run,
+            icon: Icon(icon, size: 18),
+            label: Text(label),
           ),
-        if (canFulfil) ...[
-          if (status == OrderStatus.pending) const SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: _busy
-                ? null
-                : () => _edit(
-                      preset: OrderStatus.shipped,
-                      title: l.markAsFulfilled,
-                    ),
-            icon: const Icon(Icons.local_shipping_outlined, size: 18),
-            label: Text(l.markAsFulfilled),
-          ),
+          const SizedBox(height: 14),
         ],
-        if (canDeliver)
-          FilledButton.icon(
-            onPressed: _busy ? null : () => _setStatus(OrderStatus.delivered),
-            icon: const Icon(Icons.check_circle_outline, size: 18),
-            label: Text(l.statusDelivered),
-          ),
-        if (canRefundOnline) ...[
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _refundOnline,
-            icon: const Icon(Icons.currency_exchange, size: 18),
-            label: Text(l.refundPayment),
-          ),
-        ],
-        if (canRefund) ...[
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: _busy
-                ? null
-                : () async {
-                    final ok = await confirmSheet(
-                      context,
-                      title: l.markRefunded,
-                      message: l.refundWarning,
-                      confirmLabel: l.markRefunded,
-                    );
+        ActionGroup(
+          busy: _busy,
+          children: [
+            if (canRefundOnline)
+              ActionTile(
+                icon: Icons.currency_exchange_rounded,
+                label: l.refundPayment,
+                onTap: _busy ? null : _refundOnline,
+              ),
+            if (canRefund)
+              ActionTile(
+                icon: Icons.currency_exchange_rounded,
+                label: l.markRefunded,
+                // The one action here whose name does not say what it does:
+                // it records a refund, it does not send one.
+                note: l.refundWarning,
+                onTap: _busy
+                    ? null
+                    : () async {
+                        final ok = await confirmSheet(
+                          context,
+                          title: l.markRefunded,
+                          message: l.refundWarning,
+                          confirmLabel: l.markRefunded,
+                        );
 
-                    if (ok) await _setStatus(OrderStatus.refunded);
-                  },
-            icon: const Icon(Icons.currency_exchange, size: 18),
-            label: Text(l.markRefunded),
-          ),
-        ],
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _invoice,
-          icon: const Icon(Icons.receipt_long_outlined, size: 18),
-          label: Text(l.invoice),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : () => _edit(title: l.updateStatus),
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(l.updateStatus),
-        ),
-        if (canCancel) ...[
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _cancel,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: c.error,
-              side: BorderSide(color: c.error.withValues(alpha: 0.4)),
+                        if (ok) await _setStatus(OrderStatus.refunded);
+                      },
+              ),
+            ActionTile(
+              icon: Icons.receipt_long_rounded,
+              label: l.invoice,
+              onTap: _busy ? null : _invoice,
             ),
-            icon: const Icon(Icons.close, size: 18),
-            label: Text(l.cancelOrder),
-          ),
-        ],
+            ActionTile(
+              icon: Icons.edit_rounded,
+              label: l.updateStatus,
+              onTap: _busy ? null : () => _edit(title: l.updateStatus),
+            ),
+            if (canCancel)
+              ActionTile(
+                icon: Icons.close_rounded,
+                label: l.cancelOrder,
+                destructive: true,
+                onTap: _busy ? null : _cancel,
+              ),
+          ],
+        ),
       ],
     );
   }

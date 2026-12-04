@@ -587,6 +587,11 @@ class _MediaRow extends StatelessWidget {
               ImageBlock(:final url) => CachedNetworkImage(
                   imageUrl: absoluteImageUrl(url) ?? url,
                   fit: BoxFit.cover,
+                  // Drawn at the editor's width, so decode it at that — the
+                  // originals are camera-sized.
+                  memCacheWidth: (MediaQuery.sizeOf(context).width *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .round(),
                   errorWidget: (_, _, _) => _Placeholder(
                     icon: Icons.broken_image_outlined,
                     label: l.photos,

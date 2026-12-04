@@ -1467,4 +1467,74 @@ class LEn extends L {
 
   @override
   String get primary => 'Primary';
+
+  @override
+  String rangeDaysShort(int count) {
+    return '${count}d';
+  }
+
+  @override
+  String get support => 'Support';
+
+  @override
+  String get supportTitle => 'Komero support';
+
+  @override
+  String get supportHours => 'Mon-Fri, 09:00-18:00';
+
+  @override
+  String get supportGreeting =>
+      'Hi! I\'m the Komero assistant. Pick a topic and I\'ll answer — or I can put you through to the team.';
+
+  @override
+  String get supportPickTopic => 'What is it about?';
+
+  @override
+  String get supportTopicOrders => 'Orders & delivery';
+
+  @override
+  String get supportTopicProducts => 'Products & stock';
+
+  @override
+  String get supportTopicPayments => 'Payments & payouts';
+
+  @override
+  String get supportTopicBug => 'Something is broken';
+
+  @override
+  String get supportTopicHuman => 'Talk to a person';
+
+  @override
+  String get supportAnswerOrders =>
+      'The Orders tab holds everything paid, packed and shipped. Open an order to change its status, add a tracking number or send the invoice — a status change emails the customer automatically.';
+
+  @override
+  String get supportAnswerProducts =>
+      'The Products tab edits names, prices, photos and stock. Scanning a barcode from search opens that product straight away, and Inventory counts stock in or out per location.';
+
+  @override
+  String get supportAnswerPayments =>
+      'Card payments settle through your gateway (BOG, Flitt or United Payment), and a refund for one is sent back from the order itself. Payout schedules and fees are set by the provider, not by Komero.';
+
+  @override
+  String get supportAnswerBug =>
+      'Tell the team what you were doing and what happened instead. Your store address and app version travel with the message, so nobody has to ask for them.';
+
+  @override
+  String get supportHandoffPrompt => 'Pick how to reach us:';
+
+  @override
+  String get supportEmail => 'Email';
+
+  @override
+  String get supportCall => 'Call';
+
+  @override
+  String get supportHelpCentre => 'Help centre';
+
+  @override
+  String get supportAnythingElse => 'Anything else?';
+
+  @override
+  String get supportDetailsAttached => 'Store and app details are attached';
 }

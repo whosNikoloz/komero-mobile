@@ -99,6 +99,10 @@ class StoreLogo extends StatelessWidget {
         child: CachedNetworkImage(
           imageUrl: url,
           fit: BoxFit.contain,
+          // Decoded at the size it is drawn: a tenant logo is a
+          // full-resolution PNG and this draws it at 32dp.
+          memCacheWidth:
+              (size * MediaQuery.devicePixelRatioOf(context)).round(),
           errorWidget: (_, _, _) => fallback,
           placeholder: (_, _) => const SizedBox.shrink(),
         ),

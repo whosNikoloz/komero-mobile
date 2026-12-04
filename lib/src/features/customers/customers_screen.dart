@@ -10,6 +10,7 @@ import '../../l10n_ext.dart';
 import '../../models/me.dart';
 import '../../models/order.dart';
 import '../../widgets/app_scaffold.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
 import '../orders/order_detail_screen.dart';
@@ -317,6 +318,7 @@ class CustomerDetailScreen extends ConsumerWidget {
           SectionTitle(l.orders),
           AsyncView(
             value: orders,
+            loading: const SkeletonList(rows: 3, padding: EdgeInsets.zero),
             onRetry: () => ref.invalidate(customerOrdersProvider(customer.id)),
             data: (list) => list.isEmpty
                 ? Panel(

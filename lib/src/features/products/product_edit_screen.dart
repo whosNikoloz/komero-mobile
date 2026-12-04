@@ -20,12 +20,6 @@ import '../../widgets/rich_editor.dart';
 import '../../widgets/sheet.dart';
 import 'products_screen.dart' show productListProvider;
 
-final _categoriesProvider =
-    FutureProvider((ref) => ref.watch(productRepositoryProvider).categories());
-
-final _brandsProvider =
-    FutureProvider((ref) => ref.watch(productRepositoryProvider).brands());
-
 final _productProvider = FutureProvider.family<Product, String>(
   (ref, id) => ref.watch(productRepositoryProvider).byId(id),
 );
@@ -417,8 +411,8 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   Widget build(BuildContext context) {
     final l = context.l;
     final c = context.c;
-    final categories = ref.watch(_categoriesProvider).value ?? const [];
-    final brands = ref.watch(_brandsProvider).value ?? const [];
+    final categories = ref.watch(categoriesProvider).value ?? const [];
+    final brands = ref.watch(brandsProvider).value ?? const [];
     final existingImages = widget.existing?.images ?? const [];
 
     final existingName = widget.existing?.name.trim() ?? '';

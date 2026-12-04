@@ -1479,4 +1479,75 @@ class LRu extends L {
 
   @override
   String get primary => 'Основной';
+
+  @override
+  String rangeDaysShort(int count) {
+    return '$count дн.';
+  }
+
+  @override
+  String get support => 'Поддержка';
+
+  @override
+  String get supportTitle => 'Поддержка Komero';
+
+  @override
+  String get supportHours => 'Пн-Пт, 09:00-18:00';
+
+  @override
+  String get supportGreeting =>
+      'Здравствуйте! Я ассистент Komero. Выберите тему — отвечу сам или соединю с командой.';
+
+  @override
+  String get supportPickTopic => 'О чём вопрос?';
+
+  @override
+  String get supportTopicOrders => 'Заказы и доставка';
+
+  @override
+  String get supportTopicProducts => 'Товары и склад';
+
+  @override
+  String get supportTopicPayments => 'Платежи и выплаты';
+
+  @override
+  String get supportTopicBug => 'Что-то не работает';
+
+  @override
+  String get supportTopicHuman => 'Связаться с оператором';
+
+  @override
+  String get supportAnswerOrders =>
+      'Во вкладке «Заказы» всё оплаченное, собранное и отправленное. Откройте заказ, чтобы изменить статус, добавить трек-номер или отправить счёт — об изменении статуса клиент получает письмо сам.';
+
+  @override
+  String get supportAnswerProducts =>
+      'Во вкладке «Товары» меняются название, цена, фото и остаток. Сканирование штрихкода из поиска сразу открывает товар, а «Склад» приходует и списывает по локациям.';
+
+  @override
+  String get supportAnswerPayments =>
+      'Картами платят через ваш шлюз (BOG, Flitt или United Payment), возврат оформляется прямо из заказа. График выплат и комиссию определяет провайдер, а не Komero.';
+
+  @override
+  String get supportAnswerBug =>
+      'Опишите команде, что вы делали и что произошло вместо этого. Адрес магазина и версия приложения уйдут вместе с сообщением.';
+
+  @override
+  String get supportHandoffPrompt => 'Выберите способ связи:';
+
+  @override
+  String get supportEmail => 'Эл. почта';
+
+  @override
+  String get supportCall => 'Позвонить';
+
+  @override
+  String get supportHelpCentre => 'Справочный центр';
+
+  @override
+  String get supportAnythingElse => 'Что-нибудь ещё?';
+
+  @override
+  String get supportDetailsAttached =>
+      'Данные магазина и приложения прилагаются';
 }

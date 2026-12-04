@@ -73,24 +73,45 @@ class KomeroApp extends ConsumerWidget {
   }
 }
 
-class _Splash extends StatelessWidget {
+/// Held for the few milliseconds it takes to read the token out of the
+/// keychain. A spinner under the mark made that read look like a wait; the
+/// mark breathing on its own looks like an app opening, which is what it is.
+class _Splash extends StatefulWidget {
   const _Splash();
 
   @override
+  State<_Splash> createState() => _SplashState();
+}
+
+class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
+  late final _breath = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    // Reduced motion, and widget tests, get a still mark: a repeating
+    // animation means pumpAndSettle never returns.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _breath.stop();
+    } else if (!_breath.isAnimating) {
+      _breath.repeat(reverse: true);
+    }
+
+    return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            KomeroLogo(size: 72),
-            SizedBox(height: 28),
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ],
+        child: FadeTransition(
+          opacity: Tween<double>(begin: 1, end: 0.45).animate(
+            CurvedAnimation(parent: _breath, curve: Curves.easeInOut),
+          ),
+          child: const KomeroLogo(size: 72),
         ),
       ),
     );

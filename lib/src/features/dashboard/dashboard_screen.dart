@@ -18,17 +18,21 @@ import '../shell/app_shell.dart' show kNavClearance, navIndexProvider;
 import 'behavior_screen.dart';
 import 'stats_range.dart';
 
-final meProvider = FutureProvider((ref) => ref.watch(authRepositoryProvider).me());
+// Cached-then-fresh (see KomeroApi.cached): each of these paints the last
+// answer in the first frame and replaces it when the network lands, so opening
+// the app shows the shop instead of three spinners.
+final meProvider =
+    StreamProvider((ref) => ref.watch(authRepositoryProvider).meLive());
 
 final summaryProvider =
-    FutureProvider((ref) => ref.watch(statsRepositoryProvider).summary());
+    StreamProvider((ref) => ref.watch(statsRepositoryProvider).summaryLive());
 
-final dashboardProvider = FutureProvider((ref) {
+final dashboardProvider = StreamProvider((ref) {
   final range = ref.watch(statsRangeProvider);
 
   return ref
       .watch(statsRepositoryProvider)
-      .dashboard(from: range.from, to: range.to);
+      .dashboardLive(from: range.from, to: range.to);
 });
 
 /// Live traffic. Polled rather than streamed: the behaviour API rebuilds today's
@@ -418,22 +422,34 @@ class _TodayPanel extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              // An em dash until the figure lands, rather than a zero: a store
-              // that has taken nothing today and a store whose numbers have
-              // not arrived are different facts.
+              // A bone until the figure lands, never a zero: a store that has
+              // taken nothing today and a store whose numbers have not
+              // arrived are different facts, and the headline of the app is
+              // the wrong place to blur them. Sized to the figure it stands
+              // in for, so nothing moves when it arrives.
               Flexible(
-                child: Text(
-                  now == null ? '—' : money(now, locale: tag),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 38,
-                    fontWeight: FontWeight.w700,
-                    height: 1.0,
-                    letterSpacing: -1.4,
-                    color: c.text,
-                  ),
-                ),
+                child: now == null
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 5),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Shimmer(
+                            child: SkeletonBar(width: 168, height: 30, radius: 9),
+                          ),
+                        ),
+                      )
+                    : Text(
+                        money(now, locale: tag),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 38,
+                          fontWeight: FontWeight.w700,
+                          height: 1.0,
+                          letterSpacing: -1.4,
+                          color: c.text,
+                        ),
+                      ),
               ),
               if (now != null && before != null && before > 0) ...[
                 const SizedBox(width: 10),

@@ -672,5 +672,33 @@
         "type": "String"
       }
     }
+  },
+  "rangeDaysShort": "{count}d",
+  "support": "Support",
+  "supportTitle": "Komero support",
+  "supportHours": "Mon-Fri, 09:00-18:00",
+  "supportGreeting": "Hi! I'm the Komero assistant. Pick a topic and I'll answer — or I can put you through to the team.",
+  "supportPickTopic": "What is it about?",
+  "supportTopicOrders": "Orders & delivery",
+  "supportTopicProducts": "Products & stock",
+  "supportTopicPayments": "Payments & payouts",
+  "supportTopicBug": "Something is broken",
+  "supportTopicHuman": "Talk to a person",
+  "supportAnswerOrders": "The Orders tab holds everything paid, packed and shipped. Open an order to change its status, add a tracking number or send the invoice — a status change emails the customer automatically.",
+  "supportAnswerProducts": "The Products tab edits names, prices, photos and stock. Scanning a barcode from search opens that product straight away, and Inventory counts stock in or out per location.",
+  "supportAnswerPayments": "Card payments settle through your gateway (BOG, Flitt or United Payment), and a refund for one is sent back from the order itself. Payout schedules and fees are set by the provider, not by Komero.",
+  "supportAnswerBug": "Tell the team what you were doing and what happened instead. Your store address and app version travel with the message, so nobody has to ask for them.",
+  "supportHandoffPrompt": "Pick how to reach us:",
+  "supportEmail": "Email",
+  "supportCall": "Call",
+  "supportHelpCentre": "Help centre",
+  "supportAnythingElse": "Anything else?",
+  "supportDetailsAttached": "Store and app details are attached",
+  "@rangeDaysShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -583,5 +583,33 @@
         "type": "String"
       }
     }
+  },
+  "rangeDaysShort": "{count} дн.",
+  "support": "Поддержка",
+  "supportTitle": "Поддержка Komero",
+  "supportHours": "Пн-Пт, 09:00-18:00",
+  "supportGreeting": "Здравствуйте! Я ассистент Komero. Выберите тему — отвечу сам или соединю с командой.",
+  "supportPickTopic": "О чём вопрос?",
+  "supportTopicOrders": "Заказы и доставка",
+  "supportTopicProducts": "Товары и склад",
+  "supportTopicPayments": "Платежи и выплаты",
+  "supportTopicBug": "Что-то не работает",
+  "supportTopicHuman": "Связаться с оператором",
+  "supportAnswerOrders": "Во вкладке «Заказы» всё оплаченное, собранное и отправленное. Откройте заказ, чтобы изменить статус, добавить трек-номер или отправить счёт — об изменении статуса клиент получает письмо сам.",
+  "supportAnswerProducts": "Во вкладке «Товары» меняются название, цена, фото и остаток. Сканирование штрихкода из поиска сразу открывает товар, а «Склад» приходует и списывает по локациям.",
+  "supportAnswerPayments": "Картами платят через ваш шлюз (BOG, Flitt или United Payment), возврат оформляется прямо из заказа. График выплат и комиссию определяет провайдер, а не Komero.",
+  "supportAnswerBug": "Опишите команде, что вы делали и что произошло вместо этого. Адрес магазина и версия приложения уйдут вместе с сообщением.",
+  "supportHandoffPrompt": "Выберите способ связи:",
+  "supportEmail": "Эл. почта",
+  "supportCall": "Позвонить",
+  "supportHelpCentre": "Справочный центр",
+  "supportAnythingElse": "Что-нибудь ещё?",
+  "supportDetailsAttached": "Данные магазина и приложения прилагаются",
+  "@rangeDaysShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

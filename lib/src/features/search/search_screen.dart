@@ -153,12 +153,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             d.label.toLowerCase().contains(query.toLowerCase()))
         .toList();
 
-    final counts = {
-      SearchScope.products: products.value?.length,
-      SearchScope.orders: orders.value?.length,
-      SearchScope.pages: pages.length,
-    };
-
     return Scaffold(
       backgroundColor: c.background,
       body: SafeArea(
@@ -189,7 +183,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ],
               ),
             ),
-            _ScopeBar(scope: scope, counts: counts),
+            _ScopeBar(scope: scope),
             const SizedBox(height: 10),
             // The results live on their own rounded surface, so the list reads
             // as a sheet under the controls rather than as more of the header.
@@ -247,8 +241,11 @@ class _SearchField extends StatelessWidget {
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: c.inputBackground,
+        // Same reason as the cancel button: a white field on a white page is
+        // a cursor floating next to a magnifier.
+        color: c.surface,
         borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
@@ -350,8 +347,11 @@ class _CircleButton extends StatelessWidget {
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: c.inputBackground,
+            // Not inputBackground: that is white, and so is the page behind
+            // it, so the button was a floating glyph with no button under it.
+            color: c.surface,
             shape: BoxShape.circle,
+            border: Border.all(color: c.border),
           ),
           child: Icon(icon, size: 20, color: c.text),
         ),
@@ -360,101 +360,40 @@ class _CircleButton extends StatelessWidget {
   }
 }
 
-/// All / Products / Orders / Navigation, each carrying its hit count once a
-/// query has run. Scrolls sideways: the labels are long in Georgian.
+/// All / Products / Orders / Navigation.
+///
+/// One segmented switch rather than four pills in a scroller: in Georgian the
+/// four labels are wider than a phone, so the last one — Navigation — was cut
+/// in half by the screen edge and nothing said it could be scrolled to.
+///
+/// The hit counts moved to the result headings. They do not fit a segment
+/// next to a ten-character Georgian label, and they read better over the rows
+/// they are counting anyway.
 class _ScopeBar extends ConsumerWidget {
-  const _ScopeBar({required this.scope, required this.counts});
+  const _ScopeBar({required this.scope});
 
   final SearchScope scope;
-  final Map<SearchScope, int?> counts;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
 
-    final labels = {
-      SearchScope.all: l.all,
-      SearchScope.products: l.products,
-      SearchScope.orders: l.orders,
-      SearchScope.pages: l.navigation,
-    };
-
-    return SizedBox(
-      height: 36,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        children: [
-          for (final s in SearchScope.values) ...[
-            _ScopeChip(
-              label: labels[s]!,
-              count: counts[s],
-              isSelected: s == scope,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                ref.read(searchScopeProvider.notifier).state = s;
-              },
-            ),
-            const SizedBox(width: 8),
-          ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: SegmentedSwitch(
+        labels: [
+          for (final s in SearchScope.values)
+            switch (s) {
+              SearchScope.all => l.all,
+              SearchScope.products => l.products,
+              SearchScope.orders => l.orders,
+              SearchScope.pages => l.navigation,
+            },
         ],
-      ),
-    );
-  }
-}
-
-class _ScopeChip extends StatelessWidget {
-  const _ScopeChip({
-    required this.label,
-    required this.count,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final int? count;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isSelected ? c.primary : c.inputBackground,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? c.primaryForeground : c.text,
-              ),
-            ),
-            if (count != null && count! > 0) ...[
-              const SizedBox(width: 6),
-              Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected
-                      ? c.primaryForeground.withValues(alpha: 0.75)
-                      : c.textMuted,
-                ),
-              ),
-            ],
-          ],
-        ),
+        selected: SearchScope.values.indexOf(scope),
+        onSelect: (i) =>
+            ref.read(searchScopeProvider.notifier).state =
+                SearchScope.values[i],
       ),
     );
   }
@@ -546,7 +485,7 @@ class _Results extends StatelessWidget {
 
     final sections = <Widget>[
       if (_wants(SearchScope.products) && productHits.isNotEmpty) ...[
-        _SectionLabel(l.products),
+        _SectionLabel(l.products, productHits.length),
         for (final p in productHits)
           _Hit(
             leading: EntityThumb(path: p.coverImage, size: 40),
@@ -571,7 +510,7 @@ class _Results extends StatelessWidget {
           ),
       ],
       if (_wants(SearchScope.orders) && orderHits.isNotEmpty) ...[
-        _SectionLabel(l.orders),
+        _SectionLabel(l.orders, orderHits.length),
         for (final o in orderHits)
           _Hit(
             leading: EntityThumb(
@@ -595,7 +534,7 @@ class _Results extends StatelessWidget {
           ),
       ],
       if (_wants(SearchScope.pages) && pages.isNotEmpty) ...[
-        _SectionLabel(l.navigation),
+        _SectionLabel(l.navigation, pages.length),
         for (final d in pages)
           _Hit(
             leading: EntityThumb(size: 40, icon: d.icon),
@@ -627,22 +566,43 @@ class _Results extends StatelessWidget {
 }
 
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
+  const _SectionLabel(this.text, [this.count]);
 
   final String text;
 
+  /// How many hits are under this heading — where the scope row used to carry
+  /// them, back when it was four pills wide enough to hold a number.
+  final int? count;
+
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-      child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.7,
-          color: context.c.textMuted,
-        ),
+      child: Row(
+        children: [
+          Text(
+            text.toUpperCase(),
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.7,
+              color: c.textMuted,
+            ),
+          ),
+          if (count != null && count! > 0) ...[
+            const SizedBox(width: 7),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: c.textDisabled,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

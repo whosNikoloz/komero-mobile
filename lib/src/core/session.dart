@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'net/response_cache.dart';
+
 /// Signed-in operator + the store they are operating.
 @immutable
 class Session {
@@ -140,6 +142,9 @@ class SessionController extends Notifier<Session> {
 
   Future<void> signOut() async {
     await _secure.delete(key: _kToken);
+    // The cached screens are last night's orders, takings and customers. They
+    // must not outlive the session on a device that gets handed over.
+    await ResponseCache.clear();
     state = state.copyWith(clear: true);
   }
 
@@ -147,6 +152,7 @@ class SessionController extends Notifier<Session> {
   /// screen stays pre-filled.
   void onUnauthorized() {
     _secure.delete(key: _kToken);
+    ResponseCache.clear();
     state = state.copyWith(clear: true);
   }
 

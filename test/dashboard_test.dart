@@ -94,10 +94,10 @@ BehaviorOverview _behavior() => BehaviorOverview.fromJson({
 
 Widget _home() => ProviderScope(
       overrides: [
-        meProvider.overrideWith((ref) async => _me),
+        meProvider.overrideWith((ref) => Stream.value(_me)),
         storeBrandingProvider.overrideWith((ref) async => null),
-        summaryProvider.overrideWith((ref) async => _summary()),
-        dashboardProvider.overrideWith((ref) async => _dashboard()),
+        summaryProvider.overrideWith((ref) => Stream.value(_summary())),
+        dashboardProvider.overrideWith((ref) => Stream.value(_dashboard())),
         behaviorProvider.overrideWith((ref) => Stream.value(_behavior())),
       ],
       child: MaterialApp(
@@ -148,12 +148,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          meProvider.overrideWith((ref) async => _me),
+          meProvider.overrideWith((ref) => Stream.value(_me)),
           storeBrandingProvider.overrideWith((ref) async => null),
-          summaryProvider.overrideWith((ref) async => _summary()),
+          summaryProvider.overrideWith((ref) => Stream.value(_summary())),
           // A period that ended before yesterday: nothing to compare against.
-          dashboardProvider.overrideWith(
-            (ref) async => DashboardStats.fromJson({
+          dashboardProvider.overrideWith((ref) => Stream.value(DashboardStats.fromJson({
               'revenue': {'revenueToday': 520},
               'orders': {'ordersToday': 6},
               'salesOverTime': [
@@ -161,8 +160,7 @@ void main() {
               ],
               'topSellingProducts': const [],
               'inventory': const {},
-            }),
-          ),
+            }))),
           behaviorProvider.overrideWith((ref) => Stream.value(_behavior())),
         ],
         child: MaterialApp(

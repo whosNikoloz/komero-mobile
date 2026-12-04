@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/tokens.dart';
@@ -10,7 +12,9 @@ import '../core/theme/tokens.dart';
 /// are already in their final places.
 ///
 /// One shader for the whole group rather than one per row: [Shimmer] wraps a
-/// skeleton tree and masks all of it in a single pass.
+/// skeleton tree and masks all of it in a single pass, so a sheet of twelve
+/// bones is lit by one light travelling across the page rather than by twelve
+/// little ones each starting over at its own left edge.
 class Shimmer extends StatefulWidget {
   const Shimmer({super.key, required this.child});
 
@@ -21,9 +25,12 @@ class Shimmer extends StatefulWidget {
 }
 
 class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
+  // Unhurried. A fast sweep reads as a progress bar — something being used up
+  // — where a slow one reads as a surface catching the light, which is the
+  // difference between a screen that feels late and one that feels composed.
   late final _sweep = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1250),
+    duration: const Duration(milliseconds: 1800),
   );
 
   @override
@@ -47,21 +54,27 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
 
     if (!_sweep.isAnimating) _sweep.repeat();
 
-    final highlight = c.textDisabled.withValues(alpha: 0.55);
-
     return AnimatedBuilder(
       animation: _sweep,
       child: widget.child,
       builder: (context, child) => ShaderMask(
         blendMode: BlendMode.srcATop,
         shaderCallback: (bounds) => LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          // A narrow band of light travelling across a dim base. The stops
-          // move from fully off-screen left to fully off-screen right, so the
-          // sweep never pops in or out at an edge.
-          colors: [Colors.transparent, highlight, Colors.transparent],
-          stops: const [0.0, 0.5, 1.0],
+          // Off the horizontal: a band raked across the page catches the
+          // corners at different moments, which is what stops a column of
+          // bars from flashing in unison like a status light.
+          begin: const Alignment(-1, -0.6),
+          end: const Alignment(1, 0.6),
+          colors: [
+            Colors.transparent,
+            c.skeletonSheen.withValues(alpha: 0.45),
+            c.skeletonSheen.withValues(alpha: 0.9),
+            c.skeletonSheen.withValues(alpha: 0.45),
+            Colors.transparent,
+          ],
+          // A narrow band with soft shoulders, so the light has an edge
+          // without having a seam.
+          stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
           transform: _SweepTransform(_sweep.value),
         ).createShader(bounds),
         child: child,
@@ -70,19 +83,28 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Slides the gradient from one full width left of the box to one full width
-/// right of it.
+/// Slides the gradient across the box and then holds it off-screen for a beat
+/// before the next pass.
+///
+/// Travelling 1.6 box-widths in each direction rather than exactly 1 is what
+/// buys the pause: the light leaves, the bones rest, the light comes back.
+/// A sweep with no gap is a loop you notice.
 class _SweepTransform extends GradientTransform {
   const _SweepTransform(this.progress);
 
   final double progress;
 
   @override
-  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) =>
-      Matrix4.translationValues(bounds.width * (progress * 2 - 1), 0, 0);
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
+    // Ease the travel so the band accelerates in and decelerates out instead
+    // of crossing at a constant machine pace.
+    final eased = Curves.easeInOutSine.transform(progress);
+
+    return Matrix4.translationValues(bounds.width * (eased * 3.2 - 1.6), 0, 0);
+  }
 }
 
-/// One grey block standing in for a line of text or a thumbnail.
+/// One block standing in for a line of text or a thumbnail.
 class SkeletonBar extends StatelessWidget {
   const SkeletonBar({super.key, this.width, this.height = 12, this.radius = 6});
 
@@ -92,15 +114,38 @@ class SkeletonBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
+
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: context.c.textDisabled.withValues(alpha: 0.28),
+        // A flat fill reads as a grey rectangle; a shallow vertical fade reads
+        // as a surface with a light above it, which is the whole difference
+        // between a wireframe and a skeleton.
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            c.skeletonBase,
+            Color.lerp(c.skeletonBase, c.skeletonSheen, 0.35)!,
+          ],
+        ),
         borderRadius: BorderRadius.circular(radius),
       ),
     );
   }
+}
+
+/// A round bone, for anything drawn in a circle.
+class SkeletonCircle extends StatelessWidget {
+  const SkeletonCircle({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      SkeletonBar(width: size, height: size, radius: size / 2);
 }
 
 /// The bones of a list: the row geometry the real list will have, repeated.
@@ -114,12 +159,39 @@ class SkeletonList extends StatelessWidget {
     this.padding = const EdgeInsets.only(top: 4),
   });
 
+  /// The minimum. Given a bounded box, the list draws enough rows to reach
+  /// the bottom of it — a page of bones that stops two thirds of the way down
+  /// says the content ends there, and then the real list does not.
   final int rows;
   final bool hasThumb;
   final EdgeInsetsGeometry padding;
 
+  /// Row content plus its 13pt of padding each side, plus the hairline.
+  double get _rowHeight => hasThumb ? 69 : 57;
+
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Unbounded means this is inside a scroll view, where "fill the box"
+        // has no meaning — and where an OverflowBox would have no size to
+        // take. The caller's count is the answer there.
+        if (!box.maxHeight.isFinite) return _rows(context, rows);
+
+        final count = math.max(rows, (box.maxHeight / _rowHeight).ceil());
+
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            maxHeight: double.infinity,
+            child: _rows(context, count),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _rows(BuildContext context, int rows) {
     final c = context.c;
 
     return Shimmer(
@@ -132,11 +204,11 @@ class SkeletonList extends StatelessWidget {
               if (i > 0)
                 Divider(height: 1, thickness: 1, indent: 16, color: c.border),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
                 child: Row(
                   children: [
                     if (hasThumb) ...[
-                      const SkeletonBar(width: 40, height: 40, radius: 8),
+                      const SkeletonBar(width: 42, height: 42, radius: 10),
                       const SizedBox(width: 12),
                     ],
                     Expanded(
@@ -147,10 +219,11 @@ class SkeletonList extends StatelessWidget {
                             width: [140.0, 190.0, 165.0][i % 3],
                             height: 13,
                           ),
-                          const SizedBox(height: 7),
+                          const SizedBox(height: 8),
                           SkeletonBar(
                             width: [90.0, 70.0, 110.0][i % 3],
-                            height: 10,
+                            height: 9,
+                            radius: 4.5,
                           ),
                         ],
                       ),
@@ -200,7 +273,11 @@ class SkeletonPanel extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    SkeletonBar(width: [84.0, 64.0, 104.0][i % 3], height: 11),
+                    SkeletonBar(
+                      width: [84.0, 64.0, 104.0][i % 3],
+                      height: 10,
+                      radius: 5,
+                    ),
                     const Spacer(),
                     const SkeletonBar(width: 56, height: 13),
                   ],
@@ -235,7 +312,7 @@ class SkeletonForm extends StatelessWidget {
               Row(
                 children: [
                   for (var i = 0; i < 3; i++) ...[
-                    const SkeletonBar(width: 76, height: 76, radius: 10),
+                    const SkeletonBar(width: 76, height: 76, radius: 12),
                     const SizedBox(width: 10),
                   ],
                 ],
@@ -247,11 +324,12 @@ class SkeletonForm extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: SkeletonBar(
                   width: [72.0, 96.0, 58.0][i % 3],
-                  height: 10,
+                  height: 9,
+                  radius: 4.5,
                 ),
               ),
-              const SizedBox(height: 8),
-              const SkeletonBar(height: 48, radius: 10),
+              const SizedBox(height: 9),
+              const SkeletonBar(height: 48, radius: 12),
               const SizedBox(height: 18),
             ],
           ],
@@ -273,6 +351,52 @@ class SkeletonBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     return Shimmer(
       child: SkeletonBar(height: height, radius: radius),
+    );
+  }
+}
+
+/// The bones of a grouped card of rows — what the settings-style lists and the
+/// action cards load into. Icon tile, label, and nothing on the right, so it
+/// does not promise a value column the real rows will not have.
+class SkeletonGroup extends StatelessWidget {
+  const SkeletonGroup({super.key, this.rows = 4});
+
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+
+    return Shimmer(
+      child: Container(
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: c.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (var i = 0; i < rows; i++) ...[
+              if (i > 0)
+                Divider(height: 1, thickness: 1, color: c.border, indent: 54),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 13,
+                ),
+                child: Row(
+                  children: [
+                    const SkeletonBar(width: 28, height: 28, radius: 8),
+                    const SizedBox(width: 12),
+                    SkeletonBar(width: [120.0, 86.0, 148.0][i % 3], height: 12),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

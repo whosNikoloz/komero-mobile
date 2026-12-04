@@ -74,6 +74,11 @@ class AppScaffold extends StatelessWidget {
       floatingActionButton: floatingActionButton,
       body: Container(
         width: double.infinity,
+        // And the full height, not just its content's. Every tab passes a
+        // scroll view, which fills on its own — but anything that sizes to
+        // itself (a skeleton, a short panel) left the sheet ending halfway
+        // down the page with the dark header showing underneath it.
+        height: double.infinity,
         decoration: BoxDecoration(
           color: c.card,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),

@@ -43,6 +43,12 @@ class AuthRepository {
   Future<Me> me() async =>
       Me.fromJson(await _api.get<Map<String, dynamic>>('User/me'));
 
+  /// Cached-then-fresh. Every screen's permission check waits on this one
+  /// answer, so on a cold start it is the request that decides whether the app
+  /// draws now or in half a second.
+  Stream<Me> meLive() =>
+      _api.cached<Map<String, dynamic>>('User/me').map(Me.fromJson);
+
   Future<void> forgotPassword(String email) =>
       _api.post<void>('User/forgot-password', body: {'email': email});
 }
@@ -59,6 +65,21 @@ class StatsRepository {
 
   Future<SummaryStats> summary() async =>
       SummaryStats.fromJson(await _api.get<Map<String, dynamic>>('api/statistics/summary'));
+
+  /// Cached-then-fresh, for the two panels Home opens on.
+  Stream<SummaryStats> summaryLive() => _api
+      .cached<Map<String, dynamic>>('api/statistics/summary')
+      .map(SummaryStats.fromJson);
+
+  Stream<DashboardStats> dashboardLive({DateTime? from, DateTime? to}) => _api
+      .cached<Map<String, dynamic>>(
+        'api/statistics/dashboard',
+        query: {
+          if (from != null) 'startDate': _d(from),
+          if (to != null) 'endDate': _d(to),
+        },
+      )
+      .map(DashboardStats.fromJson);
 
   Future<DashboardStats> dashboard({DateTime? from, DateTime? to}) async =>
       DashboardStats.fromJson(
@@ -343,6 +364,19 @@ class StockRepository {
   Future<List<ProductStock>> all({String? locationId}) =>
       _stocks('Stock/get-all-stocks', locationId);
 
+  /// Cached-then-fresh, for the inventory tab's three filters.
+  Stream<List<ProductStock>> allLive({String? locationId}) =>
+      _stocksLive('Stock/get-all-stocks', locationId);
+
+  Stream<List<ProductStock>> lowStockLive({
+    int threshold = 10,
+    String? locationId,
+  }) =>
+      _stocksLive('Stock/low-stock/$threshold', locationId);
+
+  Stream<List<ProductStock>> outOfStockLive({String? locationId}) =>
+      _stocksLive('Stock/out-of-stock', locationId);
+
   Future<List<ProductStock>> lowStock({
     int threshold = 10,
     String? locationId,
@@ -382,13 +416,15 @@ class StockRepository {
         query: _loc(locationId),
       );
 
-  Future<List<ProductStock>> _stocks(String path, String? locationId) async {
-    final res = await _api.get<List<dynamic>>(path, query: _loc(locationId));
+  Future<List<ProductStock>> _stocks(String path, String? locationId) async =>
+      _parseStocks(await _api.get<List<dynamic>>(path, query: _loc(locationId)));
 
-    return res
-        .map((e) => ProductStock.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-  }
+  Stream<List<ProductStock>> _stocksLive(String path, String? locationId) =>
+      _api.cached<List<dynamic>>(path, query: _loc(locationId)).map(_parseStocks);
+
+  static List<ProductStock> _parseStocks(List<dynamic> res) => res
+      .map((e) => ProductStock.fromJson((e as Map).cast<String, dynamic>()))
+      .toList();
 
   static Map<String, dynamic>? _loc(String? id) =>
       id == null ? null : {'locationId': id};
@@ -404,13 +440,12 @@ class LocationRepository {
 
   final KomeroApi _api;
 
-  Future<List<StockLocation>> list() async {
-    final res = await _api.get<List<dynamic>>('api/admin/stock-locations');
-
-    return res
-        .map((e) => StockLocation.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-  }
+  /// Cached-then-fresh: locations change about once a year, and the inventory
+  /// tab cannot draw its location switch until they land.
+  Stream<List<StockLocation>> listLive() =>
+      _api.cached<List<dynamic>>('api/admin/stock-locations').map((res) => res
+          .map((e) => StockLocation.fromJson((e as Map).cast<String, dynamic>()))
+          .toList());
 
   Future<List<ProductLocationStock>> forProduct(String productId) async {
     final res =
@@ -500,6 +535,37 @@ class ProductRepository {
     // others; accept both rather than guessing.
     return _unwrap(res);
   }
+
+  /// Cached-then-fresh version of [page] — the products tab's default view.
+  Stream<List<Product>> pageLive({
+    int page = 1,
+    int pageSize = 20,
+    ProductSort sort = ProductSort.nameAsc,
+  }) =>
+      _api
+          .cached<dynamic>(
+            'Product/get-all-products',
+            query: {
+              'page': page,
+              'pageSize': pageSize,
+              'sortColumn': sort.column,
+              'sortOrder': sort.order,
+            },
+          )
+          .map(_unwrap);
+
+  /// What the products tab watches. Only the unfiltered, unsearched view is
+  /// cached — it is the one an operator opens the tab on, and the one they open
+  /// it on again tomorrow. A search or a filter is a question about right now,
+  /// and answering it out of yesterday's page would be a wrong answer rather
+  /// than a stale one.
+  Stream<List<Product>> browseLive({
+    String query = '',
+    ProductFilter filter = const ProductFilter(),
+  }) =>
+      filter.isEmpty && query.trim().length < 2
+          ? pageLive(pageSize: 50, sort: filter.sort)
+          : Stream.fromFuture(browse(query: query, filter: filter));
 
   Future<Product> byId(String id) async => Product.fromJson(
         await _api.get<Map<String, dynamic>>('Product/get-products-by-$id'),
@@ -627,17 +693,23 @@ class ProductRepository {
   Future<void> setCoverImage(String productId, int position) =>
       _api.put<void>('Product/$productId/set-cover-image/$position');
 
-  Future<List<NamedRef>> categories() async {
-    final res = await _api.get<List<dynamic>>('Category/get-all-categories');
+  Future<List<NamedRef>> categories() async =>
+      _refs(await _api.get<List<dynamic>>('Category/get-all-categories'));
 
-    return res.map((e) => NamedRef.fromJson(e as Map)).toList();
-  }
+  Future<List<NamedRef>> brands() async =>
+      _refs(await _api.get<List<dynamic>>('Brand/get-all-brands'));
 
-  Future<List<NamedRef>> brands() async {
-    final res = await _api.get<List<dynamic>>('Brand/get-all-brands');
+  /// Cached-then-fresh. Every filter sheet and every product form opens on
+  /// these two lists, they are the same lists all day, and a sheet that cannot
+  /// draw until they arrive is a sheet that opens empty.
+  Stream<List<NamedRef>> categoriesLive() =>
+      _api.cached<List<dynamic>>('Category/get-all-categories').map(_refs);
 
-    return res.map((e) => NamedRef.fromJson(e as Map)).toList();
-  }
+  Stream<List<NamedRef>> brandsLive() =>
+      _api.cached<List<dynamic>>('Brand/get-all-brands').map(_refs);
+
+  static List<NamedRef> _refs(List<dynamic> res) =>
+      res.map((e) => NamedRef.fromJson(e as Map)).toList();
 }
 
 /// The catalog around the products: categories, brands and variant groups.
@@ -783,3 +855,13 @@ final catalogRepositoryProvider =
 
 final productRepositoryProvider =
     Provider((ref) => ProductRepository(ref.watch(apiProvider)));
+
+/// Categories and brands, cached-then-fresh. One pair of providers for the
+/// whole app: the filter sheet, the product form and the catalog editor each
+/// used to declare their own, which meant three caches, three requests, and a
+/// list that could disagree with itself between two screens.
+final categoriesProvider =
+    StreamProvider((ref) => ref.watch(productRepositoryProvider).categoriesLive());
+
+final brandsProvider =
+    StreamProvider((ref) => ref.watch(productRepositoryProvider).brandsLive());

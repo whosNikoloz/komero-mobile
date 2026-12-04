@@ -1467,4 +1467,75 @@ class LKa extends L {
 
   @override
   String get primary => 'ძირითადი';
+
+  @override
+  String rangeDaysShort(int count) {
+    return '$count დღე';
+  }
+
+  @override
+  String get support => 'მხარდაჭერა';
+
+  @override
+  String get supportTitle => 'Komero მხარდაჭერა';
+
+  @override
+  String get supportHours => 'ორშ-პარ, 09:00-18:00';
+
+  @override
+  String get supportGreeting =>
+      'გამარჯობა! მე Komero-ს ასისტენტი ვარ. აირჩიე თემა და გიპასუხებ — ან პირდაპირ გუნდს დაგაკავშირებ.';
+
+  @override
+  String get supportPickTopic => 'რაზეა საუბარი?';
+
+  @override
+  String get supportTopicOrders => 'შეკვეთები და მიტანა';
+
+  @override
+  String get supportTopicProducts => 'პროდუქტები და მარაგი';
+
+  @override
+  String get supportTopicPayments => 'გადახდები და ჩარიცხვები';
+
+  @override
+  String get supportTopicBug => 'რაღაც არ მუშაობს';
+
+  @override
+  String get supportTopicHuman => 'ოპერატორთან დაკავშირება';
+
+  @override
+  String get supportAnswerOrders =>
+      'შეკვეთების ტაბში ყველა გადახდილი, შესაფუთი და გაგზავნილი შეკვეთაა. გახსენი შეკვეთა, რომ შეცვალო სტატუსი, დაამატო თრექინგის ნომერი ან გაგზავნო ინვოისი — სტატუსის ცვლილება მომხმარებელს ავტომატურად ეგზავნება.';
+
+  @override
+  String get supportAnswerProducts =>
+      'პროდუქტების ტაბში რედაქტირდება სახელი, ფასი, ფოტოები და მარაგი. ძებნიდან შტრიხკოდის სკანირება პირდაპირ ხსნის პროდუქტს, მარაგის ტაბი კი ლოკაციების მიხედვით აღრიცხავს.';
+
+  @override
+  String get supportAnswerPayments =>
+      'ბარათით გადახდა შენი პროვაიდერით ფორმდება (BOG, Flitt ან United Payment), თანხის დაბრუნებაც იმავე შეკვეთიდან ხდება. ჩარიცხვის გრაფიკსა და საკომისიოს პროვაიდერი განსაზღვრავს, არა Komero.';
+
+  @override
+  String get supportAnswerBug =>
+      'მოუყევი გუნდს, რას აკეთებდი და რა მოხდა სანაცვლოდ. მაღაზიის მისამართი და აპის ვერსია შეტყობინებას თან გაჰყვება, ასე რომ არავინ მოგთხოვს.';
+
+  @override
+  String get supportHandoffPrompt => 'აირჩიე, როგორ დაგვიკავშირდე:';
+
+  @override
+  String get supportEmail => 'ელფოსტა';
+
+  @override
+  String get supportCall => 'დარეკვა';
+
+  @override
+  String get supportHelpCentre => 'დახმარების ცენტრი';
+
+  @override
+  String get supportAnythingElse => 'კიდევ რამე?';
+
+  @override
+  String get supportDetailsAttached =>
+      'მაღაზიისა და აპის მონაცემები თან ერთვის';
 }

@@ -6,6 +6,7 @@ import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/product.dart';
 import '../../widgets/app_scaffold.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 
@@ -30,6 +31,22 @@ extension CatalogKindX on CatalogKind {
   /// Variant groups are created and filled from the product side — this screen
   /// lists them, but editing one in place is not a thing the API offers.
   bool get isEditable => this != CatalogKind.groups;
+}
+
+/// Dropped after every edit on this screen, along with the app-wide
+/// [categoriesProvider] / [brandsProvider] the filter sheet and the product
+/// form read — a rename has to show up in all three places, not just here.
+void invalidateCatalog(WidgetRef ref, CatalogKind kind) {
+  ref.invalidate(catalogListProvider(kind));
+
+  switch (kind) {
+    case CatalogKind.categories:
+      ref.invalidate(categoriesProvider);
+    case CatalogKind.brands:
+      ref.invalidate(brandsProvider);
+    case CatalogKind.groups:
+      break;
+  }
 }
 
 final catalogListProvider =
@@ -71,7 +88,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 
     if (saved != true || !mounted) return;
 
-    ref.invalidate(catalogListProvider(widget.kind));
+    invalidateCatalog(ref, widget.kind);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.saved)));
   }
 
@@ -106,7 +123,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         await catalog.deleteBrand(item.id);
       }
 
-      ref.invalidate(catalogListProvider(widget.kind));
+      invalidateCatalog(ref, widget.kind);
       messenger.showSnackBar(SnackBar(content: Text(l.deleted)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));
@@ -147,11 +164,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {
-                ref.invalidate(catalogListProvider(kind));
+                invalidateCatalog(ref, kind);
                 await ref.read(catalogListProvider(kind).future);
               },
               child: AsyncView(
                 value: items,
+                loading: const SkeletonList(rows: 9),
                 onRetry: () => ref.invalidate(catalogListProvider(kind)),
                 data: (all) {
                   // Categories nest under each other; searching flattens the

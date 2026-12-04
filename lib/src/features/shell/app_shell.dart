@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,9 +15,9 @@ import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 
 /// What a tab's scroll view leaves below its last row to clear the floating
-/// nav: the pill, the padding around it, and a little air. The nav is
-/// translucent and the body runs underneath it, so nothing reserves this space
-/// for a screen — each one adds it as bottom padding.
+/// nav: the pill, the padding around it, and a little air. The nav floats over
+/// the body rather than sitting in a slot of its own, so nothing reserves this
+/// space for a screen — each one adds it as bottom padding.
 const kNavClearance = 90.0;
 
 /// Which tab is on screen. A provider rather than local state so Home's task
@@ -60,10 +58,9 @@ class AppShell extends ConsumerWidget {
     });
 
     return Scaffold(
-      // The nav is translucent, so the body runs underneath it and what you
-      // see through the glass is the content scrolling past. Each tab's scroll
-      // view leaves [kNavClearance] below its last row to stay reachable —
-      // with no opaque bar in the slot, nothing reserves that space for them.
+      // The nav floats over the body rather than occupying a slot, so each
+      // tab's scroll view leaves [kNavClearance] below its last row to stay
+      // reachable — nothing reserves that space for them.
       extendBody: true,
       body: _LazyTabs(
         index: index,
@@ -201,53 +198,45 @@ class _FloatingNav extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-        // Three glass surfaces used to mean three backdrop passes — three
-        // reads of everything painted behind them, on every frame of every
-        // scroll. Grouped, the engine blurs the area once and all three
-        // sample that one result.
-        child: BackdropGroup(
-          child: Row(
-            children: [
-              _Floating(
-                width: _Floating.height,
-                child: _IconTap(
-                  icon: Icons.search_rounded,
-                  label: l.search,
-                  onTap: onSearch,
-                ),
+        child: Row(
+          children: [
+            _Floating(
+              width: _Floating.height,
+              child: _IconTap(
+                icon: Icons.search_rounded,
+                label: l.search,
+                onTap: onSearch,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _Floating(
-                  child: Row(
-                    children: [
-                      for (final (i, item) in items.indexed)
-                        if (i != _accountIndex)
-                          Expanded(
-                            child: _NavButton(
-                              item: item,
-                              isSelected: i == index,
-                              onTap: () => onSelect(i),
-                            ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Floating(
+                child: Row(
+                  children: [
+                    for (final (i, item) in items.indexed)
+                      if (i != _accountIndex)
+                        Expanded(
+                          child: _NavButton(
+                            item: item,
+                            isSelected: i == index,
+                            onTap: () => onSelect(i),
                           ),
-                    ],
-                  ),
+                        ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              _Floating(
-                width: _Floating.height,
-                child: _IconTap(
-                  icon: index == _accountIndex
-                      ? account.selected
-                      : account.icon,
-                  label: account.label,
-                  isSelected: index == _accountIndex,
-                  onTap: () => onSelect(_accountIndex),
-                ),
+            ),
+            const SizedBox(width: 8),
+            _Floating(
+              width: _Floating.height,
+              child: _IconTap(
+                icon: index == _accountIndex ? account.selected : account.icon,
+                label: account.label,
+                isSelected: index == _accountIndex,
+                onTap: () => onSelect(_accountIndex),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -257,11 +246,12 @@ class _FloatingNav extends StatelessWidget {
 /// The surface all three groups share — one place owns what floating looks
 /// like, so the circles and the pill can never drift apart.
 ///
-/// Translucent over a blur: the content passing underneath stays visible as a
-/// tint through the glass, which is what makes the groups read as hovering
-/// above the page rather than as a bar bolted to the bottom of it. The alpha
-/// stays high enough that the icons keep their contrast over whatever scrolls
-/// behind them.
+/// ponytail: this was glass — three translucent surfaces over a
+/// BackdropFilter. A backdrop blur re-reads everything painted behind it on
+/// every frame, and the nav sits over the one part of the app that is always
+/// moving, so the whole list scroll was paying for it. Opaque card with one
+/// shadow reads the same at a glance and costs nothing per frame. Put the
+/// blur back only if a profile says the GPU has room for it.
 class _Floating extends StatelessWidget {
   const _Floating({required this.child, this.width});
 
@@ -275,42 +265,25 @@ class _Floating extends StatelessWidget {
     final c = context.c;
     final radius = BorderRadius.circular(height / 2);
 
-    // The shadow goes on the outside of the clip — inside it the ClipRRect
-    // cuts it away and nothing lifts off the page. Two layers: a tight dark
-    // one for the contact edge, a wide soft one for the drop.
-    return DecoratedBox(
+    return Container(
+      width: width,
+      height: height,
       decoration: BoxDecoration(
+        color: c.card,
         borderRadius: radius,
+        border: Border.all(color: c.border),
+        // One wide soft layer for the drop. The second, tight one it used to
+        // carry was a contact edge nobody looks for on a floating control.
         boxShadow: [
           BoxShadow(
-            color: c.overlay.withValues(alpha: 0.10),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-          BoxShadow(
             color: c.overlay.withValues(alpha: 0.16),
-            blurRadius: 24,
+            blurRadius: 20,
             spreadRadius: -2,
-            offset: const Offset(0, 8),
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter.grouped(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            width: width,
-            height: height,
-            decoration: BoxDecoration(
-              color: c.card.withValues(alpha: 0.72),
-              borderRadius: radius,
-              border: Border.all(color: c.border.withValues(alpha: 0.6)),
-            ),
-            child: child,
-          ),
-        ),
-      ),
+      child: child,
     );
   }
 }

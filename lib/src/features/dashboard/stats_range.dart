@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../l10n_ext.dart';
+import '../../widgets/common.dart';
 
 /// The period every analytics number on Home and in Behaviour is read over.
 ///
 /// One range object rather than a `days` int, because a custom range has no
-/// day count that round-trips: the API wants two dates and the chip row wants
+/// day count that round-trips: the API wants two dates and the control wants
 /// to know which preset is lit.
 @immutable
 class StatsRange {
@@ -78,18 +80,35 @@ enum RangePreset {
 
 /// Shared by Home and the Behaviour screen, so moving the period in one place
 /// moves it in both and the two can never show different weeks.
-final statsRangeProvider =
-    StateProvider((_) => StatsRange.preset(RangePreset.days30));
+final statsRangeProvider = StateProvider(
+  (_) => StatsRange.preset(RangePreset.days30),
+);
 
-/// The period chips. Horizontally scrollable: five options do not fit a phone
-/// at a tappable size, and a wrapping row would push the numbers down a line.
+/// The period control: one segmented switch, not a scrolling row of chips.
+///
+/// Five chips at a tappable size never fitted a phone, so the row scrolled —
+/// which hid options past the right edge, let the whole thing drift sideways
+/// under a thumb, and read as five separate buttons instead of as one setting
+/// with four values. A segmented control states the choice once and fits
+/// without scrolling; the custom range — the only option that opens something
+/// rather than setting something — sits beside it as its own button.
 class RangeChips extends ConsumerWidget {
   const RangeChips({super.key});
 
+  /// The four counted-back presets. `custom` is the trailing button.
+  static const _presets = [
+    RangePreset.today,
+    RangePreset.days7,
+    RangePreset.days30,
+    RangePreset.days90,
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
     final l = context.l;
     final range = ref.watch(statsRangeProvider);
+    final isCustom = range.preset == RangePreset.custom;
 
     Future<void> pickCustom() async {
       final now = DateTime.now();
@@ -102,54 +121,70 @@ class RangeChips extends ConsumerWidget {
 
       if (picked == null) return;
 
-      ref.read(statsRangeProvider.notifier).state =
-          StatsRange.custom(picked.start, picked.end);
+      ref.read(statsRangeProvider.notifier).state = StatsRange.custom(
+        picked.start,
+        picked.end,
+      );
     }
 
-    return SizedBox(
-      height: 34,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          for (final p in RangePreset.values)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: _Chip(
-                label: p == RangePreset.custom
-                    ? (range.preset == p ? range.label(context) : l.customRange)
-                    : StatsRange.preset(p).label(context),
-                icon: p == RangePreset.custom ? Icons.date_range_outlined : null,
-                selected: range.preset == p,
-                onTap: () {
-                  if (p == RangePreset.custom) {
-                    pickCustom();
-
-                    return;
-                  }
-
-                  ref.read(statsRangeProvider.notifier).state =
-                      StatsRange.preset(p);
-                },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: SegmentedSwitch(
+                labels: [for (final p in _presets) _shortLabel(p, l)],
+                // Nothing in the switch is lit while a custom range is on, so
+                // the two controls never both claim to be the current period.
+                selected: isCustom ? -1 : _presets.indexOf(range.preset),
+                onSelect: (i) => ref.read(statsRangeProvider.notifier).state =
+                    StatsRange.preset(_presets[i]),
               ),
             ),
-        ],
-      ),
+            const SizedBox(width: 8),
+            _CalendarButton(
+              selected: isCustom,
+              tooltip: l.customRange,
+              onTap: pickCustom,
+            ),
+          ],
+        ),
+        // The dates only need saying when the switch is not saying them.
+        if (isCustom)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, left: 2),
+            child: Text(
+              range.label(context),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: c.primary,
+              ),
+            ),
+          ),
+      ],
     );
   }
+
+  /// "Last 30 days" is the right words for a menu and the wrong ones for a
+  /// segment — four of those do not fit a phone in any of the three languages.
+  static String _shortLabel(RangePreset p, L l) =>
+      p == RangePreset.today ? l.today : l.rangeDaysShort(p.days);
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
+/// The custom range, as a square button beside the switch: it opens a picker
+/// rather than setting a value, so it does not belong among the segments.
+class _CalendarButton extends StatelessWidget {
+  const _CalendarButton({
     required this.selected,
+    required this.tooltip,
     required this.onTap,
-    this.icon,
   });
 
-  final String label;
   final bool selected;
+  final String tooltip;
   final VoidCallback onTap;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -158,37 +193,29 @@ class _Chip extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? c.primary : c.surface,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: selected ? c.primary : c.border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 14,
-                  color: selected ? c.primaryForeground : c.textSecondary,
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? c.primaryForeground : c.textSecondary,
-                ),
-              ),
-            ],
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            width: SegmentedSwitch.height,
+            height: SegmentedSwitch.height,
+            decoration: BoxDecoration(
+              color: selected
+                  ? c.primary.withValues(alpha: 0.12)
+                  : c.surfaceHover,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: selected ? c.primary : c.border),
+            ),
+            child: Icon(
+              Icons.date_range_rounded,
+              size: 17,
+              color: selected ? c.primary : c.textMuted,
+            ),
           ),
         ),
       ),
