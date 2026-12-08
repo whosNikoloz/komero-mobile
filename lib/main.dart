@@ -1,18 +1,69 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/app_localizations.dart';
+import 'src/core/app_lock.dart';
 import 'src/core/net/api_client.dart';
+import 'src/core/net/offline_queue.dart';
 import 'src/core/prefs.dart';
 import 'src/core/session.dart';
 import 'src/core/theme/app_theme.dart';
+import 'src/features/auth/lock_screen.dart';
 import 'src/features/auth/welcome_screen.dart';
 import 'src/features/shell/app_shell.dart';
 import 'src/widgets/branding.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Whatever an operator wrote without a signal, still waiting from last
+  // time. Read before the first frame so the banner is right immediately.
+  unawaited(OfflineQueue.restore());
+
+  await _startCrashReporting();
+
   runApp(const ProviderScope(child: KomeroApp()));
+}
+
+/// Crashes on a merchant's phone, in a shop, three countries away, were
+/// previously known only to the merchant — and they report "it closed".
+///
+/// Firebase is already a dependency for push, and
+/// [PushService] initialises it too; `initializeApp` is idempotent, so doing
+/// it here as well simply means crash reporting is armed before the first
+/// widget builds instead of after the first frame.
+///
+/// Wrapped in a try: the platform config is absent on a fresh checkout, and
+/// an app that will not start without a Firebase project is worse than one
+/// with no crash reports.
+Future<void> _startCrashReporting() async {
+  try {
+    await Firebase.initializeApp();
+
+    final crashlytics = FirebaseCrashlytics.instance;
+
+    // Debug builds would otherwise fill the dashboard with crashes from
+    // whoever is writing the code that day.
+    await crashlytics.setCrashlyticsCollectionEnabled(kReleaseMode);
+
+    FlutterError.onError = crashlytics.recordFlutterFatalError;
+
+    // Everything outside the widget tree: an unawaited future, a platform
+    // channel, an isolate.
+    PlatformDispatcher.instance.onError = (error, stack) {
+      crashlytics.recordError(error, stack, fatal: true);
+
+      return true;
+    };
+  } catch (e) {
+    debugPrint('[crash] reporting unavailable: $e');
+  }
 }
 
 /// Needed to reach the navigator from the session listener below, which runs
@@ -62,14 +113,75 @@ class KomeroApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: switch (session) {
-        // Hold the splash until secure storage has been read, so a signed-in
-        // operator never sees the login screen flash past on a cold start.
-        Session(restored: false) => const _Splash(),
-        Session(isAuthenticated: true) => const AppShell(),
-        _ => const WelcomeScreen(),
-      },
+      home: _Gate(
+        child: switch (session) {
+          // Hold the splash until secure storage has been read, so a signed-in
+          // operator never sees the login screen flash past on a cold start.
+          Session(restored: false) => const _Splash(),
+          Session(isAuthenticated: true) => const AppShell(),
+          _ => const WelcomeScreen(),
+        },
+      ),
     );
+  }
+}
+
+/// Puts [LockScreen] in front of everything when the app is locked, and
+/// drives the lock off the app's lifecycle.
+///
+/// Above the navigator on purpose: a lock that a pushed route could sit on top
+/// of is not a lock. It covers the splash too, so the moment of the token
+/// being read out of the keychain is never visible unlocked.
+class _Gate extends ConsumerStatefulWidget {
+  const _Gate({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_Gate> createState() => _GateState();
+}
+
+class _GateState extends ConsumerState<_Gate> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final lock = ref.read(lockProvider.notifier);
+
+    switch (state) {
+      // `inactive` covers the app switcher and a notification shade pulled
+      // down over the app, which is where a shoulder-surfer looks first.
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+        lock.onBackgrounded();
+      case AppLifecycleState.resumed:
+        lock.onResumed();
+      case AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lock = ref.watch(lockProvider);
+
+    // Until the preference has been read it is not known whether this app
+    // should be locked — so it shows the same mark the session restore shows,
+    // rather than a frame of the dashboard it may be about to cover.
+    if (!lock.restored) return const _Splash();
+
+    return lock.locked ? const LockScreen() : widget.child;
   }
 }
 

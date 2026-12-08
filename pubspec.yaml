@@ -51,6 +51,15 @@ dependencies:
     sdk: flutter
   firebase_core: ^4.15.0
   firebase_messaging: ^16.7.0
+  # Crash reports from merchants' phones — without it a crash out in a shop is
+  # a crash nobody ever hears about.
+  firebase_crashlytics: ^5.0.0
+  # The app shows takings and can send money back out of the till; the phone
+  # it runs on is handed around a shop all day.
+  local_auth: ^2.3.0
+  # So the build number in a support message, and the "update available"
+  # check, read the real one instead of a constant kept in step by hand.
+  package_info_plus: ^10.2.2
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
   webview_flutter: ^4.14.1

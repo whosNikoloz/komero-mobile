@@ -270,15 +270,23 @@ class OrderRepository {
   /// `PUT Order/update-order-status`. The body is PascalCase — the backend does
   /// not camel-case this one. Fulfilment is this call with
   /// `status: shipped` + a tracking number.
+  ///
+  /// Queued when there is no signal (see [KomeroApi.queuedWrite]): packing a
+  /// shelf of orders in a back room should not depend on the back room having
+  /// reception. Throws [WriteQueued] in that case, which the screen reports as
+  /// saved-and-waiting rather than as a failure.
   Future<void> updateStatus({
     required String orderId,
     required OrderStatus status,
     String? description,
     String? trackingNumber,
     DateTime? estimatedDelivery,
+    String? label,
   }) =>
-      _api.put<void>(
+      _api.queuedWrite(
+        'PUT',
         'Order/update-order-status',
+        label: label ?? orderId,
         body: {
           'OrderId': orderId,
           'Status': status.wire,
@@ -395,13 +403,27 @@ class StockRepository {
       );
 
   /// Sets the exact on-hand quantity. Body is a bare number, not an object.
-  Future<void> setQuantity(String productId, int quantity, {String? locationId}) =>
-      _api.put<void>(
+  ///
+  /// Queued when there is no signal: a count is "the shelf holds 14", which
+  /// means the same whenever it lands.
+  Future<void> setQuantity(
+    String productId,
+    int quantity, {
+    String? locationId,
+    String? label,
+  }) =>
+      _api.queuedWrite(
+        'PUT',
         'Stock/update-stock/$productId',
+        label: label ?? productId,
         body: quantity,
         query: _loc(locationId),
       );
 
+  /// Sent straight out rather than queued. A delta applied twice is a
+  /// different shelf: +5 that lands twice is +10, and nothing in a replay can
+  /// tell the two apart. Use [setQuantity] for work that has to survive a
+  /// dead signal.
   Future<void> addQuantity(String productId, int delta, {String? locationId}) =>
       _api.post<void>(
         'Stock/add-stock/$productId',

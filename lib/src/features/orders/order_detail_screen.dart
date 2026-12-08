@@ -410,6 +410,13 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(successMessage)));
       }
+    } on WriteQueued {
+      // Packed in a back room with no reception: the change is kept and will
+      // go out by itself, which is a different thing from having failed.
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l.savedOffline)));
+      }
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)

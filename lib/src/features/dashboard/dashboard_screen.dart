@@ -2,7 +2,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/session.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/branding.dart';
 import '../../data/order_stream.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
@@ -16,6 +18,7 @@ import '../../widgets/skeleton.dart';
 import '../inventory/inventory_screen.dart' show StockFilter, stockFilterProvider;
 import '../shell/app_shell.dart' show kNavClearance, navIndexProvider;
 import 'behavior_screen.dart';
+import 'sales_export.dart';
 import 'stats_range.dart';
 
 // Cached-then-fresh (see KomeroApi.cached): each of these paints the last
@@ -218,10 +221,16 @@ class _DashboardBody extends ConsumerWidget {
                 _BehaviorCard(behavior: b),
                 const SizedBox(height: 22),
               ],
-              // The chips sit at the head of the only block they control.
-              // Above the fold they looked like a page-wide switch while
-              // moving nothing an operator was actually looking at.
-              const RangeChips(),
+              // The period control sits at the head of the only block it
+              // governs. Above the fold it looked like a page-wide switch
+              // while moving nothing an operator was actually looking at.
+              Row(
+                children: [
+                  const Expanded(child: RangeChips()),
+                  const SizedBox(width: 8),
+                  _ExportButton(stats: d),
+                ],
+              ),
               const SizedBox(height: 14),
               Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1104,3 +1113,79 @@ class _BehaviorLink extends StatelessWidget {
 void openBehavior(BuildContext context) => Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const BehaviorScreen()),
     );
+
+/// Hands the period on screen to the OS share sheet as a CSV — which is how
+/// it reaches the bookkeeper, who does not have a Komero login and does not
+/// want one.
+class _ExportButton extends ConsumerStatefulWidget {
+  const _ExportButton({required this.stats});
+
+  final DashboardStats stats;
+
+  @override
+  ConsumerState<_ExportButton> createState() => _ExportButtonState();
+}
+
+class _ExportButtonState extends ConsumerState<_ExportButton> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    setState(() => _busy = true);
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      await shareSalesCsv(
+        context: context,
+        stats: widget.stats,
+        range: ref.read(statsRangeProvider),
+        storeName:
+            ref.read(storeBrandingProvider).value?.displayName ??
+            ref.read(sessionProvider).domain ??
+            'komero',
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = context.l;
+
+    return Semantics(
+      button: true,
+      label: l.exportCsv,
+      child: Tooltip(
+        message: l.exportCsv,
+        child: InkWell(
+          onTap: _busy ? null : _export,
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.surfaceHover,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: c.border),
+            ),
+            child: _busy
+                ? SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: c.textMuted,
+                    ),
+                  )
+                : Icon(Icons.ios_share_rounded, size: 16, color: c.textMuted),
+          ),
+        ),
+      ),
+    );
+  }
+}

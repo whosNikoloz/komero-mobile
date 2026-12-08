@@ -1538,4 +1538,91 @@ class LKa extends L {
   @override
   String get supportDetailsAttached =>
       'მაღაზიისა და აპის მონაცემები თან ერთვის';
+
+  @override
+  String get appLock => 'აპის ჩაკეტვა';
+
+  @override
+  String get appLockHint =>
+      'აპში დაბრუნებისას მოითხოვე Face ID, თითის ანაბეჭდი ან მოწყობილობის კოდი';
+
+  @override
+  String get appLockUnavailable => 'ჯერ ეკრანის დაბლოკვა ჩართე მოწყობილობაზე';
+
+  @override
+  String get appLocked => 'Komero ჩაკეტილია';
+
+  @override
+  String get unlock => 'განბლოკვა';
+
+  @override
+  String get savedOffline => 'შენახულია — კავშირის აღდგენისას გაიგზავნება';
+
+  @override
+  String pendingWrites(int count) {
+    return '$count გასაგზავნია';
+  }
+
+  @override
+  String get sendNow => 'ახლავე გაგზავნა';
+
+  @override
+  String get switchStore => 'მაღაზიის შეცვლა';
+
+  @override
+  String get addStore => 'სხვა მაღაზიის დამატება';
+
+  @override
+  String get storeSwitchFailed => 'ამ ანგარიშს ამ მაღაზიაზე წვდომა არ აქვს';
+
+  @override
+  String get stocktake => 'ინვენტარიზაცია';
+
+  @override
+  String get stocktakeHint => 'დაასკანირე თარო და ყველა დათვლა ერთად გაატარე';
+
+  @override
+  String get stocktakeStart => 'დათვლის დასაწყებად კამერა შტრიხკოდს მიუშვირე';
+
+  @override
+  String get counted => 'დათვლილი';
+
+  @override
+  String get onHandNow => 'ნაშთი';
+
+  @override
+  String applyCounts(int count) {
+    return '$count დათვლის გატარება';
+  }
+
+  @override
+  String stocktakeApplied(int count) {
+    return 'განახლდა $count პროდუქტი';
+  }
+
+  @override
+  String stocktakeFailed(int count) {
+    return '$count ვერ განახლდა';
+  }
+
+  @override
+  String get discardCount => 'გაუქმდეს ეს დათვლა?';
+
+  @override
+  String get exportCsv => 'CSV-ის გატანა';
+
+  @override
+  String get salesReport => 'გაყიდვების რეპორტი';
+
+  @override
+  String get appVersion => 'ვერსია';
+
+  @override
+  String get discard => 'გაუქმება';
+
+  @override
+  String get security => 'უსაფრთხოება';
+
+  @override
+  String get date => 'თარიღი';
 }

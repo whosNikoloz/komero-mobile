@@ -1550,4 +1550,95 @@ class LRu extends L {
   @override
   String get supportDetailsAttached =>
       'Данные магазина и приложения прилагаются';
+
+  @override
+  String get appLock => 'Блокировка приложения';
+
+  @override
+  String get appLockHint =>
+      'Запрашивать Face ID, отпечаток или код устройства при возврате в приложение';
+
+  @override
+  String get appLockUnavailable =>
+      'Сначала включите блокировку экрана на устройстве';
+
+  @override
+  String get appLocked => 'Komero заблокирован';
+
+  @override
+  String get unlock => 'Разблокировать';
+
+  @override
+  String get savedOffline => 'Сохранено — отправится, когда появится связь';
+
+  @override
+  String pendingWrites(int count) {
+    return '$count ожидает отправки';
+  }
+
+  @override
+  String get sendNow => 'Отправить сейчас';
+
+  @override
+  String get switchStore => 'Сменить магазин';
+
+  @override
+  String get addStore => 'Добавить магазин';
+
+  @override
+  String get storeSwitchFailed =>
+      'У этого аккаунта нет доступа к этому магазину';
+
+  @override
+  String get stocktake => 'Инвентаризация';
+
+  @override
+  String get stocktakeHint =>
+      'Отсканируйте полку и проведите все подсчёты разом';
+
+  @override
+  String get stocktakeStart =>
+      'Наведите камеру на штрихкод, чтобы начать подсчёт';
+
+  @override
+  String get counted => 'Подсчитано';
+
+  @override
+  String get onHandNow => 'Остаток';
+
+  @override
+  String applyCounts(int count) {
+    return 'Провести подсчётов: $count';
+  }
+
+  @override
+  String stocktakeApplied(int count) {
+    return 'Обновлено товаров: $count';
+  }
+
+  @override
+  String stocktakeFailed(int count) {
+    return 'Не удалось обновить: $count';
+  }
+
+  @override
+  String get discardCount => 'Отменить этот подсчёт?';
+
+  @override
+  String get exportCsv => 'Экспорт CSV';
+
+  @override
+  String get salesReport => 'Отчёт о продажах';
+
+  @override
+  String get appVersion => 'Версия';
+
+  @override
+  String get discard => 'Отменить';
+
+  @override
+  String get security => 'Безопасность';
+
+  @override
+  String get date => 'Дата';
 }

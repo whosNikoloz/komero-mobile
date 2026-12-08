@@ -611,5 +611,59 @@
         "type": "int"
       }
     }
-  }
+  },
+  "appLock": "Блокировка приложения",
+  "appLockHint": "Запрашивать Face ID, отпечаток или код устройства при возврате в приложение",
+  "appLockUnavailable": "Сначала включите блокировку экрана на устройстве",
+  "appLocked": "Komero заблокирован",
+  "unlock": "Разблокировать",
+  "savedOffline": "Сохранено — отправится, когда появится связь",
+  "pendingWrites": "{count} ожидает отправки",
+  "sendNow": "Отправить сейчас",
+  "switchStore": "Сменить магазин",
+  "addStore": "Добавить магазин",
+  "storeSwitchFailed": "У этого аккаунта нет доступа к этому магазину",
+  "stocktake": "Инвентаризация",
+  "stocktakeHint": "Отсканируйте полку и проведите все подсчёты разом",
+  "stocktakeStart": "Наведите камеру на штрихкод, чтобы начать подсчёт",
+  "counted": "Подсчитано",
+  "onHandNow": "Остаток",
+  "applyCounts": "Провести подсчётов: {count}",
+  "stocktakeApplied": "Обновлено товаров: {count}",
+  "stocktakeFailed": "Не удалось обновить: {count}",
+  "discardCount": "Отменить этот подсчёт?",
+  "exportCsv": "Экспорт CSV",
+  "salesReport": "Отчёт о продажах",
+  "appVersion": "Версия",
+  "@pendingWrites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@applyCounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@stocktakeApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@stocktakeFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "discard": "Отменить",
+  "security": "Безопасность",
+  "date": "Дата"
 }

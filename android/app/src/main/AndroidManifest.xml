@@ -3,6 +3,9 @@
          camera; notifications are the order alerts. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- The app lock: Face/fingerprint unlock, with the device PIN as the
+         fallback for a wet or gloved hand in a stockroom. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
 

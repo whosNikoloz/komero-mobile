@@ -13,6 +13,7 @@ import '../../widgets/common.dart';
 import '../shell/app_shell.dart' show kNavClearance;
 import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'scanner_screen.dart';
+import 'stocktake_screen.dart';
 import 'stock_adjust_sheet.dart';
 import 'transfer_screen.dart';
 
@@ -65,6 +66,16 @@ class InventoryScreen extends ConsumerWidget {
             );
           },
           icon: const Icon(Icons.qr_code_scanner),
+        ),
+        IconButton(
+          tooltip: l.stocktake,
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const StocktakeScreen()),
+            );
+          },
+          icon: const Icon(Icons.fact_check_outlined),
         ),
         IconButton(
           tooltip: l.transferStock,

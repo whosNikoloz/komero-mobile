@@ -11,6 +11,9 @@ plugins {
 // clone without one still builds and the app falls back to SSE-only alerts.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+    // Same guard, same reason: Crashlytics needs the Firebase config to know
+    // which project to upload the mapping file to.
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 
 android {

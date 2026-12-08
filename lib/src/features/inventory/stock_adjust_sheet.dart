@@ -117,6 +117,11 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
 
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(l.stockUpdated)));
+    } on WriteQueued {
+      // No signal. The count is kept and goes out on its own; closing the
+      // sheet is right, because the operator's part is done.
+      navigator.pop();
+      messenger.showSnackBar(SnackBar(content: Text(l.savedOffline)));
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
 

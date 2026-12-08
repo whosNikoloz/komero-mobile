@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../core/net/api_client.dart';
+import '../../core/net/offline_queue.dart';
 import '../../core/notifications.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n_ext.dart';
@@ -28,11 +30,53 @@ final navIndexProvider = StateProvider((_) => 0);
 /// Bottom-nav shell. Each tab keeps its own scroll position and state via
 /// IndexedStack, which is what makes the app feel native rather than like a
 /// page router.
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Whatever is left over from last time goes out as soon as there is an
+    // app to send it from.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _flushQueue());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Coming back to the app is the one moment we know something changed
+    // about the world outside it — including, usually, the signal. Cheaper
+    // and more reliable than watching connectivity, which reports a captive
+    // wifi portal as a connection.
+    if (state == AppLifecycleState.resumed) _flushQueue();
+  }
+
+  Future<void> _flushQueue() async {
+    final api = ref.read(apiProvider);
+
+    await OfflineQueue.flush(api.replay);
+
+    if (!mounted || OfflineQueue.pending.value.isNotEmpty) return;
+
+    // What just landed is not what the screens are showing.
+    ref.invalidate(ordersProvider);
+    ref.invalidate(stockListProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l;
     final index = ref.watch(navIndexProvider);
 
@@ -72,7 +116,11 @@ class AppShell extends ConsumerWidget {
           SettingsScreen.new,
         ],
       ),
-      bottomNavigationBar: _FloatingNav(
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _PendingBar(onSend: _flushQueue),
+          _FloatingNav(
         index: index,
         onSelect: (i) {
           if (i == index) return;
@@ -121,7 +169,68 @@ class AppShell extends ConsumerWidget {
             label: l.navSettings,
           ),
         ],
+          ),
+        ],
       ),
+    );
+  }
+}
+
+/// What an operator wrote with no signal, and a way to push it out now.
+///
+/// Above the nav rather than inside a screen: the write could have been made
+/// on any tab, and the one thing worse than losing it is keeping it without
+/// saying so.
+class _PendingBar extends StatelessWidget {
+  const _PendingBar({required this.onSend});
+
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = context.l;
+
+    return ValueListenableBuilder<List<PendingWrite>>(
+      valueListenable: OfflineQueue.pending,
+      builder: (context, pending, _) {
+        if (pending.isEmpty) return const SizedBox.shrink();
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+          child: Material(
+            color: c.warning.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+              child: Row(
+                children: [
+                  Icon(Icons.cloud_off_rounded, size: 16, color: c.warning),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      l.pendingWrites(pending.length),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: onSend,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: c.primary,
+                    ),
+                    child: Text(l.sendNow),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

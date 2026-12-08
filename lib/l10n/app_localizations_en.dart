@@ -1537,4 +1537,92 @@ class LEn extends L {
 
   @override
   String get supportDetailsAttached => 'Store and app details are attached';
+
+  @override
+  String get appLock => 'App lock';
+
+  @override
+  String get appLockHint =>
+      'Ask for Face ID, a fingerprint or the device passcode when the app is reopened';
+
+  @override
+  String get appLockUnavailable => 'Set a screen lock on this device first';
+
+  @override
+  String get appLocked => 'Komero is locked';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get savedOffline => 'Saved — it will send when you are back online';
+
+  @override
+  String pendingWrites(int count) {
+    return '$count waiting to send';
+  }
+
+  @override
+  String get sendNow => 'Send now';
+
+  @override
+  String get switchStore => 'Switch store';
+
+  @override
+  String get addStore => 'Add another store';
+
+  @override
+  String get storeSwitchFailed => 'This account cannot open that store';
+
+  @override
+  String get stocktake => 'Stocktake';
+
+  @override
+  String get stocktakeHint => 'Scan the shelf, then apply every count at once';
+
+  @override
+  String get stocktakeStart =>
+      'Point the camera at a barcode to start counting';
+
+  @override
+  String get counted => 'Counted';
+
+  @override
+  String get onHandNow => 'On hand';
+
+  @override
+  String applyCounts(int count) {
+    return 'Apply $count counts';
+  }
+
+  @override
+  String stocktakeApplied(int count) {
+    return '$count products updated';
+  }
+
+  @override
+  String stocktakeFailed(int count) {
+    return '$count could not be updated';
+  }
+
+  @override
+  String get discardCount => 'Discard this count?';
+
+  @override
+  String get exportCsv => 'Export CSV';
+
+  @override
+  String get salesReport => 'Sales report';
+
+  @override
+  String get appVersion => 'Version';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get security => 'Security';
+
+  @override
+  String get date => 'Date';
 }

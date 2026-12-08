@@ -2828,6 +2828,162 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Store and app details are attached'**
   String get supportDetailsAttached;
+
+  /// No description provided for @appLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get appLock;
+
+  /// No description provided for @appLockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for Face ID, a fingerprint or the device passcode when the app is reopened'**
+  String get appLockHint;
+
+  /// No description provided for @appLockUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a screen lock on this device first'**
+  String get appLockUnavailable;
+
+  /// No description provided for @appLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Komero is locked'**
+  String get appLocked;
+
+  /// No description provided for @unlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlock;
+
+  /// No description provided for @savedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved — it will send when you are back online'**
+  String get savedOffline;
+
+  /// No description provided for @pendingWrites.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to send'**
+  String pendingWrites(int count);
+
+  /// No description provided for @sendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get sendNow;
+
+  /// No description provided for @switchStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch store'**
+  String get switchStore;
+
+  /// No description provided for @addStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another store'**
+  String get addStore;
+
+  /// No description provided for @storeSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This account cannot open that store'**
+  String get storeSwitchFailed;
+
+  /// No description provided for @stocktake.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake'**
+  String get stocktake;
+
+  /// No description provided for @stocktakeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the shelf, then apply every count at once'**
+  String get stocktakeHint;
+
+  /// No description provided for @stocktakeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at a barcode to start counting'**
+  String get stocktakeStart;
+
+  /// No description provided for @counted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get counted;
+
+  /// No description provided for @onHandNow.
+  ///
+  /// In en, this message translates to:
+  /// **'On hand'**
+  String get onHandNow;
+
+  /// No description provided for @applyCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply {count} counts'**
+  String applyCounts(int count);
+
+  /// No description provided for @stocktakeApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} products updated'**
+  String stocktakeApplied(int count);
+
+  /// No description provided for @stocktakeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} could not be updated'**
+  String stocktakeFailed(int count);
+
+  /// No description provided for @discardCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this count?'**
+  String get discardCount;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// No description provided for @salesReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales report'**
+  String get salesReport;
+
+  /// No description provided for @appVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get appVersion;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @security.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get security;
+
+  /// No description provided for @date.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get date;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_info.dart';
+import '../../core/app_lock.dart';
+import '../../core/net/api_client.dart';
 import '../../core/notifications.dart';
 import '../../core/prefs.dart';
 import '../../core/session.dart';
+import '../../data/repositories.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n_ext.dart';
 import '../../data/branding.dart';
@@ -50,6 +54,10 @@ class SettingsScreen extends ConsumerWidget {
                 ? branding!.displayName
                 : (session.domain ?? '—'),
             domain: session.domain ?? '',
+            // The same operator account opens every store they run — the
+            // token is tenant-agnostic and the store comes from a header. The
+            // header is the only thing a switch changes.
+            onSwitch: () => showStoreSwitcher(context, ref),
           ),
           const SizedBox(height: 22),
           _Group(
@@ -186,9 +194,19 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
+          _GroupHeader(l.security),
+          _Group(
+            children: [
+              _LockRow(),
+            ],
+          ),
           const SizedBox(height: 30),
           _Group(
             children: [
+              _Row(
+                label: l.appVersion,
+                value: ref.watch(appInfoProvider).value?.display ?? '—',
+              ),
               _Row(
                 label: l.signOut,
                 destructive: true,
@@ -223,11 +241,17 @@ class _AccountHeader extends StatelessWidget {
     required this.branding,
     required this.name,
     required this.domain,
+    required this.onSwitch,
   });
 
   final StoreBranding? branding;
   final String name;
   final String domain;
+
+  /// Opens the store switcher. The header is the right handle for it: the
+  /// store's own name and mark are what an operator looks at to check which
+  /// store they are in, so they are what they will tap to change it.
+  final VoidCallback onSwitch;
 
   @override
   Widget build(BuildContext context) {
@@ -265,6 +289,16 @@ class _AccountHeader extends StatelessWidget {
             style: TextStyle(fontSize: 13.5, color: c.textMuted),
           ),
         ],
+        const SizedBox(height: 12),
+        TextButton.icon(
+          onPressed: onSwitch,
+          icon: const Icon(Icons.swap_horiz_rounded, size: 17),
+          label: Text(context.l.switchStore),
+          style: TextButton.styleFrom(
+            foregroundColor: c.primary,
+            visualDensity: VisualDensity.compact,
+          ),
+        ),
       ],
     );
   }
@@ -478,6 +512,118 @@ class _Badge extends StatelessWidget {
           color: c.primary,
         ),
       ),
+    );
+  }
+}
+
+/// Moving the session to another store this operator has signed into here.
+///
+/// The check is the point: the token works for every store the account is a
+/// member of and for none of the others, and the only way to know which is
+/// which is to ask. So the switch is applied, `User/me` is called against the
+/// new store, and the old one is put back if it answers no — rather than
+/// leaving the operator inside a store whose every screen will error.
+Future<void> showStoreSwitcher(BuildContext context, WidgetRef ref) async {
+  final l = context.l;
+  final session = ref.read(sessionProvider.notifier);
+  final current = ref.read(sessionProvider).domain;
+  final known = await session.knownDomains();
+
+  if (!context.mounted) return;
+
+  final picked = await showKomeroSheet<String>(
+    context,
+    title: l.switchStore,
+    builder: (_) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final domain in known)
+          ListTile(
+            leading: Icon(
+              domain == current
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.storefront_rounded,
+              color: domain == current
+                  ? context.c.primary
+                  : context.c.textMuted,
+            ),
+            title: Text(domain),
+            onTap: () => Navigator.of(context).pop(domain),
+          ),
+        ListTile(
+          leading: Icon(Icons.add_rounded, color: context.c.textMuted),
+          title: Text(l.addStore),
+          // Signing in is how a store gets on the list, so adding one is
+          // simply signing out into the login screen with the field blank.
+          onTap: () => Navigator.of(context).pop(''),
+        ),
+      ],
+    ),
+  );
+
+  if (picked == null || picked == current) return;
+
+  if (!context.mounted) return;
+
+  if (picked.isEmpty) {
+    await ref.read(sessionProvider.notifier).signOut();
+
+    return;
+  }
+
+  final messenger = ScaffoldMessenger.of(context);
+  final previous = current;
+
+  await session.switchTo(picked);
+
+  try {
+    // apiProvider was invalidated by the domain change (see main.dart), so
+    // this call goes out with the new store's header and a fresh client.
+    await ref.read(authRepositoryProvider).me();
+  } on ApiException {
+    if (previous != null) await session.switchTo(previous);
+
+    messenger.showSnackBar(SnackBar(content: Text(l.storeSwitchFailed)));
+  }
+}
+
+/// Face ID / fingerprint / passcode in front of the app. Hidden rather than
+/// disabled on a device with no screen lock: a switch that cannot be turned
+/// on is a question nobody can answer.
+class _LockRow extends ConsumerStatefulWidget {
+  @override
+  ConsumerState<_LockRow> createState() => _LockRowState();
+}
+
+class _LockRowState extends ConsumerState<_LockRow> {
+  late final Future<bool> _available = ref
+      .read(lockProvider.notifier)
+      .isAvailable();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final lock = ref.watch(lockProvider);
+
+    return FutureBuilder<bool>(
+      future: _available,
+      builder: (context, snapshot) {
+        final available = snapshot.data ?? false;
+
+        return _Row(
+          icon: lock.enabled
+              ? Icons.lock_rounded
+              : Icons.lock_open_rounded,
+          label: l.appLock,
+          trailing: Switch(
+            value: lock.enabled,
+            onChanged: available
+                ? (on) => ref.read(lockProvider.notifier).setEnabled(on)
+                : null,
+          ),
+          value: available ? '' : l.appLockUnavailable,
+        );
+      },
     );
   }
 }

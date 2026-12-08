@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../session.dart';
+import 'offline_queue.dart';
 import 'response_cache.dart';
 
 /// Default backend. Overridable at build time:
@@ -34,6 +35,14 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Thrown when a write could not be sent and was parked in [OfflineQueue]
+/// instead. Not a failure: the operator's work is kept and will go out on its
+/// own. Screens catch this specifically and say so, rather than showing it as
+/// an error the way they show a real one.
+class WriteQueued extends ApiException {
+  WriteQueued() : super(0, 'queued');
+}
+
 /// The two headers every Komero admin request needs:
 ///   `Authorization: Bearer <jwt>`    — who you are   (POST /User/login)
 ///   `X-Client-Domain: <store host>`  — which store   (resolves the tenant DB)
@@ -58,7 +67,12 @@ class KomeroApi {
           final domain = _session.domain;
           final token = _session.token;
 
-          if (domain != null) options.headers['X-Client-Domain'] = domain;
+          // Only when the caller has not named one: a write replayed out of
+          // the offline queue carries the store it was made for, which may no
+          // longer be the store on screen.
+          if (domain != null) {
+            options.headers.putIfAbsent('X-Client-Domain', () => domain);
+          }
           if (token != null) options.headers['Authorization'] = 'Bearer $token';
 
           handler.next(options);
@@ -148,6 +162,78 @@ class KomeroApi {
             queryParameters: query,
             options: Options(headers: headers),
           ));
+
+  /// A write that survives having no signal.
+  ///
+  /// Sends it; if the network is simply not there, parks it in
+  /// [OfflineQueue] under [label] and throws [WriteQueued] so the screen can
+  /// say "saved, it will go out" instead of "failed". Anything the server
+  /// actually answered — a 403, a 404, a 409 — is a real error and is thrown
+  /// as one, because retrying it later will not help.
+  ///
+  /// Only for writes that are safe to send twice. See the note on
+  /// [OfflineQueue].
+  Future<void> queuedWrite(
+    String method,
+    String path, {
+    required String label,
+    Object? body,
+    Map<String, dynamic>? query,
+  }) async {
+    try {
+      await _send<void>(
+        () => dio.request(
+          path,
+          data: body,
+          queryParameters: query,
+          options: Options(method: method),
+        ),
+      );
+    } on ApiException catch (e) {
+      // Status 0 is this client's own "the request never reached anyone".
+      if (e.status != 0) rethrow;
+
+      await OfflineQueue.add(
+        PendingWrite(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          label: label,
+          method: method,
+          path: path,
+          domain: _session.domain ?? '',
+          body: body,
+          query: query,
+        ),
+      );
+
+      throw WriteQueued();
+    }
+  }
+
+  /// Sends one write back out of the queue, with the store header it was
+  /// written for rather than the one currently on screen.
+  Future<void> replay(PendingWrite write) async {
+    try {
+      await _send<void>(
+        () => dio.request(
+          write.path,
+          data: write.body,
+          queryParameters: write.query,
+          options: Options(
+            method: write.method,
+            headers: {
+              if (write.domain.isNotEmpty) 'X-Client-Domain': write.domain,
+            },
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      // Still nothing out there: leave it queued. Anything else is the
+      // server's final answer, and repeating it tomorrow will not change it.
+      if (e.status == 0) rethrow;
+
+      throw PendingWriteRejected(e.message);
+    }
+  }
 
   Future<T> delete<T>(String path, {Map<String, dynamic>? query}) =>
       _send<T>(() => dio.delete(path, queryParameters: query));

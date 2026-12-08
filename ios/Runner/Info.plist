@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Shown in the Face ID prompt behind the app lock. Required: iOS kills
+	     an app that asks for Face ID without declaring why. -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock Komero to see your store's orders and takings.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

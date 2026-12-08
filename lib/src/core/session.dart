@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'net/offline_queue.dart';
 import 'net/response_cache.dart';
 
 /// Signed-in operator + the store they are operating.
@@ -46,6 +47,7 @@ class Session {
 class SessionController extends Notifier<Session> {
   static const _kToken = 'komero_operator_token';
   static const _kDomain = 'komero_store_domain';
+  static const _kKnownDomains = 'komero_known_domains';
   static const _kEmail = 'komero_operator_email';
   static const _kPassword = 'komero_operator_password';
 
@@ -136,15 +138,67 @@ class SessionController extends Notifier<Session> {
 
     await prefs.setString(_kDomain, normalized);
     await prefs.setString(_kEmail, email);
+    await _remember(prefs, normalized);
 
     state = Session(token: token, domain: normalized, email: email, restored: true);
+  }
+
+  /// Every store this operator has signed into on this device, most recent
+  /// first. The switcher's whole source of truth — the API has no "stores I
+  /// can open" route, because the store is an input to a request rather than
+  /// a property of the token.
+  Future<List<String>> knownDomains() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      return prefs.getStringList(_kKnownDomains) ?? const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Points the same session at another store.
+  ///
+  /// Nothing is verified here: the caller checks the new store answers
+  /// `User/me` before keeping it, and puts the old one back when it does not.
+  /// Doing the check inside would mean this method both switching and
+  /// failing, and the screen needs to tell those apart.
+  Future<void> switchTo(String domain) async {
+    final normalized = normalizeDomain(domain);
+
+    if (normalized == state.domain) return;
+
+    state = state.copyWith(domain: normalized);
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      await prefs.setString(_kDomain, normalized);
+      await _remember(prefs, normalized);
+    } catch (_) {
+      // The switch holds for this run; it just will not be the one restored.
+    }
+  }
+
+  /// Most recent first, no duplicates, and capped — an operator who has
+  /// demoed twenty stores does not want a list of twenty.
+  static Future<void> _remember(SharedPreferences prefs, String domain) async {
+    final known = prefs.getStringList(_kKnownDomains) ?? const [];
+
+    await prefs.setStringList(
+      _kKnownDomains,
+      [domain, ...known.where((d) => d != domain)].take(8).toList(),
+    );
   }
 
   Future<void> signOut() async {
     await _secure.delete(key: _kToken);
     // The cached screens are last night's orders, takings and customers. They
-    // must not outlive the session on a device that gets handed over.
+    // must not outlive the session on a device that gets handed over. The
+    // queue goes with them: it would be sent with a token this operator no
+    // longer has, into a store they may no longer work for.
     await ResponseCache.clear();
+    await OfflineQueue.clear();
     state = state.copyWith(clear: true);
   }
 
@@ -153,6 +207,8 @@ class SessionController extends Notifier<Session> {
   void onUnauthorized() {
     _secure.delete(key: _kToken);
     ResponseCache.clear();
+    // The token these would have gone out with is dead; they can never land.
+    OfflineQueue.clear();
     state = state.copyWith(clear: true);
   }
 

@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/app_info.dart';
 import '../../core/session.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n_ext.dart';
@@ -17,12 +16,6 @@ import '../../widgets/branding.dart';
 const _supportEmail = 'info@komero.ge';
 const _supportPhone = '+995598111770';
 const _helpCentre = 'https://www.komero.ge/contact';
-
-/// Shown to support so nobody has to ask "which version are you on?".
-/// Keep in step with `version:` in pubspec.yaml — a package_info_plus
-/// dependency would be a plugin, a platform channel and an async load for one
-/// string.
-const kAppVersion = '1.0.0';
 
 /// A chat with Komero, not a form.
 ///
@@ -119,8 +112,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     return '\n\n---\n'
         'Store: ${session.domain ?? '—'}\n'
         'Operator: ${session.email ?? '—'}\n'
-        'App: Komero $kAppVersion (${Platform.operatingSystem} '
-        '${Platform.operatingSystemVersion})';
+        '${(ref.read(appInfoProvider).value ?? AppInfo.unknown).diagnostics}';
   }
 
   Future<void> _open(Uri uri) async {

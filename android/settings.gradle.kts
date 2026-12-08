@@ -23,6 +23,10 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.2.20" apply false
     // FCM; app/build.gradle.kts applies it only if google-services.json exists.
     id("com.google.gms.google-services") version "4.4.3" apply false
+    // Crash reporting. The runtime SDK arrives with the Flutter plugin; this
+    // is what uploads the mapping file, without which a release stack trace
+    // is a column of obfuscated frames.
+    id("com.google.firebase.crashlytics") version "3.0.2" apply false
 }
 
 include(":app")

@@ -700,5 +700,59 @@
         "type": "int"
       }
     }
-  }
+  },
+  "appLock": "App lock",
+  "appLockHint": "Ask for Face ID, a fingerprint or the device passcode when the app is reopened",
+  "appLockUnavailable": "Set a screen lock on this device first",
+  "appLocked": "Komero is locked",
+  "unlock": "Unlock",
+  "savedOffline": "Saved — it will send when you are back online",
+  "pendingWrites": "{count} waiting to send",
+  "sendNow": "Send now",
+  "switchStore": "Switch store",
+  "addStore": "Add another store",
+  "storeSwitchFailed": "This account cannot open that store",
+  "stocktake": "Stocktake",
+  "stocktakeHint": "Scan the shelf, then apply every count at once",
+  "stocktakeStart": "Point the camera at a barcode to start counting",
+  "counted": "Counted",
+  "onHandNow": "On hand",
+  "applyCounts": "Apply {count} counts",
+  "stocktakeApplied": "{count} products updated",
+  "stocktakeFailed": "{count} could not be updated",
+  "discardCount": "Discard this count?",
+  "exportCsv": "Export CSV",
+  "salesReport": "Sales report",
+  "appVersion": "Version",
+  "@pendingWrites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@applyCounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@stocktakeApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@stocktakeFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "discard": "Discard",
+  "security": "Security",
+  "date": "Date"
 }

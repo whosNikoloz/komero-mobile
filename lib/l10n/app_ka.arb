@@ -611,5 +611,59 @@
         "type": "int"
       }
     }
-  }
+  },
+  "appLock": "აპის ჩაკეტვა",
+  "appLockHint": "აპში დაბრუნებისას მოითხოვე Face ID, თითის ანაბეჭდი ან მოწყობილობის კოდი",
+  "appLockUnavailable": "ჯერ ეკრანის დაბლოკვა ჩართე მოწყობილობაზე",
+  "appLocked": "Komero ჩაკეტილია",
+  "unlock": "განბლოკვა",
+  "savedOffline": "შენახულია — კავშირის აღდგენისას გაიგზავნება",
+  "pendingWrites": "{count} გასაგზავნია",
+  "sendNow": "ახლავე გაგზავნა",
+  "switchStore": "მაღაზიის შეცვლა",
+  "addStore": "სხვა მაღაზიის დამატება",
+  "storeSwitchFailed": "ამ ანგარიშს ამ მაღაზიაზე წვდომა არ აქვს",
+  "stocktake": "ინვენტარიზაცია",
+  "stocktakeHint": "დაასკანირე თარო და ყველა დათვლა ერთად გაატარე",
+  "stocktakeStart": "დათვლის დასაწყებად კამერა შტრიხკოდს მიუშვირე",
+  "counted": "დათვლილი",
+  "onHandNow": "ნაშთი",
+  "applyCounts": "{count} დათვლის გატარება",
+  "stocktakeApplied": "განახლდა {count} პროდუქტი",
+  "stocktakeFailed": "{count} ვერ განახლდა",
+  "discardCount": "გაუქმდეს ეს დათვლა?",
+  "exportCsv": "CSV-ის გატანა",
+  "salesReport": "გაყიდვების რეპორტი",
+  "appVersion": "ვერსია",
+  "@pendingWrites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@applyCounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@stocktakeApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@stocktakeFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "discard": "გაუქმება",
+  "security": "უსაფრთხოება",
+  "date": "თარიღი"
 }
