@@ -16,6 +16,7 @@ import '../../widgets/skeleton.dart';
 import '../shell/app_shell.dart' show kNavClearance;
 import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'catalog_screen.dart';
+import 'product_bulk_bar.dart';
 import 'product_edit_screen.dart';
 import 'product_filter_sheet.dart';
 
@@ -26,12 +27,144 @@ final productSearchProvider = StateProvider.autoDispose<String>((_) => '');
 final productFilterProvider =
     StateProvider.autoDispose<ProductFilter>((_) => const ProductFilter());
 
-final productListProvider = StreamProvider<List<Product>>((ref) {
-  return ref.watch(productRepositoryProvider).browseLive(
-        query: ref.watch(productSearchProvider),
-        filter: ref.watch(productFilterProvider),
-      );
-});
+/// Which page the catalog is on. Outside the notifier on purpose: saving a
+/// product invalidates the list, and rebuilding it must not quietly carry
+/// the operator from page four back to page one. A new search or filter
+/// does reset it — those are a different list.
+final productPageProvider = StateProvider.autoDispose<int>((_) => 1);
+
+/// The catalog, one page at a time — a page you turn, not a list that grows.
+///
+/// Page one still comes from [ProductRepository.browseLive], so the tab opens
+/// on yesterday's cache and refreshes under the operator's eyes. Turning a
+/// page is a plain request that replaces what is on screen. A new search or
+/// filter rebuilds the notifier, which is what sends it back to page one.
+class ProductsController extends AsyncNotifier<List<Product>> {
+  int _page = 1;
+
+  /// How many rows page one actually came back with. The server is the one
+  /// that decides the page size — some tenants cap it below what we ask for
+  /// — so the full page is measured, never assumed.
+  int _pageLength = 0;
+
+  bool _hasNext = false;
+  bool _turning = false;
+
+  int get page => _page;
+  bool get hasNext => _hasNext;
+  bool get hasPrevious => _page > 1;
+  bool get turning => _turning;
+
+  @override
+  Future<List<Product>> build() async {
+    final query = ref.watch(productSearchProvider);
+    final filter = ref.watch(productFilterProvider);
+    final repo = ref.watch(productRepositoryProvider);
+
+    _page = ref.read(productPageProvider);
+
+    // Back on a page that was turned to: a plain request for it, since the
+    // cached-then-fresh stream only ever serves page one.
+    if (_page > 1) {
+      final rows = await repo.browse(query: query, filter: filter, page: _page);
+
+      // Page one's length is gone with the previous notifier, so assume
+      // there is more until a page turn finds otherwise — goTo bounces back
+      // off an empty page, which costs one request at the very end.
+      _pageLength = 0;
+      _hasNext = rows.isNotEmpty;
+
+      return rows;
+    }
+
+    // browseLive answers twice when it is serving a cache — once from disk
+    // and once from the network. The first answer resolves build(); the
+    // second replaces the state, and both reset the paging, because a fresh
+    // page one makes any page turned after it stale.
+    final first = Completer<List<Product>>();
+    final sub = repo.browseLive(query: query, filter: filter).listen(
+      (list) {
+        _page = 1;
+        _pageLength = list.length;
+        // A full first page means there is probably a second one. An empty
+        // or short one is the whole catalog.
+        _hasNext = list.isNotEmpty && list.length >= ProductRepository.pageSize;
+
+        if (first.isCompleted) {
+          state = AsyncData(list);
+        } else {
+          first.complete(list);
+        }
+      },
+      onError: (Object e, StackTrace st) {
+        if (first.isCompleted) {
+          state = AsyncError(e, st);
+        } else {
+          first.completeError(e, st);
+        }
+      },
+    );
+
+    ref.onDispose(sub.cancel);
+
+    return first.future;
+  }
+
+  Future<void> nextPage() => goTo(_page + 1);
+
+  Future<void> previousPage() => goTo(_page - 1);
+
+  /// Fetches [page] and shows it in place of the current one. A failure
+  /// leaves the operator where they were rather than on an error screen.
+  Future<void> goTo(int page) async {
+    if (_turning || page < 1 || page == _page) return;
+
+    _turning = true;
+    // Held so an empty page can put the operator back where they were.
+    final current = state.value ?? const <Product>[];
+    // The bones while the page is fetched — the rows are being replaced
+    // wholesale, not refreshed, so keeping the old ones under a spinner
+    // would just be the previous page pretending to be this one.
+    state = const AsyncLoading<List<Product>>();
+
+    try {
+      final rows = await ref.read(productRepositoryProvider).browse(
+            query: ref.read(productSearchProvider),
+            filter: ref.read(productFilterProvider),
+            page: page,
+          );
+
+      // An empty page means we have walked off the end — stay where we are
+      // and stop offering a next page, rather than showing a blank list.
+      if (rows.isEmpty && page > _page) {
+        _hasNext = false;
+        state = AsyncData(current);
+
+        return;
+      }
+
+      _page = page;
+      ref.read(productPageProvider.notifier).state = page;
+
+      if (page == 1) _pageLength = rows.length;
+
+      // Short of a full page is the last page. `_pageLength` is page one's
+      // own length, so this holds whatever size the server really uses.
+      _hasNext = rows.isNotEmpty && rows.length >= _pageLength && _pageLength > 0;
+
+      state = AsyncData(rows);
+    } catch (e, st) {
+      state = AsyncError<List<Product>>(e, st);
+    } finally {
+      _turning = false;
+    }
+  }
+}
+
+final productListProvider =
+    AsyncNotifierProvider<ProductsController, List<Product>>(
+  ProductsController.new,
+);
 
 class ProductsScreen extends ConsumerWidget {
   const ProductsScreen({super.key});
@@ -41,17 +174,49 @@ class ProductsScreen extends ConsumerWidget {
     final l = context.l;
     final c = context.c;
     final products = ref.watch(productListProvider);
+    // Watched, not read: it is autoDispose, and nothing else keeps it alive
+    // — unwatched it would be collected between reads and the catalog would
+    // snap back to page one.
+    final page = ref.watch(productPageProvider);
     final filter = ref.watch(productFilterProvider);
     final canManage = ref.watch(meProvider).value?.can(Perm.products) ?? false;
+    final selection = ref.watch(productSelectionProvider);
+    // Selection mode is simply "something is ticked" — there is no mode to
+    // enter and leave, the way the web admin's checkbox column has none
+    // either. A long press starts it, Clear ends it.
+    final selecting = selection.isNotEmpty;
 
     return AppScaffold(
-      title: l.navProducts,
+      title: selecting ? l.bulkSelected(selection.length) : l.navProducts,
       // The title is the way into the rest of the catalog — categories, brands
       // and variant groups all hang off Products rather than earning tabs of
       // their own.
-      onTitleTap: showCatalogSwitcher,
+      onTitleTap: selecting ? null : showCatalogSwitcher,
       actions: [
-        if (canManage)
+        if (selecting)
+          Builder(
+            builder: (_) {
+              final all = products.value ?? const <Product>[];
+              // One control, both ways: once everything on the page is
+              // ticked, the same button is how you untick it.
+              final allPicked = all.isNotEmpty &&
+                  all.every((p) => selection.containsKey(p.id));
+
+              return IconButton(
+                tooltip: allPicked ? l.clearAll : l.selectAll,
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  ref.read(productSelectionProvider.notifier).state = allPicked
+                      ? const {}
+                      : {for (final p in all) p.id: p};
+                },
+                icon: Icon(
+                  allPicked ? Icons.deselect : Icons.select_all,
+                ),
+              );
+            },
+          ),
+        if (canManage && !selecting)
           IconButton(
             tooltip: l.addProduct,
             onPressed: () {
@@ -65,83 +230,195 @@ class ProductsScreen extends ConsumerWidget {
         _FilterAction(filter: filter),
         const SizedBox(width: 4),
       ],
-      body: Column(
+      body: Stack(
         children: [
-          const _SearchField(),
-          if (filter.activeCount > 0)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.activeFilters(filter.activeCount),
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+          Column(
+            children: [
+              const _SearchField(),
+              if (filter.activeCount > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.activeFilters(filter.activeCount),
+                          style: TextStyle(fontSize: 12, color: c.textSecondary),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => ref
+                            .read(productFilterProvider.notifier)
+                            .state = ProductFilter(sort: filter.sort),
+                        child: Text(l.clearAll),
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(productListProvider);
+                    await ref.read(productListProvider.future);
+                  },
+                  child: AsyncView(
+                    value: products,
+                    loading: const SkeletonList(hasThumb: true),
+                    onRetry: () => ref.invalidate(productListProvider),
+                    data: (list) {
+                      if (list.isEmpty) {
+                        // An empty catalog and an empty search result need
+                        // different things: the first is a store waiting to be
+                        // filled, so it gets the way to fill it.
+                        final isSearching = ref.watch(productSearchProvider).trim().isNotEmpty ||
+                            filter.activeCount > 0;
+
+                        return EmptyState(
+                          message: l.noResults,
+                          icon: Icons.inventory_2_outlined,
+                          action: canManage && !isSearching
+                              ? FilledButton.icon(
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const ProductEditScreen(),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: Text(l.addProduct),
+                                )
+                              : null,
+                        );
+                      }
+
+                      final pager = ref.read(productListProvider.notifier);
+
+                      return ListView.separated(
+                        // A page turn starts the new page at the top, which
+                        // is the whole point of turning one.
+                        key: ValueKey(page),
+                        // Full-width rows, hairline between: a catalog is a list,
+                        // not a feed of cards. The selection bar floats over
+                        // the tail of the list, so it buys its own clearance.
+                        padding: EdgeInsets.only(
+                          bottom: kNavClearance + (selecting ? 76 : 0),
+                        ),
+                        // One extra row: the pager.
+                        itemCount: list.length + 1,
+                        separatorBuilder: (_, _) => Divider(
+                          height: 1,
+                          thickness: 1,
+                          indent: 16,
+                          color: c.border,
+                        ),
+                        itemBuilder: (_, i) {
+                          if (i == list.length) {
+                            return _Pager(
+                              page: page,
+                              hasPrevious: page > 1,
+                              hasNext: pager.hasNext,
+                              busy: products.isLoading,
+                              onPrevious: pager.previousPage,
+                              onNext: pager.nextPage,
+                            );
+                          }
+
+                          return _ProductRow(
+                            product: list[i],
+                            enabled: canManage,
+                            selecting: selecting,
+                            selected: selection.containsKey(list[i].id),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // Floats over the list, clearing the nav pill — the same place the
+          // web admin's bulk bar sits: over the table, not above it. It has
+          // to clear the pill outright: at the old offset the two touched,
+          // and the bar read as part of the nav rather than as a thing
+          // sitting above it.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: kNavClearance + 2,
+            child: ProductBulkBar(
+              onChanged: () => ref.invalidate(productListProvider),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Previous / next under the last row, with the page number between them.
+/// A catalog is read a page at a time here rather than scrolled forever:
+/// an operator looking for the 300th product wants to get there, not to
+/// swipe past 299 of them.
+class _Pager extends StatelessWidget {
+  const _Pager({
+    required this.page,
+    required this.hasPrevious,
+    required this.hasNext,
+    required this.busy,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final int page;
+  final bool hasPrevious;
+  final bool hasNext;
+  final bool busy;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final c = context.c;
+
+    // Nothing to turn to in either direction: one page is the whole catalog,
+    // and a dead pager under it is just furniture.
+    if (!hasPrevious && !hasNext) return const SizedBox(height: 12);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            onPressed: busy || !hasPrevious ? null : onPrevious,
+            tooltip: l.previousPage,
+            icon: const Icon(Icons.chevron_left),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: busy
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: c.primary,
+                    ),
+                  )
+                : Text(
+                    l.pageNumber(page),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.textSecondary,
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => ref
-                        .read(productFilterProvider.notifier)
-                        .state = ProductFilter(sort: filter.sort),
-                    child: Text(l.clearAll),
-                  ),
-                ],
-              ),
-            ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                ref.invalidate(productListProvider);
-                await ref.read(productListProvider.future);
-              },
-              child: AsyncView(
-                value: products,
-                loading: const SkeletonList(hasThumb: true),
-                onRetry: () => ref.invalidate(productListProvider),
-                data: (list) {
-                  if (list.isEmpty) {
-                    // An empty catalog and an empty search result need
-                    // different things: the first is a store waiting to be
-                    // filled, so it gets the way to fill it.
-                    final isSearching = ref.watch(productSearchProvider).trim().isNotEmpty ||
-                        filter.activeCount > 0;
-
-                    return EmptyState(
-                      message: l.noResults,
-                      icon: Icons.inventory_2_outlined,
-                      action: canManage && !isSearching
-                          ? FilledButton.icon(
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const ProductEditScreen(),
-                                ),
-                              ),
-                              icon: const Icon(Icons.add, size: 18),
-                              label: Text(l.addProduct),
-                            )
-                          : null,
-                    );
-                  }
-
-                  return ListView.separated(
-                    // Full-width rows, hairline between: a catalog is a list,
-                    // not a feed of cards.
-                    padding: const EdgeInsets.only(bottom: kNavClearance),
-                    itemCount: list.length,
-                    separatorBuilder: (_, _) => Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 16,
-                      color: c.border,
-                    ),
-                    itemBuilder: (_, i) => _ProductRow(
-                      product: list[i],
-                      enabled: canManage,
-                    ),
-                  );
-                },
-              ),
-            ),
+          ),
+          IconButton(
+            onPressed: busy || !hasNext ? null : onNext,
+            tooltip: l.nextPage,
+            icon: const Icon(Icons.chevron_right),
           ),
         ],
       ),
@@ -178,7 +455,10 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
         onChanged: (v) {
           _debounce?.cancel();
           _debounce = Timer(const Duration(milliseconds: 250), () {
-            if (mounted) ref.read(productSearchProvider.notifier).state = v;
+            if (mounted) {
+              ref.read(productPageProvider.notifier).state = 1;
+              ref.read(productSearchProvider.notifier).state = v;
+            }
           });
         },
         decoration: InputDecoration(
@@ -195,14 +475,24 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
 /// it replaced: the name gets one line instead of two, price and SKU share the
 /// second, and stock sits at the right edge where it can be scanned down the
 /// column.
-class _ProductRow extends StatelessWidget {
-  const _ProductRow({required this.product, required this.enabled});
+class _ProductRow extends ConsumerWidget {
+  const _ProductRow({
+    required this.product,
+    required this.enabled,
+    required this.selecting,
+    required this.selected,
+  });
 
   final Product product;
   final bool enabled;
 
+  /// True while any product is ticked: a plain tap then adds to the
+  /// selection instead of opening the product.
+  final bool selecting;
+  final bool selected;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = context.l;
     final tag = context.localeTag;
@@ -212,18 +502,33 @@ class _ProductRow extends StatelessWidget {
     final out = product.status == StockStatus.outOfStock;
 
     return InkWell(
-      onTap: enabled
-          ? () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ProductEditScreen(productId: product.id),
-                ),
-              )
+      onTap: !enabled
+          ? null
+          : selecting
+              ? () => ref.toggleProduct(product)
+              : () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ProductEditScreen(productId: product.id),
+                    ),
+                  ),
+      // A long press starts a selection, the way it does in a photo gallery —
+      // no mode to switch into first.
+      onLongPress: enabled
+          ? () {
+              HapticFeedback.selectionClick();
+              ref.toggleProduct(product);
+            }
           : null,
-      child: Padding(
+      child: Container(
+        color: selected ? c.surfaceHover : null,
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Row(
           children: [
-            EntityThumb(path: product.coverImage, size: 40),
+            // The thumbnail becomes the tick while selecting, so the row
+            // neither grows a column nor shifts sideways.
+            selecting
+                ? _SelectDot(selected: selected)
+                : EntityThumb(path: product.coverImage, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -336,6 +641,38 @@ class _ProductRow extends StatelessWidget {
   }
 }
 
+/// The tick that stands in for the thumbnail while a selection is running.
+/// Same 40dp box, so nothing in the row moves when selection starts.
+class _SelectDot extends StatelessWidget {
+  const _SelectDot({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: selected ? c.primary : Colors.transparent,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected ? c.primary : c.borderStrong,
+          width: 1.5,
+        ),
+      ),
+      child: Icon(
+        Icons.check_rounded,
+        size: 20,
+        color: selected ? c.primaryForeground : c.textDisabled,
+      ),
+    );
+  }
+}
+
 /// Same flat treatment as [StatusBadge] — dot plus label, no capsule.
 class _Tag extends StatelessWidget {
   const _Tag({required this.label, required this.color});
@@ -385,6 +722,7 @@ class _FilterAction extends ConsumerWidget {
         final next = await showProductFilterSheet(context, current: filter);
 
         if (next != null) {
+          ref.read(productPageProvider.notifier).state = 1;
           ref.read(productFilterProvider.notifier).state = next;
         }
       },

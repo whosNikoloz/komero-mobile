@@ -73,7 +73,12 @@ class KomeroApi {
           if (domain != null) {
             options.headers.putIfAbsent('X-Client-Domain', () => domain);
           }
-          if (token != null) options.headers['Authorization'] = 'Bearer $token';
+          // Same rule as the domain: a caller that named its own token wins.
+          // The login screen checks /User/me with the token it just got,
+          // before that token is on the session.
+          if (token != null) {
+            options.headers.putIfAbsent('Authorization', () => 'Bearer $token');
+          }
 
           handler.next(options);
         },

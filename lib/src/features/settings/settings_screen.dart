@@ -15,6 +15,7 @@ import '../../data/branding.dart';
 import '../../widgets/app_scaffold.dart';
 import '../customers/customers_screen.dart';
 import '../store/content_screens.dart';
+import '../store/media_screen.dart';
 import '../store/promotions_screen.dart';
 import '../support/support_screen.dart';
 import 'delivery_screen.dart';
@@ -93,6 +94,13 @@ class SettingsScreen extends ConsumerWidget {
                 label: l.blog,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const BlogScreen()),
+                ),
+              ),
+              _Row(
+                icon: Icons.perm_media_rounded,
+                label: l.media,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MediaScreen()),
                 ),
               ),
               _Row(

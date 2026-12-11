@@ -1,24 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
-import '../../core/theme/tokens.dart';
-import '../../l10n_ext.dart';
 import '../../models/order.dart';
-import '../../widgets/sheet.dart';
 
 enum OrderDateRange {
   any,
+  today,
   last7Days,
-  last30Days;
+  last30Days,
 
-  /// Oldest date an order may carry to pass this range.
-  DateTime? get since => switch (this) {
-        OrderDateRange.any => null,
-        OrderDateRange.last7Days =>
-          DateTime.now().subtract(const Duration(days: 7)),
-        OrderDateRange.last30Days =>
-          DateTime.now().subtract(const Duration(days: 30)),
-      };
+  /// Two dates the operator picked. The bounds live on the filter itself,
+  /// since an enum cannot carry them.
+  custom;
+
+  /// Oldest date an order may carry to pass this range. Null means the
+  /// range does not set a floor of its own — `custom` keeps its on the
+  /// filter.
+  DateTime? get since {
+    final now = DateTime.now();
+
+    return switch (this) {
+      OrderDateRange.any || OrderDateRange.custom => null,
+      // From midnight, not from twenty-four hours ago: "today" is a day on
+      // the calendar, which is what an operator counting today's orders
+      // means by it.
+      OrderDateRange.today => DateTime(now.year, now.month, now.day),
+      OrderDateRange.last7Days => now.subtract(const Duration(days: 7)),
+      OrderDateRange.last30Days => now.subtract(const Duration(days: 30)),
+    };
+  }
 }
 
 /// What the orders list is narrowed to.
@@ -32,16 +42,38 @@ class OrderFilter {
     this.channel,
     this.statuses = const {},
     this.dateRange = OrderDateRange.any,
+    this.from,
+    this.to,
+    this.minTotal,
+    this.maxTotal,
+    this.onlyGuest = false,
+    this.onlyPreOrder = false,
   });
 
   final OrderChannel? channel;
   final Set<OrderStatus> statuses;
   final OrderDateRange dateRange;
 
+  /// The bounds of [OrderDateRange.custom], inclusive of the whole `to` day.
+  final DateTime? from;
+  final DateTime? to;
+
+  /// What the order came to. Client-side, like status and date.
+  final num? minTotal;
+  final num? maxTotal;
+
+  /// Orders placed without an account, and orders with a line that has to
+  /// arrive before the order can ship — the two that need chasing.
+  final bool onlyGuest;
+  final bool onlyPreOrder;
+
   int get activeCount => [
         channel != null,
         statuses.isNotEmpty,
         dateRange != OrderDateRange.any,
+        minTotal != null || maxTotal != null,
+        onlyGuest,
+        onlyPreOrder,
       ].where((on) => on).length;
 
   /// True when the channel changed, which is the only part that needs a refetch.
@@ -49,13 +81,24 @@ class OrderFilter {
 
   bool matches(OrderSummary order) {
     if (statuses.isNotEmpty && !statuses.contains(order.status)) return false;
+    if (onlyGuest && !order.isGuestOrder) return false;
+    if (onlyPreOrder && !order.hasPreOrder) return false;
+    if (minTotal != null && order.total < minTotal!) return false;
+    if (maxTotal != null && order.total > maxTotal!) return false;
 
-    final since = dateRange.since;
+    final since = dateRange == OrderDateRange.custom ? from : dateRange.since;
+    final until = dateRange == OrderDateRange.custom ? to : null;
 
-    if (since != null) {
+    if (since != null || until != null) {
       final date = order.date;
 
-      if (date == null || date.isBefore(since)) return false;
+      if (date == null) return false;
+      if (since != null && date.isBefore(since)) return false;
+      // The whole of the `to` day counts, not up to midnight at its start.
+      if (until != null &&
+          date.isAfter(DateTime(until.year, until.month, until.day, 23, 59, 59))) {
+        return false;
+      }
     }
 
     return true;
@@ -65,168 +108,28 @@ class OrderFilter {
     OrderChannel? channel,
     Set<OrderStatus>? statuses,
     OrderDateRange? dateRange,
+    DateTime? from,
+    DateTime? to,
+    num? minTotal,
+    num? maxTotal,
+    bool? onlyGuest,
+    bool? onlyPreOrder,
     bool clearChannel = false,
+    bool clearMinTotal = false,
+    bool clearMaxTotal = false,
   }) =>
       OrderFilter(
         channel: clearChannel ? null : (channel ?? this.channel),
         statuses: statuses ?? this.statuses,
         dateRange: dateRange ?? this.dateRange,
+        from: from ?? this.from,
+        to: to ?? this.to,
+        minTotal: clearMinTotal ? null : (minTotal ?? this.minTotal),
+        maxTotal: clearMaxTotal ? null : (maxTotal ?? this.maxTotal),
+        onlyGuest: onlyGuest ?? this.onlyGuest,
+        onlyPreOrder: onlyPreOrder ?? this.onlyPreOrder,
       );
 }
 
 final orderFilterProvider =
     StateProvider.autoDispose<OrderFilter>((_) => const OrderFilter());
-
-Future<OrderFilter?> showOrderFilterSheet(
-  BuildContext context, {
-  required OrderFilter current,
-}) {
-  return showKomeroSheet<OrderFilter>(
-    context,
-    title: context.l.orderFilters,
-    builder: (_) => _OrderFilterBody(initial: current),
-  );
-}
-
-class _OrderFilterBody extends StatefulWidget {
-  const _OrderFilterBody({required this.initial});
-
-  final OrderFilter initial;
-
-  @override
-  State<_OrderFilterBody> createState() => _OrderFilterBodyState();
-}
-
-class _OrderFilterBodyState extends State<_OrderFilterBody> {
-  late OrderFilter _draft = widget.initial;
-
-  void _toggleStatus(OrderStatus status) {
-    final next = {..._draft.statuses};
-
-    next.contains(status) ? next.remove(status) : next.add(status);
-    setState(() => _draft = _draft.copyWith(statuses: next));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l;
-    final c = context.c;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Group(
-          label: l.status,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final status in OrderStatus.values)
-                FilterChip(
-                  label: Text(l.orderStatusLabel(status)),
-                  selected: _draft.statuses.contains(status),
-                  showCheckmark: false,
-                  onSelected: (_) => _toggleStatus(status),
-                ),
-            ],
-          ),
-        ),
-        _Group(
-          label: l.channel,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                label: Text(l.all),
-                selected: _draft.channel == null,
-                showCheckmark: false,
-                onSelected: (_) =>
-                    setState(() => _draft = _draft.copyWith(clearChannel: true)),
-              ),
-              for (final channel in OrderChannel.values)
-                ChoiceChip(
-                  label: Text(l.orderChannelLabel(channel)),
-                  selected: _draft.channel == channel,
-                  showCheckmark: false,
-                  onSelected: (_) =>
-                      setState(() => _draft = _draft.copyWith(channel: channel)),
-                ),
-            ],
-          ),
-        ),
-        _Group(
-          label: l.dateRange,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final range in OrderDateRange.values)
-                ChoiceChip(
-                  label: Text(switch (range) {
-                    OrderDateRange.any => l.anyDate,
-                    OrderDateRange.last7Days => l.last7Days,
-                    OrderDateRange.last30Days => l.last30Days,
-                  }),
-                  selected: _draft.dateRange == range,
-                  showCheckmark: false,
-                  onSelected: (_) =>
-                      setState(() => _draft = _draft.copyWith(dateRange: range)),
-                ),
-            ],
-          ),
-        ),
-        Text(
-          l.orderFilterNote,
-          style: TextStyle(fontSize: 11, color: c.textMuted),
-        ),
-        const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed: () => Navigator.pop(context, _draft),
-            child: Text(l.showResults),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton(
-            onPressed: () => Navigator.pop(context, const OrderFilter()),
-            child: Text(l.clearAll),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Group extends StatelessWidget {
-  const _Group({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-              color: context.c.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          child,
-        ],
-      ),
-    );
-  }
-}

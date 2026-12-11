@@ -1625,4 +1625,140 @@ class LKa extends L {
 
   @override
   String get date => 'თარიღი';
+
+  @override
+  String get selectAll => 'ყველას მონიშვნა';
+
+  @override
+  String bulkSelected(int count) {
+    return 'არჩეულია $count';
+  }
+
+  @override
+  String get bulkShow => 'ჩვენება';
+
+  @override
+  String get bulkHide => 'დამალვა';
+
+  @override
+  String get bulkChangeCategory => 'კატეგორიის შეცვლა';
+
+  @override
+  String get bulkChangePrice => 'ფასის შეცვლა';
+
+  @override
+  String get bulkMoveTitle => 'კატეგორიაში გადატანა';
+
+  @override
+  String bulkPriceNote(int count) {
+    return 'შეეხება $count პროდუქტს. ფასდაკლებები ახალი ფასიდან გადაითვლება.';
+  }
+
+  @override
+  String get bulkPricePercent => '± %';
+
+  @override
+  String get bulkPriceAmount => '± თანხა';
+
+  @override
+  String get bulkPriceSet => 'ახალი ფასი';
+
+  @override
+  String get bulkPricePercentLabel => 'პროცენტი (−10 ფასს 10%-ით შეამცირებს)';
+
+  @override
+  String get bulkPriceAmountLabel => 'თანხა (−5 ფასს 5-ით შეამცირებს)';
+
+  @override
+  String get bulkPriceSetLabel => 'ახალი ფასი ყველა პროდუქტისთვის';
+
+  @override
+  String get bulkPriceInvalid =>
+      'შეიყვანეთ რიცხვი, რომლის გამოყენებაც შესაძლებელია';
+
+  @override
+  String bulkUpdated(int count) {
+    return 'განახლდა $count პროდუქტი';
+  }
+
+  @override
+  String bulkSkipped(int count) {
+    return '$count გამოტოვდა — აღარ არსებობს';
+  }
+
+  @override
+  String bulkTooMany(int max) {
+    return 'ერთდროულად მაქსიმუმ $max პროდუქტი';
+  }
+
+  @override
+  String get parent => 'ეკუთვნის';
+
+  @override
+  String get topLevel => 'ზედა დონე';
+
+  @override
+  String get product => 'პროდუქტი';
+
+  @override
+  String get translations => 'თარგმანები';
+
+  @override
+  String translatedInLanguages(int count) {
+    return '$count ენა';
+  }
+
+  @override
+  String get translationsNoLanguages =>
+      'მაღაზია ერთ ენაზეა გამოქვეყნებული, ასე რომ სათარგმნი ჯერ არაფერია. ენა ჯერ ვებ-ადმინში დაამატეთ.';
+
+  @override
+  String get translationsFallbackNote =>
+      'ცარიელი ველი ავტომატურად აჩვენებს ფორმაზე შეყვანილ ტექსტს.';
+
+  @override
+  String get media => 'მედია';
+
+  @override
+  String mediaFilesCount(int count) {
+    return '$count ფაილი';
+  }
+
+  @override
+  String get upload => 'ატვირთვა';
+
+  @override
+  String uploaded(int count) {
+    return 'აიტვირთა $count';
+  }
+
+  @override
+  String get copyLink => 'ბმულის კოპირება';
+
+  @override
+  String get copied => 'დაკოპირდა';
+
+  @override
+  String get deleteMediaWarning =>
+      'ფაილი სამუდამოდ წაიშლება. სადაც უკვე გამოყენებულია, იქ ცარიელი ადგილი დარჩება.';
+
+  @override
+  String get previousPage => 'წინა გვერდი';
+
+  @override
+  String get nextPage => 'შემდეგი გვერდი';
+
+  @override
+  String pageNumber(int page) {
+    return 'გვერდი $page';
+  }
+
+  @override
+  String get priceMin => 'მინ.';
+
+  @override
+  String get priceMax => 'მაქს.';
+
+  @override
+  String get bulkMoreActions => 'სხვა ქმედებები';
 }

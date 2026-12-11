@@ -1641,4 +1641,139 @@ class LRu extends L {
 
   @override
   String get date => 'Дата';
+
+  @override
+  String get selectAll => 'Выбрать все';
+
+  @override
+  String bulkSelected(int count) {
+    return 'Выбрано $count';
+  }
+
+  @override
+  String get bulkShow => 'Показать';
+
+  @override
+  String get bulkHide => 'Скрыть';
+
+  @override
+  String get bulkChangeCategory => 'Сменить категорию';
+
+  @override
+  String get bulkChangePrice => 'Изменить цену';
+
+  @override
+  String get bulkMoveTitle => 'Перенести в категорию';
+
+  @override
+  String bulkPriceNote(int count) {
+    return 'Применится к $count товарам. Скидки пересчитываются от новой цены.';
+  }
+
+  @override
+  String get bulkPricePercent => '± %';
+
+  @override
+  String get bulkPriceAmount => '± сумма';
+
+  @override
+  String get bulkPriceSet => 'Новая цена';
+
+  @override
+  String get bulkPricePercentLabel => 'Процент (−10 снизит цену на 10%)';
+
+  @override
+  String get bulkPriceAmountLabel => 'Сумма (−5 снизит цену на 5)';
+
+  @override
+  String get bulkPriceSetLabel => 'Новая цена для каждого товара';
+
+  @override
+  String get bulkPriceInvalid => 'Введите число, которое можно применить';
+
+  @override
+  String bulkUpdated(int count) {
+    return 'Обновлено товаров: $count';
+  }
+
+  @override
+  String bulkSkipped(int count) {
+    return '$count пропущено — их больше нет';
+  }
+
+  @override
+  String bulkTooMany(int max) {
+    return 'Не более $max товаров за раз';
+  }
+
+  @override
+  String get parent => 'Входит в';
+
+  @override
+  String get topLevel => 'Верхний уровень';
+
+  @override
+  String get product => 'Товар';
+
+  @override
+  String get translations => 'Переводы';
+
+  @override
+  String translatedInLanguages(int count) {
+    return 'Языков: $count';
+  }
+
+  @override
+  String get translationsNoLanguages =>
+      'Магазин опубликован на одном языке — переводить пока нечего. Сначала добавьте язык в веб-админке.';
+
+  @override
+  String get translationsFallbackNote =>
+      'Пустое поле показывает текст из формы под этим окном.';
+
+  @override
+  String get media => 'Медиа';
+
+  @override
+  String mediaFilesCount(int count) {
+    return 'Файлов: $count';
+  }
+
+  @override
+  String get upload => 'Загрузить';
+
+  @override
+  String uploaded(int count) {
+    return 'Загружено: $count';
+  }
+
+  @override
+  String get copyLink => 'Копировать ссылку';
+
+  @override
+  String get copied => 'Скопировано';
+
+  @override
+  String get deleteMediaWarning =>
+      'Файл удаляется безвозвратно. Там, где он уже используется, останется пустое место.';
+
+  @override
+  String get previousPage => 'Предыдущая страница';
+
+  @override
+  String get nextPage => 'Следующая страница';
+
+  @override
+  String pageNumber(int page) {
+    return 'Страница $page';
+  }
+
+  @override
+  String get priceMin => 'Мин.';
+
+  @override
+  String get priceMax => 'Макс.';
+
+  @override
+  String get bulkMoreActions => 'Другие действия';
 }

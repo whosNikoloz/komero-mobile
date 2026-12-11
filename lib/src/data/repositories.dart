@@ -40,8 +40,12 @@ class AuthRepository {
     );
   }
 
-  Future<Me> me() async =>
-      Me.fromJson(await _api.get<Map<String, dynamic>>('User/me'));
+  /// [headers] lets the login screen check a token that is not on the
+  /// session yet, which is what keeps a half-finished login out of the
+  /// session — see login_screen.dart.
+  Future<Me> me({Map<String, String>? headers}) async => Me.fromJson(
+        await _api.get<Map<String, dynamic>>('User/me', headers: headers),
+      );
 
   /// Cached-then-fresh. Every screen's permission check waits on this one
   /// answer, so on a cold start it is the request that decides whether the app
@@ -536,6 +540,10 @@ final barcodeRepositoryProvider =
 class ProductRepository {
   ProductRepository(this._api);
 
+  /// How many products one request asks for. The list pages by it, and a
+  /// short page is what tells the list there is nothing left to fetch.
+  static const pageSize = 50;
+
   final KomeroApi _api;
 
   Future<List<Product>> page({
@@ -586,7 +594,7 @@ class ProductRepository {
     ProductFilter filter = const ProductFilter(),
   }) =>
       filter.isEmpty && query.trim().length < 2
-          ? pageLive(pageSize: 50, sort: filter.sort)
+          ? pageLive(pageSize: pageSize, sort: filter.sort)
           : Stream.fromFuture(browse(query: query, filter: filter));
 
   Future<Product> byId(String id) async => Product.fromJson(
@@ -600,7 +608,8 @@ class ProductRepository {
   Future<List<Product>> search(
     String term, {
     ProductSort sort = ProductSort.nameAsc,
-    int pageSize = 50,
+    int page = 1,
+    int pageSize = ProductRepository.pageSize,
   }) async {
     final res = await _api.get<dynamic>(
       'Product/get-product-by-searching',
@@ -608,7 +617,7 @@ class ProductRepository {
         'searchTerm': term,
         'sortColumn': sort.column,
         'sortOrder': sort.order,
-        'page': 1,
+        'page': page,
         'pageSize': pageSize,
       },
     );
@@ -625,7 +634,7 @@ class ProductRepository {
   Future<List<Product>> filter(
     ProductFilter filter, {
     int page = 1,
-    int pageSize = 50,
+    int pageSize = ProductRepository.pageSize,
   }) async {
     final res = await _api.post<dynamic>(
       'Product/get-products-by-filtering',
@@ -646,16 +655,17 @@ class ProductRepository {
   Future<List<Product>> browse({
     String query = '',
     ProductFilter filter = const ProductFilter(),
+    int page = 1,
   }) async {
     final term = query.trim();
 
     if (filter.isEmpty) {
       return term.length >= 2
-          ? search(term, sort: filter.sort)
-          : page(pageSize: 50, sort: filter.sort);
+          ? search(term, page: page, sort: filter.sort)
+          : this.page(page: page, pageSize: pageSize, sort: filter.sort);
     }
 
-    final filtered = await this.filter(filter);
+    final filtered = await this.filter(filter, page: page);
 
     if (term.length < 2) return filtered;
 
@@ -684,6 +694,28 @@ class ProductRepository {
 
   Future<void> update(Map<String, dynamic> body) =>
       _api.put<void>('Product/update-product', body: body);
+
+  /// `POST Product/bulk-update` — one change for up to [maxBulk] products at
+  /// once, the same call the web admin's selection bar makes. Exactly one of
+  /// visibility, category or price per request; the server rejects a body
+  /// that carries two.
+  ///
+  /// Returns how many rows it actually changed and the ids it could not find.
+  Future<({int updated, List<String> notFound})> bulkUpdate(
+    List<String> productIds,
+    BulkProductChange change,
+  ) async {
+    final res = await _api.post<Map<String, dynamic>>(
+      'Product/bulk-update',
+      body: {'productIds': productIds, ...change.toJson()},
+    );
+
+    return (
+      updated: (res['updated'] as num?)?.toInt() ?? productIds.length,
+      notFound:
+          ((res['notFound'] as List?) ?? const []).map((e) => '$e').toList(),
+    );
+  }
 
   /// `POST Product/images` — multipart with `id`, repeated `files`, and an
   /// optional `coverIndex`. This is what the web admin proxies to.
@@ -753,12 +785,14 @@ class CatalogRepository {
     required String name,
     String description = '',
     String? parentId,
+    Map<String, Map<String, String>>? translations,
   }) async {
     if (id == null) {
       await _api.post<dynamic>('Category/add-category', body: {
         'name': name,
         'description': description,
         'parentId': ?parentId,
+        'translations': ?translations,
         'images': <dynamic>[],
       });
 
@@ -772,6 +806,12 @@ class CatalogRepository {
       'id': id,
       'name': name,
       'description': description,
+      // Always written, never merged from `current`: the editor hands back
+      // the parent it showed, and null there means "move this to the top
+      // level", which a merge would silently drop. Translations are the same
+      // story — a language cleared in the sheet has to travel as its absence.
+      'parentId': parentId,
+      'translations': translations ?? current['translations'],
     });
   }
 
@@ -782,17 +822,23 @@ class CatalogRepository {
   Future<Map<String, dynamic>> brand(String id) =>
       _api.get<Map<String, dynamic>>('Brand/get-brand-by-$id');
 
+  /// Brands nest the same way categories do — a sub-brand carries its
+  /// parent's id, and the list reads as a tree.
   Future<void> saveBrand({
     String? id,
     required String name,
     String description = '',
     String origin = '',
+    String? parentId,
+    Map<String, Map<String, String>>? translations,
   }) async {
     if (id == null) {
       await _api.post<dynamic>('Brand/add-brand', body: {
         'name': name,
         'origin': origin,
         'description': description,
+        'parentId': parentId,
+        'translations': ?translations,
         'images': <dynamic>[],
       });
 
@@ -807,6 +853,8 @@ class CatalogRepository {
       'name': name,
       'description': description,
       'origin': origin,
+      'parentId': parentId,
+      'translations': translations ?? current['translations'],
     });
   }
 
@@ -825,6 +873,70 @@ class CatalogRepository {
 }
 
 // ─────────────────────────────────────────────────────────────── media
+
+/// One file in the store's media library.
+class MediaAsset {
+  MediaAsset({
+    required this.id,
+    required this.url,
+    required this.fileName,
+    required this.sizeBytes,
+    required this.folder,
+    required this.contentType,
+  });
+
+  factory MediaAsset.fromJson(Map j) => MediaAsset(
+        id: '${j['id'] ?? ''}',
+        url: '${j['url'] ?? ''}',
+        fileName: '${j['fileName'] ?? ''}',
+        sizeBytes: (j['sizeBytes'] as num?)?.toInt() ?? 0,
+        folder: '${j['folder'] ?? ''}',
+        contentType: '${j['contentType'] ?? ''}',
+      );
+
+  final String id;
+  final String url;
+  final String fileName;
+  final int sizeBytes;
+  final String folder;
+  final String contentType;
+
+  bool get isImage => contentType.startsWith('image/');
+}
+
+/// A page of the library and what the store has left: both numbers come back
+/// with every page, so the quota bar never costs a second request.
+class MediaPage {
+  MediaPage({
+    required this.items,
+    required this.totalCount,
+    required this.maxCount,
+    required this.totalSizeBytes,
+    required this.maxTotalSizeBytes,
+  });
+
+  static const pageSize = 40;
+
+  factory MediaPage.fromJson(Map<String, dynamic> j) => MediaPage(
+        items: ((j['items'] ?? const []) as List)
+            .whereType<Map>()
+            .map(MediaAsset.fromJson)
+            .toList(),
+        totalCount: (j['totalCount'] as num?)?.toInt() ?? 0,
+        maxCount: (j['maxCount'] as num?)?.toInt() ?? 0,
+        totalSizeBytes: (j['totalSizeBytes'] as num?)?.toInt() ?? 0,
+        maxTotalSizeBytes: (j['maxTotalSizeBytes'] as num?)?.toInt() ?? 0,
+      );
+
+  final List<MediaAsset> items;
+  final int totalCount;
+  final int maxCount;
+  final int totalSizeBytes;
+  final int maxTotalSizeBytes;
+
+  bool get hasMore => items.length >= pageSize;
+}
+
 
 /// Uploads for anything that is not a product gallery photo — the pictures an
 /// operator drops into a description.
@@ -855,6 +967,27 @@ class MediaRepository {
 
     return url;
   }
+
+  /// `GET Image/assets` — one page of the store's media library, plus the
+  /// quota the whole library is measured against.
+  Future<MediaPage> assets({String? folder, int page = 1}) async {
+    final res = await _api.get<Map<String, dynamic>>(
+      'Image/assets',
+      query: {
+        'page': page,
+        'pageSize': MediaPage.pageSize,
+        if (folder != null && folder.isNotEmpty) 'folder': folder,
+      },
+    );
+
+    return MediaPage.fromJson(res);
+  }
+
+  /// Permanent, and the API says so three ways: 204 gone, 404 already gone
+  /// (same outcome), 400 the blob survived and the row was kept — which is
+  /// the only one worth retrying, so it is the only one that throws.
+  Future<void> deleteAsset(String id) =>
+      _api.delete<void>('Image/assets/${Uri.encodeComponent(id)}');
 
   static String? _url(Object? res) {
     if (res is String) return res;

@@ -95,7 +95,16 @@ class KomeroApp extends ConsumerWidget {
       // the pushed login screen would leave that screen covering the app, and
       // a 401 while an order was open would leave that order covering the
       // welcome screen. Clearing to the root is what makes the swap visible.
-      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      //
+      // Only when `home` has actually swapped, though. The login screen sets
+      // the store on the session *before* sending the credentials, because
+      // the login request is tenant-scoped by X-Client-Domain — and on a
+      // fresh install that is a change of domain, which popped the operator
+      // off the login screen mid-submit and back to the welcome page. The
+      // second attempt worked only because the domain was unchanged by then.
+      if (prev?.isAuthenticated != next.isAuthenticated) {
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      }
     });
 
     return MaterialApp(

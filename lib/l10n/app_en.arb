@@ -754,5 +754,106 @@
   },
   "discard": "Discard",
   "security": "Security",
-  "date": "Date"
+  "date": "Date",
+  "selectAll": "Select all",
+  "bulkSelected": "{count} selected",
+  "@bulkSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkShow": "Show",
+  "bulkHide": "Hide",
+  "bulkChangeCategory": "Change category",
+  "bulkChangePrice": "Change price",
+  "bulkMoveTitle": "Move to category",
+  "bulkPriceNote": "Applies to {count} products. Discounts are recalculated from the new price.",
+  "@bulkPriceNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkPricePercent": "± %",
+  "bulkPriceAmount": "± amount",
+  "bulkPriceSet": "New price",
+  "bulkPricePercentLabel": "Percent (use −10 to lower by 10%)",
+  "bulkPriceAmountLabel": "Amount (use −5 to lower by 5)",
+  "bulkPriceSetLabel": "New price for every product",
+  "bulkPriceInvalid": "Enter a number this can be applied with",
+  "bulkUpdated": "{count} products updated",
+  "@bulkUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkSkipped": "{count} skipped, they no longer exist",
+  "@bulkSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkTooMany": "Select at most {max} products at a time",
+  "@bulkTooMany": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "parent": "Sits under",
+  "topLevel": "Top level",
+  "product": "Product",
+  "translations": "Translations",
+  "translatedInLanguages": "{count} languages",
+  "@translatedInLanguages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "translationsNoLanguages": "This store is published in one language, so there is nothing to translate yet. Add a language in the web admin first.",
+  "translationsFallbackNote": "A field left empty falls back to the text on the form behind this sheet.",
+  "media": "Media",
+  "mediaFilesCount": "{count} files",
+  "@mediaFilesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "upload": "Upload",
+  "uploaded": "{count} uploaded",
+  "@uploaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copyLink": "Copy link",
+  "copied": "Copied",
+  "deleteMediaWarning": "The file is removed for good. Anywhere it is already used will show a gap.",
+  "previousPage": "Previous page",
+  "nextPage": "Next page",
+  "pageNumber": "Page {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "priceMin": "Min",
+  "priceMax": "Max",
+  "bulkMoreActions": "More actions"
 }

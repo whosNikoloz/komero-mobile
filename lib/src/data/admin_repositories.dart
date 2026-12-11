@@ -749,3 +749,59 @@ class IntegrationRepository {
 
 final integrationRepositoryProvider =
     Provider((ref) => IntegrationRepository(ref.watch(apiProvider)));
+
+// ─── Store languages ─────────────────────────────────────────────────────────
+
+/// One language the storefront is published in. The phone never adds or
+/// removes them — that is a desk job — it only needs to know which ones a
+/// translatable field has to offer.
+class StoreLanguage {
+  StoreLanguage({
+    required this.code,
+    required this.name,
+    required this.isDefault,
+  });
+
+  factory StoreLanguage.fromJson(Map j) => StoreLanguage(
+        code: '${j['code'] ?? ''}',
+        name: '${j['name'] ?? j['code'] ?? ''}',
+        isDefault: j['isDefault'] == true,
+      );
+
+  final String code;
+  final String name;
+  final bool isDefault;
+}
+
+class LanguageRepository {
+  LanguageRepository(this._api);
+
+  final KomeroApi _api;
+
+  Future<List<StoreLanguage>> active() async {
+    final res = await _api.get<List<dynamic>>('Language/get-active-languages');
+
+    return res
+        .map((e) => StoreLanguage.fromJson(e as Map))
+        .where((lang) => lang.code.isNotEmpty)
+        .toList();
+  }
+
+  /// Cached-then-fresh: every translatable field opens on this list, and it
+  /// is the same list all day.
+  Stream<List<StoreLanguage>> activeLive() =>
+      _api.cached<List<dynamic>>('Language/get-active-languages').map(
+            (res) => res
+                .map((e) => StoreLanguage.fromJson(e as Map))
+                .where((lang) => lang.code.isNotEmpty)
+                .toList(),
+          );
+}
+
+final languageRepositoryProvider =
+    Provider((ref) => LanguageRepository(ref.watch(apiProvider)));
+
+/// The store's published languages, for every translation editor.
+final storeLanguagesProvider = StreamProvider(
+  (ref) => ref.watch(languageRepositoryProvider).activeLive(),
+);

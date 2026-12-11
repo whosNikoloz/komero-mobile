@@ -66,7 +66,9 @@ class DashboardScreen extends ConsumerWidget {
     });
 
     return AppScaffold(
-      centerTitle: true,
+      // Left-aligned, like every other tab's title: centred, it left a hole
+      // in the top-left corner that looked like something had failed to
+      // load.
       titleWidget: StoreIdentity(fallbackTitle: l.dashboard, onDark: true),
       actions: [
         const _LivePill(),

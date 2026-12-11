@@ -145,7 +145,7 @@ void main() {
       ProviderScope(
         overrides: [
           meProvider.overrideWith((ref) => Stream.value(_me)),
-          productListProvider.overrideWith((ref) => Stream.value([
+          productListProvider.overrideWith(() => _FakeProducts([
                 Product(
                   id: 'p1',
                   name: 'COURAGE GRAPHIC T-SHIRT',
@@ -182,7 +182,7 @@ void main() {
       ProviderScope(
         overrides: [
           meProvider.overrideWith((ref) => Stream.value(_me)),
-          productListProvider.overrideWith((ref) => Stream.value(<Product>[])),
+          productListProvider.overrideWith(() => _FakeProducts(const [])),
         ],
         child: _app(const ProductsScreen()),
       ),
@@ -614,4 +614,15 @@ void main() {
     expect(chip(l.supportTopicOrders), findsNothing);
     expect(chip(l.supportTopicHuman), findsOneWidget);
   });
+}
+
+/// The products screen pages through its notifier, so a fixture has to be a
+/// notifier as well — a fixed first page with nothing after it.
+class _FakeProducts extends ProductsController {
+  _FakeProducts(this.items);
+
+  final List<Product> items;
+
+  @override
+  Future<List<Product>> build() async => items;
 }

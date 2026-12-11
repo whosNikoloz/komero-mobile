@@ -61,13 +61,24 @@ class ProductImage {
 }
 
 class NamedRef {
-  NamedRef({required this.id, required this.name, this.parentId});
+  NamedRef({
+    required this.id,
+    required this.name,
+    this.parentId,
+    this.translations = const {},
+  });
 
   final String id;
   final String name;
 
-  /// Only categories carry one; it is what the picker builds its tree from.
+  /// Categories and brands both carry one; it is what the picker and the
+  /// catalog list build their tree from.
   final String? parentId;
+
+  /// `{locale: {Field: text}}`, as the API stores a record's other
+  /// languages. Kept here so the catalog editor can hand it back unchanged
+  /// when nobody touched it.
+  final Map<String, Map<String, String>> translations;
 
   factory NamedRef.fromJson(Map? j) => NamedRef(
         id: '${j?['id'] ?? ''}',
@@ -75,7 +86,21 @@ class NamedRef {
         parentId: (j?['parentId'] as String?)?.isEmpty == true
             ? null
             : j?['parentId'] as String?,
+        translations: _translations(j?['translations']),
       );
+
+  static Map<String, Map<String, String>> _translations(Object? raw) {
+    if (raw is! Map) return const {};
+
+    return {
+      for (final entry in raw.entries)
+        if (entry.value is Map)
+          '${entry.key}': {
+            for (final f in (entry.value as Map).entries)
+              if (f.value != null) '${f.key}': '${f.value}',
+          },
+    };
+  }
 }
 
 /// Depth-first order with each item's depth, so children read as indented
@@ -380,16 +405,30 @@ class ProductFilter {
     bool clearStockStatus = false,
     bool clearFlags = false,
     bool clearPrice = false,
+    // The three flags are independent — turning "discounted" off must not
+    // take "new arrival" with it, which is what the blanket clearFlags did
+    // when it was the only way to unset one.
+    bool clearNewArrival = false,
+    bool clearDiscounted = false,
+    bool clearLiquidated = false,
+    bool clearMinPrice = false,
+    bool clearMaxPrice = false,
   }) =>
       ProductFilter(
         categoryIds: categoryIds ?? this.categoryIds,
         brandIds: brandIds ?? this.brandIds,
         stockStatus: clearStockStatus ? null : (stockStatus ?? this.stockStatus),
-        isNewArrival: clearFlags ? null : (isNewArrival ?? this.isNewArrival),
-        isDiscounted: clearFlags ? null : (isDiscounted ?? this.isDiscounted),
-        isLiquidated: clearFlags ? null : (isLiquidated ?? this.isLiquidated),
-        minPrice: clearPrice ? null : (minPrice ?? this.minPrice),
-        maxPrice: clearPrice ? null : (maxPrice ?? this.maxPrice),
+        isNewArrival: clearFlags || clearNewArrival
+            ? null
+            : (isNewArrival ?? this.isNewArrival),
+        isDiscounted: clearFlags || clearDiscounted
+            ? null
+            : (isDiscounted ?? this.isDiscounted),
+        isLiquidated: clearFlags || clearLiquidated
+            ? null
+            : (isLiquidated ?? this.isLiquidated),
+        minPrice: clearPrice || clearMinPrice ? null : (minPrice ?? this.minPrice),
+        maxPrice: clearPrice || clearMaxPrice ? null : (maxPrice ?? this.maxPrice),
         sort: sort ?? this.sort,
       );
 
@@ -403,4 +442,46 @@ class ProductFilter {
         if (minPrice != null) 'minPrice': minPrice,
         if (maxPrice != null) 'maxPrice': maxPrice,
       };
+}
+
+// ─────────────────────────────────────────────────── bulk product changes
+
+/// How a bulk price change reads the number it is given — the same three
+/// modes the web admin's selection bar offers.
+enum BulkPriceMode {
+  /// `-10` lowers every price by 10%.
+  percent,
+
+  /// `-5` takes 5 off every price.
+  amount,
+
+  /// Every selected product ends on this exact price.
+  set;
+
+  String get wire => name;
+}
+
+/// One change for a whole selection. Exactly one of visibility, category or
+/// price per request: `Product/bulk-update` rejects a body carrying two.
+class BulkProductChange {
+  const BulkProductChange._(this._json);
+
+  /// What the server takes in one call, and what the bar refuses to send
+  /// past. Mirrors the web admin's MAX_BULK.
+  static const maxProducts = 500;
+
+  factory BulkProductChange.visibility(bool isActive) =>
+      BulkProductChange._({'isActive': isActive});
+
+  factory BulkProductChange.category(String categoryId) =>
+      BulkProductChange._({'categoryId': categoryId});
+
+  factory BulkProductChange.price(BulkPriceMode mode, num value) =>
+      BulkProductChange._({
+        'price': {'mode': mode.wire, 'value': value},
+      });
+
+  final Map<String, dynamic> _json;
+
+  Map<String, dynamic> toJson() => _json;
 }

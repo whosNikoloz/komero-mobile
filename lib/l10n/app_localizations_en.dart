@@ -1625,4 +1625,139 @@ class LEn extends L {
 
   @override
   String get date => 'Date';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String bulkSelected(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get bulkShow => 'Show';
+
+  @override
+  String get bulkHide => 'Hide';
+
+  @override
+  String get bulkChangeCategory => 'Change category';
+
+  @override
+  String get bulkChangePrice => 'Change price';
+
+  @override
+  String get bulkMoveTitle => 'Move to category';
+
+  @override
+  String bulkPriceNote(int count) {
+    return 'Applies to $count products. Discounts are recalculated from the new price.';
+  }
+
+  @override
+  String get bulkPricePercent => '± %';
+
+  @override
+  String get bulkPriceAmount => '± amount';
+
+  @override
+  String get bulkPriceSet => 'New price';
+
+  @override
+  String get bulkPricePercentLabel => 'Percent (use −10 to lower by 10%)';
+
+  @override
+  String get bulkPriceAmountLabel => 'Amount (use −5 to lower by 5)';
+
+  @override
+  String get bulkPriceSetLabel => 'New price for every product';
+
+  @override
+  String get bulkPriceInvalid => 'Enter a number this can be applied with';
+
+  @override
+  String bulkUpdated(int count) {
+    return '$count products updated';
+  }
+
+  @override
+  String bulkSkipped(int count) {
+    return '$count skipped, they no longer exist';
+  }
+
+  @override
+  String bulkTooMany(int max) {
+    return 'Select at most $max products at a time';
+  }
+
+  @override
+  String get parent => 'Sits under';
+
+  @override
+  String get topLevel => 'Top level';
+
+  @override
+  String get product => 'Product';
+
+  @override
+  String get translations => 'Translations';
+
+  @override
+  String translatedInLanguages(int count) {
+    return '$count languages';
+  }
+
+  @override
+  String get translationsNoLanguages =>
+      'This store is published in one language, so there is nothing to translate yet. Add a language in the web admin first.';
+
+  @override
+  String get translationsFallbackNote =>
+      'A field left empty falls back to the text on the form behind this sheet.';
+
+  @override
+  String get media => 'Media';
+
+  @override
+  String mediaFilesCount(int count) {
+    return '$count files';
+  }
+
+  @override
+  String get upload => 'Upload';
+
+  @override
+  String uploaded(int count) {
+    return '$count uploaded';
+  }
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get deleteMediaWarning =>
+      'The file is removed for good. Anywhere it is already used will show a gap.';
+
+  @override
+  String get previousPage => 'Previous page';
+
+  @override
+  String get nextPage => 'Next page';
+
+  @override
+  String pageNumber(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get priceMin => 'Min';
+
+  @override
+  String get priceMax => 'Max';
+
+  @override
+  String get bulkMoreActions => 'More actions';
 }

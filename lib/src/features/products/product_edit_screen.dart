@@ -14,6 +14,7 @@ import '../../l10n_ext.dart';
 import '../../models/product.dart';
 import '../../widgets/common.dart';
 import '../../widgets/editor.dart';
+import '../../widgets/translations_sheet.dart';
 import '../../widgets/pull_to_preview.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/rich_editor.dart';
@@ -100,6 +101,20 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   bool _busy = false;
   String? _status;
 
+  /// The record's other languages, sent back whole. Starts as whatever the
+  /// product already carries, so a product translated on the web keeps its
+  /// translations when saved from the phone.
+  EntityTranslations _translations = {};
+
+  /// Which language the translatable fields below are showing. Null is the
+  /// store's own language, i.e. the product's own columns.
+  String? _locale;
+
+  /// The store-language values, parked here while the form shows a
+  /// translation, and put back when it returns. Doubles as the "what a
+  /// shopper sees instead" hint under each translated field.
+  Map<String, String>? _parked;
+
   bool get _isNew => widget.existing == null;
 
   @override
@@ -133,6 +148,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     _gtin.text = p.gtin ?? '';
     _mpn.text = p.mpn ?? '';
     _canonical.text = p.canonicalOverride ?? '';
+    _translations = translationsFromRaw(p.raw['translations']);
     _isIndexable = p.isIndexable;
   }
 
@@ -191,6 +207,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       c.text.trim().isEmpty ? null : c.text.trim();
 
   Future<void> _save() async {
+    // The product's own columns are the store language's text, so a save
+    // started while a translation is on screen puts that translation away
+    // and comes back to the default first.
+    _switchLocale(null);
+
     if (!_form.currentState!.validate()) return;
 
     final l = context.l;
@@ -246,13 +267,16 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         canonicalOverride: _trimmed(_canonical),
       );
 
-      final body = draft.toRequestJson(
-        brandId: _brandId!,
-        categoryId: _categoryId!,
-        initialStock: _isNew && _initialStock.text.trim().isNotEmpty
-            ? int.tryParse(_initialStock.text.trim())
-            : null,
-      );
+      final body = {
+        ...draft.toRequestJson(
+          brandId: _brandId!,
+          categoryId: _categoryId!,
+          initialStock: _isNew && _initialStock.text.trim().isNotEmpty
+              ? int.tryParse(_initialStock.text.trim())
+              : null,
+        ),
+        'translations': _translations,
+      };
 
       final String productId;
 
@@ -344,7 +368,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final text = await editText(
       context,
       title: title,
-      subtitle: _name.text.trim().isEmpty ? null : _name.text.trim(),
+      subtitle: _editorSubtitle,
       initial: controller.text,
       // Both description fields are stored as markup and rendered as markup on
       // the storefront, so the editor offers the marks for it.
@@ -356,6 +380,64 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     setState(() => controller.text = text);
   }
 
+  /// The translatable fields as they stand right now, whichever language
+  /// the form is currently showing.
+  Map<String, String> _shownFields() => {
+        'Name': _name.text,
+        'ShortDescription': _shortDescription.text,
+        'Description': _descriptionHtml ?? '',
+        'MetaTitle': _metaTitle.text,
+        'MetaDescription': _metaDescription.text,
+      };
+
+  void _showFields(Map<String, String> values) {
+    _name.text = values['Name'] ?? '';
+    _shortDescription.text = values['ShortDescription'] ?? '';
+    _descriptionHtml = values['Description'];
+    _metaTitle.text = values['MetaTitle'] ?? '';
+    _metaDescription.text = values['MetaDescription'] ?? '';
+  }
+
+  /// Puts what is on screen back where it came from, so switching languages
+  /// — or saving from one — never drops what was typed.
+  void _stashShown() {
+    if (_locale == null) {
+      _parked = _shownFields();
+    } else {
+      writeTranslation(_translations, _locale!, _shownFields());
+    }
+  }
+
+  void _switchLocale(String? next) {
+    if (next == _locale) return;
+
+    _stashShown();
+
+    setState(() {
+      _locale = next;
+      _showFields(
+        next == null
+            ? (_parked ?? const {})
+            : {
+                for (final key in productTranslatableFields)
+                  key: translationOf(_translations, next, key),
+              },
+      );
+    });
+  }
+
+  /// What a full-screen editor shows under its title: the product, and the
+  /// language being edited when it is not the store's own — the editor is
+  /// the same one in every language, so it has to say which it is in.
+  String? get _editorSubtitle {
+    final name = _name.text.trim();
+    final tag = _locale?.toUpperCase();
+
+    if (tag == null) return name.isEmpty ? null : name;
+
+    return name.isEmpty ? tag : '$name · $tag';
+  }
+
   String get _descriptionPreview => htmlToPlainText(_descriptionHtml);
 
   /// The long description gets the editor with pictures and video in it, which
@@ -364,7 +446,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final html = await editRichText(
       context,
       title: context.l.description,
-      subtitle: _name.text.trim().isEmpty ? null : _name.text.trim(),
+      subtitle: _editorSubtitle,
       initialHtml: _descriptionHtml ?? '',
     );
 
@@ -411,6 +493,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   Widget build(BuildContext context) {
     final l = context.l;
     final c = context.c;
+    final translating = _locale != null;
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final brands = ref.watch(brandsProvider).value ?? const [];
     final existingImages = widget.existing?.images ?? const [];
@@ -444,6 +527,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
+            // Translation happens in the fields themselves: pick a language
+            // and the form below is that language.
+            LanguageBar(locale: _locale, onChanged: _switchLocale),
             SectionTitle(l.photos),
             SizedBox(
               height: 92,
@@ -494,29 +580,39 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   // already there.
                   if (existingImages.isNotEmpty || _newPhotos.isNotEmpty)
                     const SizedBox(width: 8),
-                  _AddPhotoTile(onTap: _busy ? null : _choosePhotoSource),
+                  _AddPhotoTile(
+                    onTap: _busy || translating ? null : _choosePhotoSource,
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
+            // A real field, not a bare heading: it never read as something
+            // you could type in, and a long name was cut off at one line
+            // instead of wrapping.
             TextFormField(
               controller: _name,
+              minLines: 1,
+              maxLines: 3,
+              textCapitalization: TextCapitalization.sentences,
               style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
                 color: c.text,
               ),
               decoration: InputDecoration(
-                hintText: l.productName,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                filled: false,
-                contentPadding: EdgeInsets.zero,
+                labelText: l.productName,
+                // While translating, what a shopper sees in this language
+                // until the field is filled in.
+                hintText: translating ? (_parked?['Name']) : null,
+                hintMaxLines: 2,
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? l.requiredField : null,
+              // Only the store language's name is required: an empty
+              // translation is a field that falls back, not a mistake.
+              validator: (v) => !translating && (v == null || v.trim().isEmpty)
+                  ? l.requiredField
+                  : null,
             ),
             const SizedBox(height: 12),
             Row(
@@ -524,9 +620,13 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 Expanded(
                   child: TextFormField(
                     controller: _price,
+                    // A price is the same number in every language, so it is
+                    // shown but not editable while translating.
+                    enabled: !translating,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(labelText: l.price),
-                    validator: (v) => num.tryParse(v?.trim() ?? '') == null
+                    validator: (v) => !translating &&
+                            num.tryParse(v?.trim() ?? '') == null
                         ? l.invalidPrice
                         : null,
                   ),
@@ -535,6 +635,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 Expanded(
                   child: TextFormField(
                     controller: _salePrice,
+                    enabled: !translating,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(labelText: l.salePrice),
                   ),
@@ -544,12 +645,14 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _sku,
+              enabled: !translating,
               decoration: InputDecoration(labelText: l.sku),
             ),
             if (_isNew) ...[
               const SizedBox(height: 12),
               TextFormField(
                 controller: _initialStock,
+                enabled: !translating,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(labelText: l.initialStock),
               ),
@@ -566,24 +669,29 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                         ? l.selectValue(l.category)
                         : l.category,
                     value: _nameOf(categories, _categoryId),
-                    onTap: () => _pick(
-                      title: l.category,
-                      items: categories,
-                      selected: _categoryId,
-                      onPicked: (id) => setState(() => _categoryId = id),
-                    ),
+                    onTap: translating
+                        ? null
+                        : () => _pick(
+                              title: l.category,
+                              items: categories,
+                              selected: _categoryId,
+                              onPicked: (id) =>
+                                  setState(() => _categoryId = id),
+                            ),
                   ),
                   const _RowDivider(),
                   EditorRow(
                     icon: Icons.sell_outlined,
                     label: _brandId == null ? l.selectValue(l.brand) : l.brand,
                     value: _nameOf(brands, _brandId),
-                    onTap: () => _pick(
-                      title: l.brand,
-                      items: brands,
-                      selected: _brandId,
-                      onPicked: (id) => setState(() => _brandId = id),
-                    ),
+                    onTap: translating
+                        ? null
+                        : () => _pick(
+                              title: l.brand,
+                              items: brands,
+                              selected: _brandId,
+                              onPicked: (id) => setState(() => _brandId = id),
+                            ),
                   ),
                 ],
               ),
@@ -606,7 +714,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   child: Text(l.conditionLikeNew),
                 ),
               ],
-              onChanged: (v) => setState(() => _condition = v ?? _condition),
+              onChanged: translating
+                  ? null
+                  : (v) => setState(() => _condition = v ?? _condition),
             ),
             const SizedBox(height: 24),
             SectionTitle(l.description),
@@ -644,22 +754,30 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 children: [
                   SwitchListTile(
                     value: _isActive,
-                    onChanged: (v) => setState(() => _isActive = v),
+                    onChanged: translating
+                        ? null
+                        : (v) => setState(() => _isActive = v),
                     title: Text(l.publishedOnline, style: const TextStyle(fontSize: 14)),
                   ),
                   SwitchListTile(
                     value: _isNewArrival,
-                    onChanged: (v) => setState(() => _isNewArrival = v),
+                    onChanged: translating
+                        ? null
+                        : (v) => setState(() => _isNewArrival = v),
                     title: Text(l.markNewArrival, style: const TextStyle(fontSize: 14)),
                   ),
                   SwitchListTile(
                     value: _isLiquidated,
-                    onChanged: (v) => setState(() => _isLiquidated = v),
+                    onChanged: translating
+                        ? null
+                        : (v) => setState(() => _isLiquidated = v),
                     title: Text(l.markLiquidated, style: const TextStyle(fontSize: 14)),
                   ),
                   SwitchListTile(
                     value: _isComingSoon,
-                    onChanged: (v) => setState(() => _isComingSoon = v),
+                    onChanged: translating
+                        ? null
+                        : (v) => setState(() => _isComingSoon = v),
                     title: Text(l.markComingSoon, style: const TextStyle(fontSize: 14)),
                   ),
                   // Pre-order. It changes what a shopper can do rather than
@@ -668,7 +786,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   // puts under its checkbox.
                   SwitchListTile(
                     value: _continueSelling,
-                    onChanged: (v) => setState(() => _continueSelling = v),
+                    onChanged: translating
+                        ? null
+                        : (v) => setState(() => _continueSelling = v),
                     title: Text(l.continueSelling, style: const TextStyle(fontSize: 14)),
                     subtitle: Text(
                       l.continueSellingHint,
@@ -697,45 +817,59 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _slug,
+              enabled: !translating,
               decoration: InputDecoration(labelText: l.urlHandle),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _metaTitle,
-              decoration: InputDecoration(labelText: l.metaTitle),
+              decoration: InputDecoration(
+                labelText: l.metaTitle,
+                hintText: translating ? (_parked?['MetaTitle']) : null,
+                hintMaxLines: 2,
+              ),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _metaDescription,
               minLines: 2,
               maxLines: 4,
-              decoration: InputDecoration(labelText: l.metaDescription),
+              decoration: InputDecoration(
+                labelText: l.metaDescription,
+                hintText: translating ? (_parked?['MetaDescription']) : null,
+                hintMaxLines: 2,
+              ),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _metaKeywords,
+              enabled: !translating,
               decoration: InputDecoration(labelText: l.metaKeywords),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _canonical,
+              enabled: !translating,
               keyboardType: TextInputType.url,
               decoration: InputDecoration(labelText: l.canonicalUrl),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _gtin,
+              enabled: !translating,
               decoration: InputDecoration(labelText: l.gtin),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _mpn,
+              enabled: !translating,
               decoration: InputDecoration(labelText: l.mpn),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _isIndexable,
-              onChanged: (v) => setState(() => _isIndexable = v),
+              onChanged:
+                  translating ? null : (v) => setState(() => _isIndexable = v),
               title: Text(l.allowIndexing, style: const TextStyle(fontSize: 14)),
             ),
             const SizedBox(height: 16),

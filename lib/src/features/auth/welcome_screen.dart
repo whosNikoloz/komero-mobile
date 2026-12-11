@@ -139,18 +139,9 @@ class _PreviewCarousel extends StatelessWidget {
         height: _rowHeight * 2 + _rowGap,
         child: Stack(
           children: [
-            // Soft brand wash behind the rows, so they read as lifted off the
-            // page rather than pasted onto a flat background.
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [c.primary.withValues(alpha: 0.10), Colors.transparent],
-                    radius: 0.75,
-                  ),
-                ),
-              ),
-            ),
+            // No wash behind the rows: a tinted plate under white cards read
+            // as a grey smudge across the page rather than as depth. The
+            // cards lift off the page on their own shadow.
             // The cards are a picture of the app, not text to read — they are
             // already hidden from screen readers, and the headline, subtitle
             // and button around them still follow the system font size.
@@ -325,10 +316,12 @@ class _Card extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: c.border),
         boxShadow: [
+          // Softer and tighter now that there is nothing tinted behind it:
+          // on white, a wide shadow is what greys the page.
           BoxShadow(
-            color: c.overlay.withValues(alpha: 0.07),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: c.overlay.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),

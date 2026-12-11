@@ -2984,6 +2984,234 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Date'**
   String get date;
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @bulkSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String bulkSelected(int count);
+
+  /// No description provided for @bulkShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get bulkShow;
+
+  /// No description provided for @bulkHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get bulkHide;
+
+  /// No description provided for @bulkChangeCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Change category'**
+  String get bulkChangeCategory;
+
+  /// No description provided for @bulkChangePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Change price'**
+  String get bulkChangePrice;
+
+  /// No description provided for @bulkMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to category'**
+  String get bulkMoveTitle;
+
+  /// No description provided for @bulkPriceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to {count} products. Discounts are recalculated from the new price.'**
+  String bulkPriceNote(int count);
+
+  /// No description provided for @bulkPricePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'± %'**
+  String get bulkPricePercent;
+
+  /// No description provided for @bulkPriceAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'± amount'**
+  String get bulkPriceAmount;
+
+  /// No description provided for @bulkPriceSet.
+  ///
+  /// In en, this message translates to:
+  /// **'New price'**
+  String get bulkPriceSet;
+
+  /// No description provided for @bulkPricePercentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent (use −10 to lower by 10%)'**
+  String get bulkPricePercentLabel;
+
+  /// No description provided for @bulkPriceAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (use −5 to lower by 5)'**
+  String get bulkPriceAmountLabel;
+
+  /// No description provided for @bulkPriceSetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New price for every product'**
+  String get bulkPriceSetLabel;
+
+  /// No description provided for @bulkPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number this can be applied with'**
+  String get bulkPriceInvalid;
+
+  /// No description provided for @bulkUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} products updated'**
+  String bulkUpdated(int count);
+
+  /// No description provided for @bulkSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} skipped, they no longer exist'**
+  String bulkSkipped(int count);
+
+  /// No description provided for @bulkTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at most {max} products at a time'**
+  String bulkTooMany(int max);
+
+  /// No description provided for @parent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sits under'**
+  String get parent;
+
+  /// No description provided for @topLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Top level'**
+  String get topLevel;
+
+  /// No description provided for @product.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get product;
+
+  /// No description provided for @translations.
+  ///
+  /// In en, this message translates to:
+  /// **'Translations'**
+  String get translations;
+
+  /// No description provided for @translatedInLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} languages'**
+  String translatedInLanguages(int count);
+
+  /// No description provided for @translationsNoLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'This store is published in one language, so there is nothing to translate yet. Add a language in the web admin first.'**
+  String get translationsNoLanguages;
+
+  /// No description provided for @translationsFallbackNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A field left empty falls back to the text on the form behind this sheet.'**
+  String get translationsFallbackNote;
+
+  /// No description provided for @media.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get media;
+
+  /// No description provided for @mediaFilesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files'**
+  String mediaFilesCount(int count);
+
+  /// No description provided for @upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get upload;
+
+  /// No description provided for @uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} uploaded'**
+  String uploaded(int count);
+
+  /// No description provided for @copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @deleteMediaWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is removed for good. Anywhere it is already used will show a gap.'**
+  String get deleteMediaWarning;
+
+  /// No description provided for @previousPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get previousPage;
+
+  /// No description provided for @nextPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get nextPage;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String pageNumber(int page);
+
+  /// No description provided for @priceMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Min'**
+  String get priceMin;
+
+  /// No description provided for @priceMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get priceMax;
+
+  /// No description provided for @bulkMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get bulkMoreActions;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

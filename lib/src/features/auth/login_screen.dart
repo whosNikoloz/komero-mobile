@@ -105,40 +105,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final l = context.l;
     final domain = SessionController.normalizeDomain(_domain.text);
+    // Read across the awaits below, so a screen that goes away mid-submit
+    // cannot turn into "Using ref when a widget has been unmounted".
+    final session = ref.read(sessionProvider.notifier);
+    final auth = ref.read(authRepositoryProvider);
 
     try {
       // The domain must be on the session before login: the login request
       // itself is tenant-scoped by the X-Client-Domain header.
-      await ref.read(sessionProvider.notifier).setDomain(domain);
+      await session.setDomain(domain);
 
-      final result = await ref.read(authRepositoryProvider).login(
+      final result = await auth.login(
             email: _email.text.trim(),
             password: _password.text,
           );
 
-      await ref.read(sessionProvider.notifier).signIn(
+      // A token that cannot read /User/me for this store is not a usable
+      // session — checked BEFORE it reaches the session, with the token
+      // passed by hand. The moment a token lands on the session, main.dart
+      // swaps the root to the shell and this screen is gone; validating
+      // after that meant a failed check signed out from a screen that no
+      // longer existed, which put the operator back on the welcome page
+      // with no message, and let the second attempt through.
+      final me = await auth.me(
+            headers: {'Authorization': 'Bearer ${result.token}'},
+          );
+
+      if (me.tenant == null && !me.isPlatformAdmin) {
+        if (mounted) setState(() => _error = l.notAMember);
+
+        return;
+      }
+
+      await session.signIn(
             token: result.token,
             domain: domain,
             email: result.email,
           );
 
-      await ref
-          .read(sessionProvider.notifier)
-          .setRememberedPassword(_remember ? _password.text : null);
-
-      // A token that cannot read /User/me for this store is not a usable
-      // session — fail here rather than on an empty dashboard.
-      final me = await ref.read(authRepositoryProvider).me();
-
-      if (me.tenant == null && !me.isPlatformAdmin) {
-        await ref.read(sessionProvider.notifier).signOut();
-
-        if (mounted) setState(() => _error = l.notAMember);
-
-        return;
-      }
+      await session.setRememberedPassword(_remember ? _password.text : null);
     } on ApiException catch (e) {
-      await ref.read(sessionProvider.notifier).signOut();
+      await session.signOut();
 
       if (!mounted) return;
 

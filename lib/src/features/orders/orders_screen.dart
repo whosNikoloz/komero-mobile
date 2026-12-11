@@ -12,6 +12,7 @@ import '../../widgets/skeleton.dart';
 import '../shell/app_shell.dart' show kNavClearance;
 import 'order_detail_screen.dart';
 import 'order_filter.dart';
+import 'order_filter_sheet.dart';
 
 /// Paged order list that appends as the operator scrolls.
 class OrdersController extends AsyncNotifier<List<OrderSummary>> {

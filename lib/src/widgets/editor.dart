@@ -28,12 +28,17 @@ class EditorRow extends StatelessWidget {
   final String? value;
 
   final IconData? icon;
-  final VoidCallback onTap;
+
+  /// Null makes the row read-only — shown, greyed, and not openable. The
+  /// product form uses it for the fields that are not per-language while a
+  /// translation is on screen.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final filled = value != null && value!.trim().isNotEmpty;
+    final enabled = onTap != null;
 
     return InkWell(
       onTap: onTap,
@@ -46,7 +51,9 @@ class EditorRow extends StatelessWidget {
               // itself.
               icon ?? (filled ? Icons.edit_outlined : Icons.add_circle_outline),
               size: 20,
-              color: filled ? c.textMuted : c.textSecondary,
+              color: enabled
+                  ? (filled ? c.textMuted : c.textSecondary)
+                  : c.textDisabled,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -66,14 +73,17 @@ class EditorRow extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w500,
-                            color: c.text,
+                            color: enabled ? c.text : c.textDisabled,
                           ),
                         ),
                       ],
                     )
                   : Text(
                       label,
-                      style: TextStyle(fontSize: 15, color: c.textMuted),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: enabled ? c.textMuted : c.textDisabled,
+                      ),
                     ),
             ),
             const SizedBox(width: 8),
@@ -398,6 +408,7 @@ Future<PickerResult<T>?> pickOne<T>(
   required String Function(T) labelOf,
   T? selected,
   bool allowNone = true,
+  String? noneLabel,
   String? Function(T)? idOf,
   String? Function(T)? parentOf,
 }) {
@@ -410,6 +421,7 @@ Future<PickerResult<T>?> pickOne<T>(
         labelOf: labelOf,
         selected: selected,
         allowNone: allowNone,
+        noneLabel: noneLabel,
         idOf: idOf,
         parentOf: parentOf,
       ),
@@ -437,6 +449,7 @@ class _PickerScreen<T> extends StatefulWidget {
     required this.labelOf,
     required this.selected,
     required this.allowNone,
+    this.noneLabel,
     this.idOf,
     this.parentOf,
   });
@@ -447,6 +460,10 @@ class _PickerScreen<T> extends StatefulWidget {
   final T? selected;
   final bool allowNone;
 
+  /// What the "nothing picked" row says. Defaults to the generic wording;
+  /// a parent picker calls it "Top level", which is what it means there.
+  final String? noneLabel;
+
   /// Supply both to get a tree: children are listed under their parent and
   /// indented. Without them the list stays flat.
   final String? Function(T)? idOf;
@@ -456,12 +473,54 @@ class _PickerScreen<T> extends StatefulWidget {
   State<_PickerScreen<T>> createState() => _PickerScreenState<T>();
 }
 
+/// Every row is exactly this tall, which is what lets the list scroll
+/// straight to the selected one without having built it first.
+const double _choiceHeight = 52;
+
 class _PickerScreenState<T> extends State<_PickerScreen<T>> {
   String _query = '';
+  final _scroll = ScrollController();
 
   /// Branches the user has folded away. Empty to start: the tree opens
   /// expanded, so everything is visible without a tap.
   final _collapsed = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    // A long category tree used to open at the top, leaving the operator to
+    // hunt for the one the product is already in. Glide to it instead.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _revealSelected());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _revealSelected() {
+    if (widget.selected == null || !_scroll.hasClients) return;
+
+    final rows = _ordered();
+    final index = rows.indexWhere((row) => row.item == widget.selected);
+
+    if (index < 0) return;
+
+    // The rows above it, plus the "none" row when there is one, minus a
+    // third of the viewport so it lands in sight rather than against the
+    // top edge.
+    final target = (index + (widget.allowNone ? 1 : 0)) * _choiceHeight -
+        _scroll.position.viewportDimension / 3;
+
+    if (target <= 0) return;
+
+    _scroll.animateTo(
+      target.clamp(0, _scroll.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   List<({T item, int depth, bool hasChildren})> _ordered() {
     final idOf = widget.idOf;
@@ -530,11 +589,12 @@ class _PickerScreenState<T> extends State<_PickerScreen<T>> {
           ),
           Expanded(
             child: ListView(
+              controller: _scroll,
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 if (widget.allowNone && query.isEmpty)
                   _Choice(
-                    label: l.noneSelected,
+                    label: widget.noneLabel ?? l.noneSelected,
                     isSelected: widget.selected == null,
                     muted: true,
                     onTap: () =>
@@ -597,8 +657,12 @@ class _Choice extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(12 + depth * 18, 14, 16, 14),
+      // A fixed height, so the list can be scrolled to a row that has not
+      // been built yet — see _revealSelected.
+      child: SizedBox(
+        height: _choiceHeight,
+        child: Padding(
+        padding: EdgeInsets.fromLTRB(12 + depth * 18, 0, 16, 0),
         child: Row(
           children: [
             TreeTwisty(
@@ -609,6 +673,8 @@ class _Choice extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
@@ -619,6 +685,7 @@ class _Choice extends StatelessWidget {
             if (isSelected) Icon(Icons.check, size: 20, color: c.primary),
           ],
         ),
+      ),
       ),
     );
   }
