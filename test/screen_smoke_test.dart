@@ -22,11 +22,33 @@ import 'package:komero_mobile/src/features/inventory/inventory_screen.dart';
 import 'package:komero_mobile/src/features/products/products_screen.dart';
 import 'package:komero_mobile/src/features/settings/settings_screen.dart';
 import 'package:komero_mobile/src/features/support/support_screen.dart';
+import 'package:komero_mobile/src/core/net/api_client.dart';
+import 'package:komero_mobile/src/core/session.dart';
+import 'package:komero_mobile/src/data/repositories.dart';
 import 'package:komero_mobile/src/models/inventory.dart';
 import 'package:komero_mobile/src/models/me.dart';
 import 'package:komero_mobile/src/models/order.dart';
 import 'package:komero_mobile/src/models/product.dart';
 import 'package:komero_mobile/src/models/stats.dart';
+import 'package:komero_mobile/src/widgets/common.dart';
+
+/// The balances list reads one paged endpoint; this answers it without a
+/// network. The api instance is never used — no request leaves a fake.
+class _FakeInventory extends InventoryRepository {
+  _FakeInventory(this.rows) : super(KomeroApi(SessionController()));
+
+  final List<StockOverviewRow> rows;
+
+  @override
+  Future<Paged<StockOverviewRow>> stockOverview({
+    String? search,
+    String? locationId,
+    StockStatusFilter status = StockStatusFilter.all,
+    int page = 1,
+    int pageSize = 50,
+  }) async =>
+      Paged(page: 1, pageSize: pageSize, total: rows.length, data: rows);
+}
 
 /// Pumps real screens with canned data. Catches the layout faults that only
 /// appear once a screen actually renders — the kind `flutter analyze` cannot
@@ -192,7 +214,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('inventory list renders', (tester) async {
+  testWidgets('inventory list renders with pictures and branch names', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
@@ -201,25 +223,54 @@ void main() {
       ProviderScope(
         overrides: [
           meProvider.overrideWith((ref) => Stream.value(_me)),
-          locationsProvider.overrideWith((ref) => Stream.value(<StockLocation>[])),
-          stockListProvider.overrideWith((ref) => Stream.value([
-                ProductStock(
-                  id: 's1',
-                  productId: 'p1',
-                  productName: 'COURAGE GRAPHIC T-SHIRT',
-                  quantity: 94,
-                  reservedQuantity: 2,
-                  availableQuantity: 92,
-                ),
-                ProductStock(
-                  id: 's2',
-                  productId: 'p2',
-                  productName: 'ამოწურული პროდუქტი',
-                  quantity: 0,
-                  reservedQuantity: 0,
-                  availableQuantity: 0,
-                ),
-              ])),
+          locationsProvider.overrideWith(
+            (ref) => Stream.value([
+              StockLocation(
+                id: 'l1',
+                name: 'Main warehouse',
+                kind: StockLocationKind.warehouse,
+                isWebSource: true,
+                isActive: true,
+                productCount: 2,
+                totalQuantity: 10,
+                totalReserved: 0,
+              ),
+            ]),
+          ),
+          inventoryRepositoryProvider.overrideWithValue(
+            _FakeInventory([
+              StockOverviewRow(
+                productId: 'p1',
+                name: 'KERSTEN შანდალი - მასალა: ბრონზა, ფერი: ოქროსფერი',
+                sku: 'KER-001',
+                image: null,
+                isActive: true,
+                cells: [
+                  StockOverviewCell(
+                    locationId: 'l1',
+                    hasRow: true,
+                    quantity: 8,
+                    reserved: 0,
+                    available: 8,
+                  ),
+                ],
+              ),
+              StockOverviewRow(
+                productId: 'p2',
+                name: 'ამოწურული პროდუქტი',
+                isActive: true,
+                cells: [
+                  StockOverviewCell(
+                    locationId: 'l1',
+                    hasRow: true,
+                    quantity: 0,
+                    reserved: 0,
+                    available: 0,
+                  ),
+                ],
+              ),
+            ]),
+          ),
         ],
         child: _app(const InventoryScreen()),
       ),
@@ -227,6 +278,10 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
     expect(tester.takeException(), isNull);
+    // Every row has a picture slot, and says which branch holds the units.
+    expect(find.byType(EntityThumb), findsNWidgets(2));
+    expect(find.textContaining('KER-001'), findsOneWidget);
+    expect(find.textContaining('Main warehouse'), findsWidgets);
   });
 
   testWidgets('settings renders', (tester) async {

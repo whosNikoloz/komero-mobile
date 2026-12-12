@@ -1782,4 +1782,218 @@ class LRu extends L {
 
   @override
   String get bulkMoreActions => 'Другие действия';
+
+  @override
+  String get invBalances => 'Остатки';
+
+  @override
+  String get invMovements => 'Движение';
+
+  @override
+  String get invTransfers => 'Перемещения';
+
+  @override
+  String get invCounts => 'Инвентаризация';
+
+  @override
+  String get invBranches => 'Филиалы';
+
+  @override
+  String get note => 'Примечание';
+
+  @override
+  String get warehouse => 'Склад';
+
+  @override
+  String get units => 'Единицы';
+
+  @override
+  String get webShopSource => 'Склад веб-магазина';
+
+  @override
+  String get stockByBranch => 'Остатки по филиалам';
+
+  @override
+  String get notStockedHere => 'Здесь не хранился';
+
+  @override
+  String branchUnits(int count) {
+    return '$count ед.';
+  }
+
+  @override
+  String get allReasons => 'Все причины';
+
+  @override
+  String get stockAfter => 'После';
+
+  @override
+  String get movementsEmpty => 'Движений пока нет';
+
+  @override
+  String get reasonWebReserve => 'Резерв (веб)';
+
+  @override
+  String get reasonWebRelease => 'Резерв снят';
+
+  @override
+  String get reasonWebSale => 'Продажа (веб)';
+
+  @override
+  String get reasonPosSale => 'Продажа в магазине';
+
+  @override
+  String get reasonReturn => 'Возврат';
+
+  @override
+  String get reasonReversal => 'Отмена';
+
+  @override
+  String get reasonAdminSet => 'Задано вручную';
+
+  @override
+  String get reasonAdminAdjust => 'Корректировка вручную';
+
+  @override
+  String get reasonImportExcel => 'Импорт Excel';
+
+  @override
+  String get reasonImportShopify => 'Импорт Shopify';
+
+  @override
+  String get reasonTransferOut => 'Перемещено со склада';
+
+  @override
+  String get reasonTransferIn => 'Перемещено на склад';
+
+  @override
+  String get reasonFinaSync => 'Синхронизация FINA';
+
+  @override
+  String get reasonReconciliation => 'Сверка';
+
+  @override
+  String get reasonBundle => 'Комплект';
+
+  @override
+  String get reasonCount => 'Инвентаризация';
+
+  @override
+  String get reasonOpeningBalance => 'Начальный остаток';
+
+  @override
+  String get reasonB2bReserve => 'Резерв B2B';
+
+  @override
+  String get reasonB2bRelease => 'Резерв B2B снят';
+
+  @override
+  String get reasonB2bSale => 'Продажа B2B';
+
+  @override
+  String get reasonOther => 'Другое';
+
+  @override
+  String get transfersEmpty => 'Перемещений пока нет';
+
+  @override
+  String get newTransfer => 'Новое перемещение';
+
+  @override
+  String get newCount => 'Новая инвентаризация';
+
+  @override
+  String get startCount => 'Начать инвентаризацию';
+
+  @override
+  String get countDraft => 'Открыта';
+
+  @override
+  String get countApplied => 'Проведена';
+
+  @override
+  String countProgress(int counted, int lines) {
+    return 'Посчитано $counted из $lines';
+  }
+
+  @override
+  String countDifferences(int count) {
+    return '$count расхождений';
+  }
+
+  @override
+  String get countsEmpty => 'Инвентаризаций пока нет';
+
+  @override
+  String get countEmptyLines => 'Лист пока пуст';
+
+  @override
+  String get countInProgress =>
+      'У этого филиала уже есть открытая инвентаризация';
+
+  @override
+  String get expectedQty => 'Ожидается';
+
+  @override
+  String get difference => 'Разница';
+
+  @override
+  String get notCounted => 'Не посчитано';
+
+  @override
+  String get onlyDifferences => 'Только расхождения';
+
+  @override
+  String get scanToCount => 'Сканировать для подсчёта';
+
+  @override
+  String get applyCount => 'Провести инвентаризацию';
+
+  @override
+  String get applyCountHint =>
+      'Посчитанные количества станут остатком этого филиала.';
+
+  @override
+  String get uncountedKeep => 'Оставить непосчитанные как есть';
+
+  @override
+  String get uncountedZero => 'Обнулить непосчитанные';
+
+  @override
+  String countMoved(int count) {
+    return '$count посчитанных товаров изменились с тех пор';
+  }
+
+  @override
+  String get applyAnyway => 'Всё равно провести';
+
+  @override
+  String get countSaved => 'Инвентаризация сохранена';
+
+  @override
+  String countAppliedResult(int applied, int unchanged) {
+    return 'Обновлено $applied · без изменений $unchanged';
+  }
+
+  @override
+  String get deleteCount => 'Удалить инвентаризацию';
+
+  @override
+  String get deleteCountWarning => 'Лист и все введённые числа будут удалены.';
+
+  @override
+  String get noConnection =>
+      'Нет соединения. Проверьте интернет и попробуйте снова.';
+
+  @override
+  String get serverProblem => 'Сервер не ответил. Попробуйте чуть позже.';
+
+  @override
+  String get sessionExpired => 'Сессия завершена. Войдите снова.';
+
+  @override
+  String get lowStockShort => 'Мало';
+
+  @override
+  String get reasonFilter => 'Причина';
 }

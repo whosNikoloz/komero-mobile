@@ -1766,4 +1766,218 @@ class LEn extends L {
 
   @override
   String get bulkMoreActions => 'More actions';
+
+  @override
+  String get invBalances => 'Stock balances';
+
+  @override
+  String get invMovements => 'Movements';
+
+  @override
+  String get invTransfers => 'Transfers';
+
+  @override
+  String get invCounts => 'Counts';
+
+  @override
+  String get invBranches => 'Branches';
+
+  @override
+  String get note => 'Note';
+
+  @override
+  String get warehouse => 'Warehouse';
+
+  @override
+  String get units => 'Units';
+
+  @override
+  String get webShopSource => 'Web shop stock';
+
+  @override
+  String get stockByBranch => 'Stock by branch';
+
+  @override
+  String get notStockedHere => 'Never stocked here';
+
+  @override
+  String branchUnits(int count) {
+    return '$count units';
+  }
+
+  @override
+  String get allReasons => 'All reasons';
+
+  @override
+  String get stockAfter => 'After';
+
+  @override
+  String get movementsEmpty => 'No stock movements yet';
+
+  @override
+  String get reasonWebReserve => 'Web reserve';
+
+  @override
+  String get reasonWebRelease => 'Reserve released';
+
+  @override
+  String get reasonWebSale => 'Web sale';
+
+  @override
+  String get reasonPosSale => 'Shop sale';
+
+  @override
+  String get reasonReturn => 'Return';
+
+  @override
+  String get reasonReversal => 'Reversal';
+
+  @override
+  String get reasonAdminSet => 'Set by hand';
+
+  @override
+  String get reasonAdminAdjust => 'Adjusted by hand';
+
+  @override
+  String get reasonImportExcel => 'Excel import';
+
+  @override
+  String get reasonImportShopify => 'Shopify import';
+
+  @override
+  String get reasonTransferOut => 'Moved out';
+
+  @override
+  String get reasonTransferIn => 'Moved in';
+
+  @override
+  String get reasonFinaSync => 'FINA sync';
+
+  @override
+  String get reasonReconciliation => 'Reconciliation';
+
+  @override
+  String get reasonBundle => 'Bundle';
+
+  @override
+  String get reasonCount => 'Count';
+
+  @override
+  String get reasonOpeningBalance => 'Opening balance';
+
+  @override
+  String get reasonB2bReserve => 'B2B reserve';
+
+  @override
+  String get reasonB2bRelease => 'B2B reserve released';
+
+  @override
+  String get reasonB2bSale => 'B2B sale';
+
+  @override
+  String get reasonOther => 'Other';
+
+  @override
+  String get transfersEmpty => 'No stock moves yet';
+
+  @override
+  String get newTransfer => 'New move';
+
+  @override
+  String get newCount => 'New count';
+
+  @override
+  String get startCount => 'Start count';
+
+  @override
+  String get countDraft => 'Open';
+
+  @override
+  String get countApplied => 'Applied';
+
+  @override
+  String countProgress(int counted, int lines) {
+    return '$counted of $lines counted';
+  }
+
+  @override
+  String countDifferences(int count) {
+    return '$count differences';
+  }
+
+  @override
+  String get countsEmpty => 'No counts yet';
+
+  @override
+  String get countEmptyLines => 'Nothing on this sheet yet';
+
+  @override
+  String get countInProgress => 'This branch already has an open count';
+
+  @override
+  String get expectedQty => 'Expected';
+
+  @override
+  String get difference => 'Difference';
+
+  @override
+  String get notCounted => 'Not counted';
+
+  @override
+  String get onlyDifferences => 'Differences only';
+
+  @override
+  String get scanToCount => 'Scan to count';
+
+  @override
+  String get applyCount => 'Apply count';
+
+  @override
+  String get applyCountHint =>
+      'The counted numbers become the stock at this branch.';
+
+  @override
+  String get uncountedKeep => 'Leave uncounted products as they are';
+
+  @override
+  String get uncountedZero => 'Set uncounted products to zero';
+
+  @override
+  String countMoved(int count) {
+    return '$count counted products have moved since';
+  }
+
+  @override
+  String get applyAnyway => 'Apply anyway';
+
+  @override
+  String get countSaved => 'Count saved';
+
+  @override
+  String countAppliedResult(int applied, int unchanged) {
+    return '$applied updated · $unchanged unchanged';
+  }
+
+  @override
+  String get deleteCount => 'Delete count';
+
+  @override
+  String get deleteCountWarning =>
+      'The sheet and every number on it are removed.';
+
+  @override
+  String get noConnection => 'No connection. Check your signal and try again.';
+
+  @override
+  String get serverProblem =>
+      'The server could not answer. Try again in a moment.';
+
+  @override
+  String get sessionExpired => 'Your session ended. Sign in again.';
+
+  @override
+  String get lowStockShort => 'Low';
+
+  @override
+  String get reasonFilter => 'Reason';
 }

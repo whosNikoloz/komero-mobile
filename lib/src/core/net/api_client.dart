@@ -142,6 +142,18 @@ class KomeroApi {
     }
   }
 
+  /// [cached] as a single answer: the network's when it comes, the copy on
+  /// disk when it does not. Throws like a plain GET when there is neither.
+  ///
+  /// For a paged screen, whose loader wants a Future rather than a stream and
+  /// still has to paint in a stockroom with one bar of signal.
+  Future<T> cachedOnce<T>(
+    String path, {
+    Map<String, dynamic>? query,
+    Map<String, String>? headers,
+  }) =>
+      cached<T>(path, query: query, headers: headers).last;
+
   Future<T> post<T>(
     String path, {
     Object? body,

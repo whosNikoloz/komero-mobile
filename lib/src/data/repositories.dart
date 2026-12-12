@@ -473,15 +473,22 @@ class LocationRepository {
           .map((e) => StockLocation.fromJson((e as Map).cast<String, dynamic>()))
           .toList());
 
-  Future<List<ProductLocationStock>> forProduct(String productId) async {
-    final res =
-        await _api.get<List<dynamic>>('api/admin/stock-locations/products/$productId');
+  Future<List<ProductLocationStock>> forProduct(String productId) async =>
+      _parseProductStock(
+        await _api
+            .get<List<dynamic>>('api/admin/stock-locations/products/$productId'),
+      );
 
-    return res
-        .map((e) =>
-            ProductLocationStock.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-  }
+  /// Cached-then-fresh, for the sheet a scan opens: scanning the same shelf
+  /// twice in a morning is the normal case, and the second one should not
+  /// wait on a round trip to say what it said the first time.
+  Stream<List<ProductLocationStock>> forProductLive(String productId) => _api
+      .cached<List<dynamic>>('api/admin/stock-locations/products/$productId')
+      .map(_parseProductStock);
+
+  static List<ProductLocationStock> _parseProductStock(List<dynamic> res) => res
+      .map((e) => ProductLocationStock.fromJson((e as Map).cast<String, dynamic>()))
+      .toList();
 
   Future<void> transfer(StockTransferRequest body) =>
       _api.post<void>('api/admin/stock-transfers', body: body.toJson());
@@ -1020,3 +1027,226 @@ final categoriesProvider =
 
 final brandsProvider =
     StreamProvider((ref) => ref.watch(productRepositoryProvider).brandsLive());
+
+// ─────────────────────────────────────────────────────── inventory ledger
+
+/// The ledger side of inventory: what moved, what was transferred, and the
+/// count sheets. The pooled numbers themselves stay in [StockRepository]; this
+/// is the history and the paperwork around them.
+///
+/// Every route lives under `api/admin/*` and needs `products.manage`.
+class InventoryRepository {
+  InventoryRepository(this._api);
+
+  final KomeroApi _api;
+
+  /// What the balances list calls "low". Shared with the row's colouring.
+  static const lowStockThreshold = 10;
+
+  static const _stock = 'api/admin/stock-locations/stock';
+  static const _movements = 'api/admin/stock-movements';
+  static const _transfers = 'api/admin/stock-transfers';
+  static const _counts = 'api/admin/stock-counts';
+
+  /// The balances table: the product, its picture and SKU, and what each
+  /// branch holds — the only stock read that carries all three, which is why
+  /// the list uses it rather than `Stock/get-all-stocks`.
+  ///
+  /// The plain first page is cached-then-fresh, like the products tab: it is
+  /// the view an operator opens the tab on. A search, a filter or a second
+  /// page is a question about right now, and yesterday's answer to it would be
+  /// wrong rather than stale.
+  Future<Paged<StockOverviewRow>> stockOverview({
+    String? search,
+    String? locationId,
+    StockStatusFilter status = StockStatusFilter.all,
+    int page = 1,
+    int pageSize = 50,
+  }) async {
+    final term = search?.trim() ?? '';
+    final query = {
+      if (term.isNotEmpty) 'search': term,
+      'locationId': ?locationId,
+      'status': ?status.wire,
+      // The row paints "low" amber at 10 or less; the server's own default is
+      // 5, and a chip that disagreed with the colour next to it is a bug the
+      // operator has to hold in their head.
+      if (status == StockStatusFilter.low) 'threshold': lowStockThreshold,
+      'page': page,
+      'pageSize': pageSize,
+    };
+    final plain =
+        page == 1 && term.isEmpty && locationId == null && status == StockStatusFilter.all;
+
+    return Paged.fromJson(
+      plain
+          ? await _api.cachedOnce<Map<String, dynamic>>(_stock, query: query)
+          : await _api.get<Map<String, dynamic>>(_stock, query: query),
+      StockOverviewRow.fromJson,
+    );
+  }
+
+  // ---------------------------------------------------------- movements
+
+  /// Newest first. A branch, a product, a reason and a date window all narrow
+  /// the same list.
+  Future<Paged<StockMovement>> movements({
+    String? productId,
+    String? locationId,
+    List<StockMovementReason> reasons = const [],
+    DateTime? from,
+    DateTime? to,
+    String? search,
+    int page = 1,
+    int pageSize = 50,
+  }) async =>
+      Paged.fromJson(
+        await _api.get<Map<String, dynamic>>(
+          _movements,
+          query: {
+            'productId': ?productId,
+            'locationId': ?locationId,
+            if (reasons.isNotEmpty)
+              'reason': reasons.map((r) => r.wire).join(','),
+            if (from != null) 'from': from.toUtc().toIso8601String(),
+            if (to != null) 'to': to.toUtc().toIso8601String(),
+            if (search != null && search.trim().isNotEmpty)
+              'search': search.trim(),
+            'page': page,
+            'pageSize': pageSize,
+          },
+        ),
+        StockMovement.fromJson,
+      );
+
+  // ---------------------------------------------------------- transfers
+
+  Future<Paged<StockTransfer>> transfers({
+    String? locationId,
+    String? productId,
+    int page = 1,
+    int pageSize = 50,
+  }) async =>
+      Paged.fromJson(
+        await _api.get<Map<String, dynamic>>(
+          _transfers,
+          query: {
+            'locationId': ?locationId,
+            'productId': ?productId,
+            'page': page,
+            'pageSize': pageSize,
+          },
+        ),
+        StockTransfer.fromJson,
+      );
+
+  // ------------------------------------------------------------- counts
+
+  /// Cached-then-fresh: a count sheet is opened, left, and opened again all
+  /// morning, and the list of them changes about twice a day.
+  Stream<List<StockCountSummary>> countsLive({
+    String? locationId,
+    StockCountStatus? status,
+  }) =>
+      _api
+          .cached<List<dynamic>>(
+            _counts,
+            query: {
+              'locationId': ?locationId,
+              if (status != null) 'status': status.name,
+            },
+          )
+          .map(_parseCounts);
+
+  static List<StockCountSummary> _parseCounts(List<dynamic> res) => res
+      .map((e) => StockCountSummary.fromJson((e as Map).cast<String, dynamic>()))
+      .toList();
+
+  /// 409 `count_in_progress` when the branch already has an open sheet.
+  Future<StockCountView> startCount({
+    required String locationId,
+    String? categoryId,
+    String? note,
+  }) async =>
+      StockCountView.fromJson(
+        await _api.post<Map<String, dynamic>>(
+          _counts,
+          body: {
+            'locationId': locationId,
+            'categoryId': ?categoryId,
+            if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+          },
+        ),
+      );
+
+  Future<StockCountView> count(String id) async => StockCountView.fromJson(
+        await _api.get<Map<String, dynamic>>('$_counts/$id'),
+      );
+
+  /// Absolute counted quantities, so the save means the same whenever it
+  /// lands — which is what lets it wait in the offline queue.
+  Future<void> saveCountLines(
+    String id,
+    List<StockCountLineInput> lines, {
+    String? label,
+  }) =>
+      _api.queuedWrite(
+        'PUT',
+        '$_counts/$id/lines',
+        label: label ?? id,
+        body: {'lines': lines.map((l) => l.toJson()).toList()},
+      );
+
+  /// A barcode (its pack quantity counts) or an SKU. The server keeps the
+  /// tally, so a double scan of the same code is two units, not one.
+  Future<StockCountScanResult> scanCount(
+    String id,
+    String code, {
+    int quantity = 1,
+  }) async =>
+      StockCountScanResult.fromJson(
+        await _api.post<Map<String, dynamic>>(
+          '$_counts/$id/scan',
+          body: {'code': code, 'quantity': quantity},
+        ),
+      );
+
+  /// A scan made with no signal: parked in the offline queue, where it stands
+  /// for exactly the one scan it was. Throws [WriteQueued] — which is what the
+  /// scanner shows as "pending" rather than as a failure.
+  ///
+  /// Not idempotent, deliberately: two scans of the same code are two units,
+  /// so the queue sending each parked scan once is the correct arithmetic.
+  Future<void> queueScan(String id, String code, {int quantity = 1}) =>
+      _api.queuedWrite(
+        'POST',
+        '$_counts/$id/scan',
+        label: code,
+        body: {'code': code, 'quantity': quantity},
+      );
+
+  /// Writes the sheet into stock. `uncounted: zero` empties what nobody
+  /// counted (a full count); `keep` leaves it alone. 409 `stock_changed`
+  /// unless [confirmMoved] when a counted shelf has moved since.
+  Future<StockCountApplyResult> applyCount(
+    String id, {
+    bool zeroUncounted = false,
+    bool confirmMoved = false,
+    List<String> skip = const [],
+  }) async =>
+      StockCountApplyResult.fromJson(
+        await _api.post<Map<String, dynamic>>(
+          '$_counts/$id/apply',
+          body: {
+            'uncounted': zeroUncounted ? 'zero' : 'keep',
+            if (confirmMoved) 'confirmMoved': true,
+            if (skip.isNotEmpty) 'skip': skip,
+          },
+        ),
+      );
+
+  Future<void> deleteCount(String id) => _api.delete<void>('$_counts/$id');
+}
+
+final inventoryRepositoryProvider =
+    Provider((ref) => InventoryRepository(ref.watch(apiProvider)));

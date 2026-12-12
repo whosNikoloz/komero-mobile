@@ -1767,4 +1767,217 @@ class LKa extends L {
 
   @override
   String get bulkMoreActions => 'სხვა ქმედებები';
+
+  @override
+  String get invBalances => 'მარაგის ნაშთები';
+
+  @override
+  String get invMovements => 'მოძრაობა';
+
+  @override
+  String get invTransfers => 'გადატანები';
+
+  @override
+  String get invCounts => 'აღწერა';
+
+  @override
+  String get invBranches => 'ფილიალები';
+
+  @override
+  String get note => 'შენიშვნა';
+
+  @override
+  String get warehouse => 'საწყობი';
+
+  @override
+  String get units => 'ერთეული';
+
+  @override
+  String get webShopSource => 'ვებ-მაღაზიის მარაგი';
+
+  @override
+  String get stockByBranch => 'ნაშთები ფილიალებში';
+
+  @override
+  String get notStockedHere => 'აქ არასდროს ყოფილა';
+
+  @override
+  String branchUnits(int count) {
+    return '$count ერთეული';
+  }
+
+  @override
+  String get allReasons => 'ყველა მიზეზი';
+
+  @override
+  String get stockAfter => 'შემდეგ';
+
+  @override
+  String get movementsEmpty => 'მოძრაობა ჯერ არ არის';
+
+  @override
+  String get reasonWebReserve => 'ვებ-რეზერვი';
+
+  @override
+  String get reasonWebRelease => 'რეზერვი გათავისუფლდა';
+
+  @override
+  String get reasonWebSale => 'ვებ-გაყიდვა';
+
+  @override
+  String get reasonPosSale => 'მაღაზიის გაყიდვა';
+
+  @override
+  String get reasonReturn => 'დაბრუნება';
+
+  @override
+  String get reasonReversal => 'გაუქმება';
+
+  @override
+  String get reasonAdminSet => 'ხელით დაყენდა';
+
+  @override
+  String get reasonAdminAdjust => 'ხელით შესწორდა';
+
+  @override
+  String get reasonImportExcel => 'Excel იმპორტი';
+
+  @override
+  String get reasonImportShopify => 'Shopify იმპორტი';
+
+  @override
+  String get reasonTransferOut => 'გაიტანეს';
+
+  @override
+  String get reasonTransferIn => 'შემოიტანეს';
+
+  @override
+  String get reasonFinaSync => 'FINA სინქრონიზაცია';
+
+  @override
+  String get reasonReconciliation => 'შედარება';
+
+  @override
+  String get reasonBundle => 'კომპლექტი';
+
+  @override
+  String get reasonCount => 'აღწერა';
+
+  @override
+  String get reasonOpeningBalance => 'საწყისი ნაშთი';
+
+  @override
+  String get reasonB2bReserve => 'B2B რეზერვი';
+
+  @override
+  String get reasonB2bRelease => 'B2B რეზერვი გათავისუფლდა';
+
+  @override
+  String get reasonB2bSale => 'B2B გაყიდვა';
+
+  @override
+  String get reasonOther => 'სხვა';
+
+  @override
+  String get transfersEmpty => 'გადატანები ჯერ არ არის';
+
+  @override
+  String get newTransfer => 'ახალი გადატანა';
+
+  @override
+  String get newCount => 'ახალი აღწერა';
+
+  @override
+  String get startCount => 'აღწერის დაწყება';
+
+  @override
+  String get countDraft => 'მიმდინარე';
+
+  @override
+  String get countApplied => 'გატარებული';
+
+  @override
+  String countProgress(int counted, int lines) {
+    return '$lines-დან დათვლილია $counted';
+  }
+
+  @override
+  String countDifferences(int count) {
+    return '$count სხვაობა';
+  }
+
+  @override
+  String get countsEmpty => 'აღწერა ჯერ არ არის';
+
+  @override
+  String get countEmptyLines => 'სია ჯერ ცარიელია';
+
+  @override
+  String get countInProgress => 'ამ ფილიალს უკვე აქვს მიმდინარე აღწერა';
+
+  @override
+  String get expectedQty => 'მოსალოდნელი';
+
+  @override
+  String get difference => 'სხვაობა';
+
+  @override
+  String get notCounted => 'არ არის დათვლილი';
+
+  @override
+  String get onlyDifferences => 'მხოლოდ სხვაობები';
+
+  @override
+  String get scanToCount => 'სკანირებით დათვლა';
+
+  @override
+  String get applyCount => 'აღწერის გატარება';
+
+  @override
+  String get applyCountHint =>
+      'დათვლილი რაოდენობები გახდება ამ ფილიალის ნაშთი.';
+
+  @override
+  String get uncountedKeep => 'დაუთვლელი პროდუქტები უცვლელი დარჩეს';
+
+  @override
+  String get uncountedZero => 'დაუთვლელი პროდუქტები გაინულდეს';
+
+  @override
+  String countMoved(int count) {
+    return '$count დათვლილი პროდუქტი მას შემდეგ შეიცვალა';
+  }
+
+  @override
+  String get applyAnyway => 'მაინც გატარდეს';
+
+  @override
+  String get countSaved => 'აღწერა შენახულია';
+
+  @override
+  String countAppliedResult(int applied, int unchanged) {
+    return 'განახლდა $applied · უცვლელი $unchanged';
+  }
+
+  @override
+  String get deleteCount => 'აღწერის წაშლა';
+
+  @override
+  String get deleteCountWarning => 'სია და ყველა ჩაწერილი რიცხვი წაიშლება.';
+
+  @override
+  String get noConnection =>
+      'კავშირი არ არის. შეამოწმე ინტერნეტი და სცადე თავიდან.';
+
+  @override
+  String get serverProblem => 'სერვერმა ვერ უპასუხა. სცადე ცოტა ხანში.';
+
+  @override
+  String get sessionExpired => 'სესია დასრულდა. შედი თავიდან.';
+
+  @override
+  String get lowStockShort => 'მცირე';
+
+  @override
+  String get reasonFilter => 'მიზეზი';
 }

@@ -398,7 +398,9 @@ class Paged<T> {
         page: (j['page'] ?? 1) as int,
         pageSize: (j['pageSize'] ?? 20) as int,
         total: (j['total'] ?? 0) as int,
-        data: ((j['data'] ?? const []) as List)
+        // `data` is the storefront's name for the rows, `items` the
+        // admin lists' (orders vs. stock movements, transfers, …).
+        data: ((j['items'] ?? j['data'] ?? const []) as List)
             .map((e) => item(e as Map<String, dynamic>))
             .toList(),
       );

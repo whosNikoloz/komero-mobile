@@ -26,9 +26,12 @@ Future<void> main() async {
   // time. Read before the first frame so the banner is right immediately.
   unawaited(OfflineQueue.restore());
 
-  await _startCrashReporting();
-
+  // Handlers first, synchronously: they queue into Crashlytics and start
+  // reporting the moment the SDK is up, so arming them costs nothing and
+  // waiting for the SDK before the first frame cost a visible pause.
   runApp(const ProviderScope(child: KomeroApp()));
+
+  unawaited(_startCrashReporting());
 }
 
 /// Crashes on a merchant's phone, in a shop, three countries away, were

@@ -10,7 +10,8 @@ import '../../models/product.dart';
 import '../../widgets/common.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sheet.dart';
-import 'inventory_screen.dart' show locationsProvider, stockListProvider;
+import 'inventory_screen.dart'
+    show locationsProvider, reloadStock, selectedLocationProvider;
 
 /// Move stock between warehouses and shops.
 /// `POST api/admin/stock-transfers` takes 1-500 lines, each quantity > 0.
@@ -28,6 +29,15 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
   String? _from;
   String? _to;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The branch the rest of inventory is looking at is the one stock is
+    // being moved out of — an operator standing in a shop opens this to send
+    // something away from it, not to a blank form.
+    _from = ref.read(selectedLocationProvider);
+  }
 
   @override
   void dispose() {
@@ -74,7 +84,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
             ),
           );
 
-      ref.invalidate(stockListProvider);
+      reloadStock(ref);
       ref.invalidate(locationsProvider);
 
       navigator.pop();

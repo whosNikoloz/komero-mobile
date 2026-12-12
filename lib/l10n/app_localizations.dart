@@ -3224,6 +3224,408 @@ abstract class L {
   /// In en, this message translates to:
   /// **'More actions'**
   String get bulkMoreActions;
+
+  /// No description provided for @invBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock balances'**
+  String get invBalances;
+
+  /// No description provided for @invMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements'**
+  String get invMovements;
+
+  /// No description provided for @invTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers'**
+  String get invTransfers;
+
+  /// No description provided for @invCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts'**
+  String get invCounts;
+
+  /// No description provided for @invBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Branches'**
+  String get invBranches;
+
+  /// No description provided for @note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get note;
+
+  /// No description provided for @warehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse'**
+  String get warehouse;
+
+  /// No description provided for @units.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get units;
+
+  /// No description provided for @webShopSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Web shop stock'**
+  String get webShopSource;
+
+  /// No description provided for @stockByBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock by branch'**
+  String get stockByBranch;
+
+  /// No description provided for @notStockedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Never stocked here'**
+  String get notStockedHere;
+
+  /// No description provided for @branchUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} units'**
+  String branchUnits(int count);
+
+  /// No description provided for @allReasons.
+  ///
+  /// In en, this message translates to:
+  /// **'All reasons'**
+  String get allReasons;
+
+  /// No description provided for @stockAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get stockAfter;
+
+  /// No description provided for @movementsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock movements yet'**
+  String get movementsEmpty;
+
+  /// No description provided for @reasonWebReserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Web reserve'**
+  String get reasonWebReserve;
+
+  /// No description provided for @reasonWebRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserve released'**
+  String get reasonWebRelease;
+
+  /// No description provided for @reasonWebSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Web sale'**
+  String get reasonWebSale;
+
+  /// No description provided for @reasonPosSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop sale'**
+  String get reasonPosSale;
+
+  /// No description provided for @reasonReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get reasonReturn;
+
+  /// No description provided for @reasonReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal'**
+  String get reasonReversal;
+
+  /// No description provided for @reasonAdminSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by hand'**
+  String get reasonAdminSet;
+
+  /// No description provided for @reasonAdminAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted by hand'**
+  String get reasonAdminAdjust;
+
+  /// No description provided for @reasonImportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel import'**
+  String get reasonImportExcel;
+
+  /// No description provided for @reasonImportShopify.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopify import'**
+  String get reasonImportShopify;
+
+  /// No description provided for @reasonTransferOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved out'**
+  String get reasonTransferOut;
+
+  /// No description provided for @reasonTransferIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved in'**
+  String get reasonTransferIn;
+
+  /// No description provided for @reasonFinaSync.
+  ///
+  /// In en, this message translates to:
+  /// **'FINA sync'**
+  String get reasonFinaSync;
+
+  /// No description provided for @reasonReconciliation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation'**
+  String get reasonReconciliation;
+
+  /// No description provided for @reasonBundle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bundle'**
+  String get reasonBundle;
+
+  /// No description provided for @reasonCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get reasonCount;
+
+  /// No description provided for @reasonOpeningBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance'**
+  String get reasonOpeningBalance;
+
+  /// No description provided for @reasonB2bReserve.
+  ///
+  /// In en, this message translates to:
+  /// **'B2B reserve'**
+  String get reasonB2bReserve;
+
+  /// No description provided for @reasonB2bRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'B2B reserve released'**
+  String get reasonB2bRelease;
+
+  /// No description provided for @reasonB2bSale.
+  ///
+  /// In en, this message translates to:
+  /// **'B2B sale'**
+  String get reasonB2bSale;
+
+  /// No description provided for @reasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get reasonOther;
+
+  /// No description provided for @transfersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock moves yet'**
+  String get transfersEmpty;
+
+  /// No description provided for @newTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'New move'**
+  String get newTransfer;
+
+  /// No description provided for @newCount.
+  ///
+  /// In en, this message translates to:
+  /// **'New count'**
+  String get newCount;
+
+  /// No description provided for @startCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Start count'**
+  String get startCount;
+
+  /// No description provided for @countDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get countDraft;
+
+  /// No description provided for @countApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied'**
+  String get countApplied;
+
+  /// No description provided for @countProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{counted} of {lines} counted'**
+  String countProgress(int counted, int lines);
+
+  /// No description provided for @countDifferences.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} differences'**
+  String countDifferences(int count);
+
+  /// No description provided for @countsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No counts yet'**
+  String get countsEmpty;
+
+  /// No description provided for @countEmptyLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this sheet yet'**
+  String get countEmptyLines;
+
+  /// No description provided for @countInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'This branch already has an open count'**
+  String get countInProgress;
+
+  /// No description provided for @expectedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get expectedQty;
+
+  /// No description provided for @difference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get difference;
+
+  /// No description provided for @notCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted'**
+  String get notCounted;
+
+  /// No description provided for @onlyDifferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Differences only'**
+  String get onlyDifferences;
+
+  /// No description provided for @scanToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to count'**
+  String get scanToCount;
+
+  /// No description provided for @applyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply count'**
+  String get applyCount;
+
+  /// No description provided for @applyCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The counted numbers become the stock at this branch.'**
+  String get applyCountHint;
+
+  /// No description provided for @uncountedKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave uncounted products as they are'**
+  String get uncountedKeep;
+
+  /// No description provided for @uncountedZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Set uncounted products to zero'**
+  String get uncountedZero;
+
+  /// No description provided for @countMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} counted products have moved since'**
+  String countMoved(int count);
+
+  /// No description provided for @applyAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply anyway'**
+  String get applyAnyway;
+
+  /// No description provided for @countSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Count saved'**
+  String get countSaved;
+
+  /// No description provided for @countAppliedResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{applied} updated · {unchanged} unchanged'**
+  String countAppliedResult(int applied, int unchanged);
+
+  /// No description provided for @deleteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete count'**
+  String get deleteCount;
+
+  /// No description provided for @deleteCountWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The sheet and every number on it are removed.'**
+  String get deleteCountWarning;
+
+  /// No description provided for @noConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your signal and try again.'**
+  String get noConnection;
+
+  /// No description provided for @serverProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not answer. Try again in a moment.'**
+  String get serverProblem;
+
+  /// No description provided for @sessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session ended. Sign in again.'**
+  String get sessionExpired;
+
+  /// No description provided for @lowStockShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get lowStockShort;
+
+  /// No description provided for @reasonFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get reasonFilter;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

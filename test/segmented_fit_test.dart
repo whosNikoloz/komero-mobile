@@ -88,6 +88,18 @@ void main() {
     expectWholeWords(tester, labels);
   });
 
+  testWidgets('the stock filters survive the branch pill beside them', (
+    tester,
+  ) async {
+    final l = lookupL(const Locale('ka'));
+    final labels = [l.allStock, l.lowStock, l.outOfStock];
+
+    // 336dp less the branch pill and its gap: what the balances list leaves
+    // the control on a multi-branch store.
+    await pumpSwitch(tester, labels, width: 336 - 70);
+    expectWholeWords(tester, labels);
+  });
+
   testWidgets('and on the narrowest phone anyone still carries', (
     tester,
   ) async {

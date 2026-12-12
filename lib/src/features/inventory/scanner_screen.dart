@@ -7,9 +7,11 @@ import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/inventory.dart';
+import '../../models/me.dart';
 import '../../widgets/common.dart';
-import 'inventory_screen.dart' show stockListProvider, selectedLocationProvider;
-import 'stock_adjust_sheet.dart';
+import '../dashboard/dashboard_screen.dart' show meProvider;
+import 'inventory_screen.dart' show reloadStock;
+import 'product_stock_sheet.dart';
 
 /// Phone camera as a barcode scanner.
 ///
@@ -23,7 +25,9 @@ import 'stock_adjust_sheet.dart';
 /// the camera is pointed at. The bottom control bar below it is themed.
 ///
 /// Two modes, because the two warehouse jobs are different:
-///  * Find — show the product and open the adjust sheet.
+///  * Find — show the product and, under it, how many of it each branch
+///    holds right now; the adjust sheet is one tap further, on the branch
+///    whose number is wrong.
 ///  * Count — apply a fixed ±delta per scan and keep the camera running, so a
 ///    whole pallet can be counted without touching the screen.
 class ScannerScreen extends ConsumerStatefulWidget {
@@ -83,7 +87,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       if (_rapidCount) {
         final result = await repo.adjustStock(code, _delta);
 
-        ref.invalidate(stockListProvider);
+        reloadStock(ref);
 
         _show('${result.name} → ${result.stockAmount}', isError: false);
       } else {
@@ -91,7 +95,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
 
         if (!mounted) return;
 
-        await _openAdjust(found);
+        await _openStock(found);
       }
     } on ApiException catch (e) {
       _show(e.status == 404 ? l.productNotFound : e.message, isError: true);
@@ -100,21 +104,34 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     }
   }
 
-  Future<void> _openAdjust(BarcodeLookup found) async {
+  /// What the scan answers: this is the product, and this is how many of it
+  /// sit at each branch.
+  ///
+  /// It used to open the adjust sheet straight away, against one pooled
+  /// number — which answered a question nobody on a shop floor asks first.
+  Future<void> _openStock(BarcodeLookup found) async {
+    // The camera off while the sheet is up: a scanner that keeps firing
+    // behind a modal re-reads the same box and stacks sheets on top of it.
     await _controller.stop();
 
     if (!mounted) return;
 
-    await showStockAdjustSheet(
+    await showProductStockSheet(
       context,
       productId: found.productId,
       productName: found.name,
-      currentQuantity: found.stockAmount,
-      locationId: ref.read(selectedLocationProvider),
+      canManage: ref.read(meProvider).value?.can(Perm.products) ?? false,
+      sku: found.sku,
+      price: found.discountPrice ?? found.price,
+      image: found.coverImage,
       packQuantity: found.packQuantity,
     );
 
-    if (mounted) await _controller.start();
+    if (mounted) {
+      // The adjust sheet behind it may have written a number.
+      reloadStock(ref);
+      await _controller.start();
+    }
   }
 
   void _show(String message, {required bool isError}) {

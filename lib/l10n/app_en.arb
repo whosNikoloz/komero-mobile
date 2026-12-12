@@ -857,5 +857,113 @@
   },
   "priceMin": "Min",
   "priceMax": "Max",
-  "bulkMoreActions": "More actions"
+  "bulkMoreActions": "More actions",
+  "invBalances": "Stock balances",
+  "invMovements": "Movements",
+  "invTransfers": "Transfers",
+  "invCounts": "Counts",
+  "invBranches": "Branches",
+  "note": "Note",
+  "warehouse": "Warehouse",
+  "units": "Units",
+  "webShopSource": "Web shop stock",
+  "stockByBranch": "Stock by branch",
+  "notStockedHere": "Never stocked here",
+  "branchUnits": "{count} units",
+  "@branchUnits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allReasons": "All reasons",
+  "stockAfter": "After",
+  "movementsEmpty": "No stock movements yet",
+  "reasonWebReserve": "Web reserve",
+  "reasonWebRelease": "Reserve released",
+  "reasonWebSale": "Web sale",
+  "reasonPosSale": "Shop sale",
+  "reasonReturn": "Return",
+  "reasonReversal": "Reversal",
+  "reasonAdminSet": "Set by hand",
+  "reasonAdminAdjust": "Adjusted by hand",
+  "reasonImportExcel": "Excel import",
+  "reasonImportShopify": "Shopify import",
+  "reasonTransferOut": "Moved out",
+  "reasonTransferIn": "Moved in",
+  "reasonFinaSync": "FINA sync",
+  "reasonReconciliation": "Reconciliation",
+  "reasonBundle": "Bundle",
+  "reasonCount": "Count",
+  "reasonOpeningBalance": "Opening balance",
+  "reasonB2bReserve": "B2B reserve",
+  "reasonB2bRelease": "B2B reserve released",
+  "reasonB2bSale": "B2B sale",
+  "reasonOther": "Other",
+  "transfersEmpty": "No stock moves yet",
+  "newTransfer": "New move",
+  "newCount": "New count",
+  "startCount": "Start count",
+  "countDraft": "Open",
+  "countApplied": "Applied",
+  "countProgress": "{counted} of {lines} counted",
+  "@countProgress": {
+    "placeholders": {
+      "counted": {
+        "type": "int"
+      },
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "countDifferences": "{count} differences",
+  "@countDifferences": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countsEmpty": "No counts yet",
+  "countEmptyLines": "Nothing on this sheet yet",
+  "countInProgress": "This branch already has an open count",
+  "expectedQty": "Expected",
+  "difference": "Difference",
+  "notCounted": "Not counted",
+  "onlyDifferences": "Differences only",
+  "scanToCount": "Scan to count",
+  "applyCount": "Apply count",
+  "applyCountHint": "The counted numbers become the stock at this branch.",
+  "uncountedKeep": "Leave uncounted products as they are",
+  "uncountedZero": "Set uncounted products to zero",
+  "countMoved": "{count} counted products have moved since",
+  "@countMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyAnyway": "Apply anyway",
+  "countSaved": "Count saved",
+  "countAppliedResult": "{applied} updated · {unchanged} unchanged",
+  "@countAppliedResult": {
+    "placeholders": {
+      "applied": {
+        "type": "int"
+      },
+      "unchanged": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteCount": "Delete count",
+  "deleteCountWarning": "The sheet and every number on it are removed.",
+  "noConnection": "No connection. Check your signal and try again.",
+  "serverProblem": "The server could not answer. Try again in a moment.",
+  "sessionExpired": "Your session ended. Sign in again.",
+  "lowStockShort": "Low",
+  "reasonFilter": "Reason"
 }

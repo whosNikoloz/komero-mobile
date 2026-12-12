@@ -331,6 +331,13 @@ class _Thumb extends StatelessWidget {
     return CachedNetworkImage(
       imageUrl: url,
       fit: fit,
+      // Decoded at the size it is drawn, like every other thumbnail in the
+      // app: a library of 2000px photos in a grid of 120dp tiles was holding
+      // the full bitmap of each one.
+      memCacheWidth: (MediaQuery.sizeOf(context).width *
+              MediaQuery.devicePixelRatioOf(context) /
+              2)
+          .round(),
       placeholder: (_, _) => Container(color: c.surfaceHover),
       errorWidget: (_, _, _) => Container(
         color: c.surfaceHover,

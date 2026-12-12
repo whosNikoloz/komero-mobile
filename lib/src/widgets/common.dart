@@ -266,24 +266,103 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Error state that knows the difference between "no permission", "wrong
-/// store" and a plain failure, because those need different words.
+/// Error state that knows the difference between "no signal", "no
+/// permission", "wrong store" and a plain failure — those need different
+/// words, and they need different pictures.
+///
+/// One red exclamation mark for every failure told the operator only that
+/// something is wrong, in the loudest way available. A dropped signal in a
+/// cellar is not an alarm, it is a fact about the cellar, and the icon says
+/// so: the picture names the cause, and only a real fault is painted in the
+/// error colour.
+///
+/// Every screen in the app renders its failures through this widget, so the
+/// mapping lives here once.
 class ErrorState extends StatelessWidget {
   const ErrorState({super.key, required this.error, this.onRetry});
 
   final Object error;
   final VoidCallback? onRetry;
 
+  /// What went wrong, as a picture, a tint and a sentence.
+  ///
+  /// `status == 0` is this client's own "the request never reached anyone" —
+  /// no signal, not a server fault, so it is neither red nor worded as one.
+  static ({IconData icon, _Tone tone, String Function(L) message}) _kindOf(
+    Object error,
+  ) {
+    if (error is! ApiException) {
+      return (
+        icon: Icons.error_outline_rounded,
+        tone: _Tone.error,
+        message: (l) => l.somethingWentWrong,
+      );
+    }
+
+    if (error.status == 0) {
+      return (
+        icon: Icons.wifi_off_rounded,
+        tone: _Tone.muted,
+        message: (l) => l.noConnection,
+      );
+    }
+
+    if (error.isAuth) {
+      return (
+        icon: Icons.lock_outline_rounded,
+        tone: _Tone.warning,
+        message: (l) => l.sessionExpired,
+      );
+    }
+
+    if (error.isForbidden) {
+      return (
+        icon: Icons.no_accounts_outlined,
+        tone: _Tone.warning,
+        message: (l) => l.permissionDenied,
+      );
+    }
+
+    if (error.isTenantUnresolved) {
+      return (
+        icon: Icons.storefront_outlined,
+        tone: _Tone.warning,
+        message: (l) => l.storeNotFound,
+      );
+    }
+
+    if (error.status == 404) {
+      return (
+        icon: Icons.search_off_rounded,
+        tone: _Tone.muted,
+        message: (l) => error.message,
+      );
+    }
+
+    if (error.status >= 500) {
+      return (
+        icon: Icons.cloud_off_rounded,
+        tone: _Tone.muted,
+        message: (l) => l.serverProblem,
+      );
+    }
+
+    return (
+      icon: Icons.error_outline_rounded,
+      tone: _Tone.error,
+      message: (l) => error.message,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final l = context.l;
-
-    final message = switch (error) {
-      ApiException e when e.isForbidden => l.permissionDenied,
-      ApiException e when e.isTenantUnresolved => l.storeNotFound,
-      ApiException e => e.message,
-      _ => l.somethingWentWrong,
+    final kind = _kindOf(error);
+    final tint = switch (kind.tone) {
+      _Tone.error => c.error,
+      _Tone.warning => c.warning,
+      _Tone.muted => c.textMuted,
     };
 
     return Center(
@@ -292,12 +371,23 @@ class ErrorState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 44, color: c.error),
-            const SizedBox(height: 14),
+            // The icon sits on its own tinted disc rather than floating as a
+            // bare glyph: at 44dp a lone outline reads as a warning sign, and
+            // most of these are not warnings.
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: tint.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(kind.icon, size: 34, color: tint),
+            ),
+            const SizedBox(height: 16),
             Text(
-              message,
+              kind.message(l),
               textAlign: TextAlign.center,
-              style: TextStyle(color: c.textSecondary, fontSize: 14),
+              style: TextStyle(color: c.textSecondary, fontSize: 14, height: 1.4),
             ),
             if (onRetry != null) ...[
               const SizedBox(height: 18),
@@ -313,6 +403,9 @@ class ErrorState extends StatelessWidget {
     );
   }
 }
+
+/// How loudly a failure is painted. Most are not the error colour.
+enum _Tone { error, warning, muted }
 
 /// Renders an AsyncValue with the three states handled once, instead of in
 /// every screen.
@@ -654,8 +747,13 @@ class SegmentedSwitch extends StatelessWidget {
                         HapticFeedback.selectionClick();
                         onSelect(i);
                       },
-                      child: Center(
-                        child: AnimatedDefaultTextStyle(
+                      child: Padding(
+                        // Air inside each segment: with none, a scaled-down
+                        // Georgian label ran right up against its neighbour
+                        // and the three read as one smear of text.
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
                           duration: const Duration(milliseconds: 200),
                           style: TextStyle(
                             fontSize: 12.5,
@@ -668,7 +766,8 @@ class SegmentedSwitch extends StatelessWidget {
                           // reading "პროდუქტ…" is a segment nobody can use,
                           // and Georgian runs about half again as long as the
                           // English it is translated from.
-                          child: SegmentLabel(label),
+                            child: SegmentLabel(label),
+                          ),
                         ),
                       ),
                     ),

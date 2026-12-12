@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,52 +12,242 @@ import '../../models/inventory.dart';
 import '../../models/me.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
-import '../shell/app_shell.dart' show kNavClearance;
 import '../dashboard/dashboard_screen.dart' show meProvider;
+import 'branches_screen.dart';
+import 'counts_screen.dart';
+import 'location_chip.dart';
+import 'movements_screen.dart';
+import 'paged_list.dart';
+import 'product_stock_sheet.dart';
 import 'scanner_screen.dart';
-import 'stocktake_screen.dart';
-import 'stock_adjust_sheet.dart';
-import 'transfer_screen.dart';
+import 'transfers_screen.dart';
 
-enum StockFilter { all, low, out }
+enum StockFilter {
+  all(StockStatusFilter.all),
+  low(StockStatusFilter.low),
+  out(StockStatusFilter.out);
+
+  const StockFilter(this.status);
+
+  /// The server does the filtering — a phone cannot hold a 5000-product
+  /// catalogue to filter it locally, and the old screen only ever filtered
+  /// the page it had.
+  final StockStatusFilter status;
+}
 
 // autoDispose so the filter, and the store-specific location id below,
 // reset when the shell unmounts on sign-out — they must not carry over into
 // the next store, whose locations are different rows entirely.
 final stockFilterProvider = StateProvider.autoDispose((_) => StockFilter.all);
 
-/// null = every location pooled, which is what the pre-locations API returns.
+/// The branch every inventory screen is looking at. null = every location
+/// pooled, which is also what the pre-locations API returns.
 final selectedLocationProvider = StateProvider.autoDispose<String?>((_) => null);
 
 final locationsProvider =
     StreamProvider((ref) => ref.watch(locationRepositoryProvider).listLive());
 
-final stockListProvider = StreamProvider<List<ProductStock>>((ref) {
-  final repo = ref.watch(stockRepositoryProvider);
-  final locationId = ref.watch(selectedLocationProvider);
+/// Bumped by anything that writes a stock number — an adjustment, a scan, a
+/// transfer, an applied count, the offline queue draining. The balances list
+/// watches it and starts its paging again, which is what `invalidate` used to
+/// do for the stream this replaced.
+///
+/// Not autoDispose: the writers are screens pushed over the tab, and a counter
+/// that resets itself while nobody watches would swallow the refresh.
+final stockReloadProvider = StateProvider((_) => 0);
 
-  return switch (ref.watch(stockFilterProvider)) {
-    StockFilter.all => repo.allLive(locationId: locationId),
-    StockFilter.low => repo.lowStockLive(threshold: 10, locationId: locationId),
-    StockFilter.out => repo.outOfStockLive(locationId: locationId),
-  };
-});
+void reloadStock(WidgetRef ref) =>
+    ref.read(stockReloadProvider.notifier).state++;
 
 final stockSearchProvider = StateProvider.autoDispose<String>((_) => '');
 
-class InventoryScreen extends ConsumerWidget {
+/// The parts of inventory, as the web admin's tabs — but a phone has no room
+/// for a tab bar on top of filters, so they hang off the page name the way
+/// the catalog sections hang off Products.
+enum InventorySection {
+  balances,
+  movements,
+  transfers,
+  counts,
+  branches;
+
+  String title(L l) => switch (this) {
+    InventorySection.balances => l.invBalances,
+    InventorySection.movements => l.invMovements,
+    InventorySection.transfers => l.invTransfers,
+    InventorySection.counts => l.invCounts,
+    InventorySection.branches => l.invBranches,
+  };
+
+  IconData get icon => switch (this) {
+    InventorySection.balances => Icons.inventory_2_outlined,
+    InventorySection.movements => Icons.history,
+    InventorySection.transfers => Icons.swap_horiz,
+    InventorySection.counts => Icons.fact_check_outlined,
+    InventorySection.branches => Icons.warehouse_outlined,
+  };
+}
+
+/// Hangs the section list under the page name. [current] is the section the
+/// caller is already showing, which is marked and does nothing when tapped.
+///
+/// Every section but balances is a pushed screen, so Back always returns to
+/// the tab — one level deep, never a stack of sections on top of each other.
+Future<void> inventorySwitcher(
+  BuildContext titleContext,
+  InventorySection current,
+) async {
+  final l = titleContext.l;
+  final c = titleContext.c;
+  final box = titleContext.findRenderObject() as RenderBox?;
+  final overlay =
+      Navigator.of(titleContext).overlay!.context.findRenderObject() as RenderBox;
+
+  if (box == null) return;
+
+  final origin = box.localToGlobal(Offset(0, box.size.height + 6), ancestor: overlay);
+
+  final picked = await showMenu<InventorySection>(
+    context: titleContext,
+    color: c.card,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(color: c.border),
+    ),
+    position: RelativeRect.fromLTRB(
+      origin.dx,
+      origin.dy,
+      overlay.size.width - origin.dx - 240,
+      0,
+    ),
+    constraints: const BoxConstraints(minWidth: 220),
+    items: [
+      for (final section in InventorySection.values)
+        PopupMenuItem(
+          value: section,
+          enabled: section != current,
+          height: 44,
+          child: _SwitcherRow(
+            icon: section.icon,
+            label: section.title(l),
+            selected: section == current,
+          ),
+        ),
+    ],
+  );
+
+  if (picked == null || picked == current || !titleContext.mounted) return;
+
+  final navigator = Navigator.of(titleContext);
+
+  // Balances is the tab itself: coming back to it means unwinding, not
+  // pushing a second copy of it under the first.
+  if (picked == InventorySection.balances) {
+    navigator.popUntil((route) => route.isFirst);
+
+    return;
+  }
+
+  if (current != InventorySection.balances) navigator.pop();
+
+  await navigator.push(
+    MaterialPageRoute(
+      builder: (_) => switch (picked) {
+        InventorySection.movements => const MovementsScreen(),
+        InventorySection.transfers => const TransfersScreen(),
+        InventorySection.counts => const CountsScreen(),
+        InventorySection.branches => const BranchesScreen(),
+        InventorySection.balances => const SizedBox.shrink(),
+      },
+    ),
+  );
+}
+
+class _SwitcherRow extends StatelessWidget {
+  const _SwitcherRow({
+    required this.icon,
+    required this.label,
+    required this.selected,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final tint = selected ? c.primary : c.textSecondary;
+
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: tint),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? c.primary : c.text,
+            ),
+          ),
+        ),
+        if (selected) Icon(Icons.check, size: 16, color: c.primary),
+      ],
+    );
+  }
+}
+
+/// Balances: what each product has where, which is the screen an operator
+/// opens first and the one the rest of inventory hangs off.
+///
+/// Reads the web admin's stock table (`api/admin/stock-locations/stock`), not
+/// the pooled `Stock/get-all-stocks` it used to: that one answers numbers and
+/// nothing else, and a shelf is found by its picture long before it is found
+/// by its name. The same read brings the SKU and the per-branch cells, so a
+/// row can say "8 · Main warehouse" without a second request per product.
+class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InventoryScreen> createState() => _InventoryScreenState();
+}
+
+class _InventoryScreenState extends ConsumerState<InventoryScreen> {
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  /// The search is the server's now, so a keystroke is a request. Waiting out
+  /// the typing is the difference between one request and eleven.
+  void _search(String term) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) ref.read(stockSearchProvider.notifier).state = term.trim();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l;
-    final stock = ref.watch(stockListProvider);
     final filter = ref.watch(stockFilterProvider);
-    final query = ref.watch(stockSearchProvider).toLowerCase();
+    final query = ref.watch(stockSearchProvider);
+    final locationId = ref.watch(selectedLocationProvider);
+    final reload = ref.watch(stockReloadProvider);
+    final repo = ref.watch(inventoryRepositoryProvider);
+    final locations = ref.watch(locationsProvider).value ?? const <StockLocation>[];
     final canManage = ref.watch(meProvider).value?.can(Perm.products) ?? false;
 
     return AppScaffold(
       title: l.inventory,
+      onTitleTap: (titleContext) =>
+          inventorySwitcher(titleContext, InventorySection.balances),
       actions: [
         IconButton(
           tooltip: l.scanBarcode,
@@ -68,20 +260,23 @@ class InventoryScreen extends ConsumerWidget {
           icon: const Icon(Icons.qr_code_scanner),
         ),
         IconButton(
-          tooltip: l.stocktake,
+          tooltip: l.invCounts,
           onPressed: () {
             HapticFeedback.lightImpact();
             Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const StocktakeScreen()),
+              MaterialPageRoute(builder: (_) => const CountsScreen()),
             );
           },
           icon: const Icon(Icons.fact_check_outlined),
         ),
         IconButton(
           tooltip: l.transferStock,
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const TransferScreen()),
-          ),
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const TransfersScreen()),
+            );
+          },
           icon: const Icon(Icons.swap_horiz),
         ),
         const SizedBox(width: 4),
@@ -91,7 +286,7 @@ class InventoryScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
-              onChanged: (v) => ref.read(stockSearchProvider.notifier).state = v,
+              onChanged: _search,
               decoration: InputDecoration(
                 hintText: l.search,
                 prefixIcon: const Icon(Icons.search),
@@ -100,73 +295,40 @@ class InventoryScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                for (final f in StockFilter.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(switch (f) {
-                        StockFilter.all => l.allStock,
-                        StockFilter.low => l.lowStock,
-                        StockFilter.out => l.outOfStock,
-                      }),
-                      selected: filter == f,
-                      showCheckmark: false,
-                      onSelected: (_) =>
-                          ref.read(stockFilterProvider.notifier).state = f,
-                    ),
-                  ),
-                const _LocationPicker(),
-              ],
-            ),
+          FilterBar(
+            // Short words: three Georgian phrases plus a branch pill do not
+            // fit one phone-wide control, and "მთელი მარაგი" says no more
+            // than "ყველა" does above a list of stock.
+            labels: [l.all, l.lowStockShort, l.outOfStock],
+            selected: filter.index,
+            onSelect: (i) => ref.read(stockFilterProvider.notifier).state =
+                StockFilter.values[i],
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                ref.invalidate(stockListProvider);
-                await ref.read(stockListProvider.future);
-              },
-              child: AsyncView(
-                value: stock,
-                onRetry: () => ref.invalidate(stockListProvider),
-                data: (list) {
-                  final filtered = query.isEmpty
-                      ? list
-                      : list
-                          .where((s) =>
-                              s.productName.toLowerCase().contains(query))
-                          .toList();
-
-                  if (filtered.isEmpty) {
-                    return EmptyState(
-                      message: l.noResults,
-                      icon: Icons.inventory_2_outlined,
-                    );
-                  }
-
-                  return ListView.separated(
-                    // Full-width rows with a hairline between them, not a
-                    // stack of cards: a stock list is a table of numbers and
-                    // reads like one.
-                    padding: const EdgeInsets.only(bottom: kNavClearance),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) => Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 16,
-                      color: context.c.border,
-                    ),
-                    itemBuilder: (_, i) => _StockRow(
-                      stock: filtered[i],
-                      enabled: canManage,
-                    ),
-                  );
-                },
+            child: PagedList<StockOverviewRow>(
+              // The filters are the identity of the list: change one and the
+              // paging starts again rather than appending to the old rows.
+              key: ValueKey('$query|${filter.name}|$locationId|$reload'),
+              fetch: (page) => repo.stockOverview(
+                search: query,
+                locationId: locationId,
+                status: filter.status,
+                page: page,
+              ),
+              emptyMessage: l.noResults,
+              emptyIcon: Icons.inventory_2_outlined,
+              separator: (context) => Divider(
+                height: 1,
+                thickness: 1,
+                indent: 16,
+                color: context.c.border,
+              ),
+              itemBuilder: (context, row) => _StockRow(
+                row: row,
+                locations: locations,
+                locationId: locationId,
+                canManage: canManage,
               ),
             ),
           ),
@@ -176,104 +338,85 @@ class InventoryScreen extends ConsumerWidget {
   }
 }
 
-class _LocationPicker extends ConsumerWidget {
-  const _LocationPicker();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l;
-    final locations = ref.watch(locationsProvider).value;
-    final selected = ref.watch(selectedLocationProvider);
-
-    // Single-location tenants do not need the control at all.
-    if (locations == null || locations.length < 2) return const SizedBox.shrink();
-
-    final current =
-        locations.where((loc) => loc.id == selected).firstOrNull;
-
-    return PopupMenuButton<String?>(
-      onSelected: (v) => ref.read(selectedLocationProvider.notifier).state = v,
-      itemBuilder: (_) => [
-        PopupMenuItem(value: null, child: Text(l.allLocations)),
-        for (final loc in locations)
-          PopupMenuItem(
-            value: loc.id,
-            child: Row(
-              children: [
-                Text(loc.name),
-                if (loc.isWebSource) ...[
-                  const SizedBox(width: 6),
-                  Icon(Icons.language, size: 14, color: context.c.textMuted),
-                ],
-              ],
-            ),
-          ),
-      ],
-      child: Chip(
-        avatar: const Icon(Icons.warehouse_outlined, size: 16),
-        label: Text(current?.name ?? l.allLocations),
-      ),
-    );
-  }
-}
-
-/// One product's stock as a single line of table: name and where it sits on
-/// the left, the available count on the right, coloured only when the number
-/// is the problem.
+/// One product as a line of table: its picture, its name and where the units
+/// sit on the left; the number on the right, coloured only when the number is
+/// the problem.
 ///
-/// The count carries the state on its own. The earlier row wrapped each item
-/// in a card, painted a coloured bar down its side and stacked three sizes of
-/// grey text under the name — four signals for one number.
-class _StockRow extends ConsumerWidget {
-  const _StockRow({required this.stock, required this.enabled});
+/// With a branch picked the row is about that branch. With none picked it is
+/// the pooled total, and the line underneath names the branches that actually
+/// hold it — "where is this" answered without a tap.
+class _StockRow extends StatelessWidget {
+  const _StockRow({
+    required this.row,
+    required this.locations,
+    required this.locationId,
+    required this.canManage,
+  });
 
-  final ProductStock stock;
-  final bool enabled;
+  final StockOverviewRow row;
+  final List<StockLocation> locations;
+  final String? locationId;
+  final bool canManage;
+
+  String _nameOf(String id) =>
+      locations.where((loc) => loc.id == id).firstOrNull?.name ?? '';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.c;
     final l = context.l;
 
-    final isOut = stock.availableQuantity <= 0;
-    final isLow = !isOut && stock.availableQuantity <= 10;
+    final cell = locationId == null ? null : row.cellAt(locationId!);
+    final available = cell?.available ?? row.available;
+    final reserved = cell?.reserved ?? row.reserved;
+
+    final isOut = available <= 0;
+    final isLow = !isOut && available <= InventoryRepository.lowStockThreshold;
     final colour = isOut ? c.error : (isLow ? c.warning : c.text);
 
-    // On hand is only worth a line of its own when it differs from available,
-    // which is exactly when something is reserved.
+    // Where it is: the picked branch, or the branches that hold it. Reserved
+    // is only worth saying when something is actually promised away.
+    final where = cell != null
+        ? _nameOf(locationId!)
+        : row.stockedAt.map((held) => _nameOf(held.locationId)).join(', ');
+
     final detail = [
-      if (stock.reservedQuantity > 0)
-        '${l.onHand} ${stock.quantity} · ${l.reserved} ${stock.reservedQuantity}',
-      if (stock.locationName != null) stock.locationName!,
+      if ((row.sku ?? '').isNotEmpty) row.sku!,
+      if (where.isNotEmpty) where,
+      if (reserved > 0) '${l.reserved} $reserved',
     ].join('  ·  ');
 
     return InkWell(
-      onTap: enabled
-          ? () => showStockAdjustSheet(
-                context,
-                productId: stock.productId,
-                productName: stock.productName,
-                currentQuantity: stock.quantity,
-                locationId: stock.locationId ?? ref.read(selectedLocationProvider),
-              )
-          : null,
+      // Tapping a row opens what that product has where, with the ledger and
+      // the adjust control behind it — reading comes before writing, and the
+      // row used to go straight to a write.
+      onTap: () => showProductStockSheet(
+        context,
+        productId: row.productId,
+        productName: row.name,
+        canManage: canManage,
+        sku: row.sku,
+        image: row.image,
+      ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 12, enabled ? 8 : 16, 12),
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         child: Row(
           children: [
+            EntityThumb(path: row.image, size: 44),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    stock.productName,
+                    row.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       height: 1.2,
-                      color: c.text,
+                      color: row.isActive ? c.text : c.textMuted,
                     ),
                   ),
                   if (detail.isNotEmpty) ...[
@@ -293,7 +436,7 @@ class _StockRow extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${stock.availableQuantity}',
+                  '$available',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -313,7 +456,7 @@ class _StockRow extends ConsumerWidget {
                 ),
               ],
             ),
-            if (enabled) Icon(Icons.chevron_right, size: 18, color: c.textDisabled),
+            Icon(Icons.chevron_right, size: 18, color: c.textDisabled),
           ],
         ),
       ),

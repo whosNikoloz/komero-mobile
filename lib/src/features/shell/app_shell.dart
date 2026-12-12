@@ -72,7 +72,7 @@ class _AppShellState extends ConsumerState<AppShell>
 
     // What just landed is not what the screens are showing.
     ref.invalidate(ordersProvider);
-    ref.invalidate(stockListProvider);
+    reloadStock(ref);
   }
 
   @override

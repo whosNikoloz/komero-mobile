@@ -7,7 +7,7 @@ import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/common.dart';
-import 'inventory_screen.dart' show stockListProvider;
+import 'inventory_screen.dart' show reloadStock;
 
 enum AdjustMode { add, remove, set }
 
@@ -113,7 +113,7 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
         ),
       };
 
-      ref.invalidate(stockListProvider);
+      reloadStock(ref);
 
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(l.stockUpdated)));
