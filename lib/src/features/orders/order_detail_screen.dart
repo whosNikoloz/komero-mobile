@@ -128,16 +128,50 @@ class _OrderBody extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // A company order is billed to the company, so the company is
+                // the name on the card and the person is the contact under it.
                 Text(
-                  order.customer!.fullName.isEmpty
-                      ? l.guestOrder
-                      : order.customer!.fullName,
+                  order.isCompany && order.companyLabel.isNotEmpty
+                      ? order.companyLabel
+                      : order.customer!.fullName.isEmpty
+                          ? l.guestOrder
+                          : order.customer!.fullName,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: c.text,
                   ),
                 ),
+                if (order.isCompany) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.business_outlined,
+                        size: 14,
+                        color: c.textMuted,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          (order.companyIdCode ?? '').isEmpty
+                              ? l.legalEntity
+                              : '${l.legalEntity} · ${l.companyIdCode}: '
+                                  '${order.companyIdCode}',
+                          style:
+                              TextStyle(fontSize: 12, color: c.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (order.customer!.fullName.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      order.customer!.fullName,
+                      style: TextStyle(fontSize: 13, color: c.textSecondary),
+                    ),
+                  ],
+                ],
                 if (order.customer!.email.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(

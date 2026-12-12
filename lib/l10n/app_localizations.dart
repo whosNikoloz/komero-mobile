@@ -963,6 +963,18 @@ abstract class L {
   /// **'Guest order'**
   String get guestOrder;
 
+  /// No description provided for @legalEntity.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal entity'**
+  String get legalEntity;
+
+  /// No description provided for @companyIdCode.
+  ///
+  /// In en, this message translates to:
+  /// **'ID code'**
+  String get companyIdCode;
+
   /// No description provided for @inventory.
   ///
   /// In en, this message translates to:

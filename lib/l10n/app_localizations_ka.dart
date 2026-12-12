@@ -487,6 +487,12 @@ class LKa extends L {
   String get guestOrder => 'სტუმრის შეკვეთა';
 
   @override
+  String get legalEntity => 'იურიდიული პირი';
+
+  @override
+  String get companyIdCode => 'ს/კ';
+
+  @override
   String get inventory => 'მარაგი';
 
   @override

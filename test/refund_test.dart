@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:komero_mobile/src/features/orders/order_filter.dart';
 import 'package:komero_mobile/src/models/order.dart';
 
 void main() {
@@ -43,9 +44,49 @@ void main() {
     });
   });
 
+  group('company orders', () {
+    Map<String, dynamic> order(Map<String, dynamic> over) => {
+          'id': 'o1',
+          'total': 100,
+          'orderItems': const [],
+          ...over,
+        };
+
+    test('a legal-entity detail carries the form, name and code', () {
+      final d = OrderDetail.fromJson(order({
+        'customerType': 1,
+        'legalForm': 1,
+        'companyName': 'Acme',
+        'companyIdCode': '123456789',
+      }));
+
+      expect(d.isCompany, isTrue);
+      expect(d.legalForm, LegalForm.llc);
+      expect(d.companyLabel, 'შპს Acme');
+      expect(d.companyIdCode, '123456789');
+    });
+
+    test('an individual order is not a company one', () {
+      final d = OrderDetail.fromJson(order({'customerType': 0}));
+
+      expect(d.isCompany, isFalse);
+      expect(d.legalForm, isNull);
+      expect(d.companyLabel, '');
+    });
+
+    test('the summary knows it too, so the list can filter on it', () {
+      final company = OrderSummary.fromJson(order({'customerType': 1}));
+      final person = OrderSummary.fromJson(order({'customerType': 0}));
+
+      expect(const OrderFilter(onlyCompany: true).matches(company), isTrue);
+      expect(const OrderFilter(onlyCompany: true).matches(person), isFalse);
+      expect(const OrderFilter().matches(person), isTrue);
+    });
+  });
+
   group('RefundResult.canRefund', () {
-    test('offers the refund for the three gateways that support it', () {
-      for (final p in ['UnitedPayment', 'BOG', 'Flitt', 'bog']) {
+    test('offers the refund for every gateway that supports it', () {
+      for (final p in ['UnitedPayment', 'BOG', 'Flitt', 'Keepz', 'bog']) {
         expect(
           RefundResult.canRefund(provider: p, paymentStatus: 'Succeeded'),
           isTrue,

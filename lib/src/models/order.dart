@@ -93,6 +93,7 @@ class OrderSummary {
     this.coverImage,
     this.isGuestOrder = false,
     this.hasPreOrder = false,
+    this.isCompany = false,
   });
 
   final String id;
@@ -113,6 +114,11 @@ class OrderSummary {
   /// order can ship. The web admin badges the row for the same reason.
   final bool hasPreOrder;
 
+  /// `customerType` 1: billed to a company, not a person. The summary's
+  /// `customerName` already arrives as "შპს ალფა"; the detail carries the
+  /// legal form and identification code.
+  final bool isCompany;
+
   bool get isPos => channel == OrderChannel.pos;
 
   factory OrderSummary.fromJson(Map<String, dynamic> j) {
@@ -122,9 +128,13 @@ class OrderSummary {
       id: '${j['id']}',
       date: DateTime.tryParse('${j['date']}'),
       status: OrderStatus.fromWire(j['status']),
-      items: (j['items'] ?? 0) is int
-          ? j['items'] as int
-          : int.tryParse('${j['items']}') ?? 0,
+      // `?? 0` has to come last: the ternary used to test the defaulted value
+      // and then cast the raw one, so a payload with no `items` threw.
+      items: switch (j['items']) {
+        final int n => n,
+        final num n => n.toInt(),
+        final Object? v => int.tryParse('$v') ?? 0,
+      },
       total: (j['total'] ?? 0) as num,
       subtotal: (j['subtotal'] ?? 0) as num,
       tax: (j['tax'] ?? 0) as num,
@@ -138,6 +148,7 @@ class OrderSummary {
           : '${(images.first as Map)['imagePath']}',
       isGuestOrder: j['isGuestOrder'] == true,
       hasPreOrder: j['hasPreOrder'] == true,
+      isCompany: j['customerType'] == 1,
     );
   }
 }
@@ -179,6 +190,29 @@ class OrderItem {
         sku: j['sku'] as String?,
         image: j['image'] as String?,
       );
+}
+
+/// A company buyer's legal form. Integer on the wire, like every other enum
+/// here; the abbreviation is what the web admin prints before the name.
+enum LegalForm {
+  llc(1, 'შპს'),
+  jsc(2, 'სს'),
+  individualEntrepreneur(3, 'ი/მ');
+
+  const LegalForm(this.wire, this.abbreviation);
+
+  final int wire;
+  final String abbreviation;
+
+  static LegalForm? fromWire(Object? v) {
+    final n = v is int ? v : int.tryParse('$v');
+
+    for (final f in values) {
+      if (f.wire == n) return f;
+    }
+
+    return null;
+  }
 }
 
 class OrderCustomer {
@@ -256,6 +290,10 @@ class OrderDetail extends OrderSummary {
     this.paymentProvider,
     this.customer,
     this.trackingSteps = const [],
+    super.isCompany,
+    this.legalForm,
+    this.companyName,
+    this.companyIdCode,
   });
 
   final List<OrderItem> orderItems;
@@ -280,6 +318,19 @@ class OrderDetail extends OrderSummary {
 
   /// Oldest first, as the backend sends it.
   final List<TrackingStep> trackingSteps;
+
+  /// A company buyer's legal form, name and identification code — they
+  /// replace the person's name on the customer card, the way the web admin
+  /// shows it. An individual entrepreneur's code arrives masked.
+  final LegalForm? legalForm;
+  final String? companyName;
+  final String? companyIdCode;
+
+  /// "შპს Acme" — the abbreviation the backend writes before the name.
+  String get companyLabel => [
+        legalForm?.abbreviation ?? '',
+        companyName ?? '',
+      ].where((part) => part.isNotEmpty).join(' ');
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
     final base = OrderSummary.fromJson(j);
@@ -316,6 +367,10 @@ class OrderDetail extends OrderSummary {
       trackingSteps: ((j['trackingSteps'] ?? const []) as List)
           .map((e) => TrackingStep.fromJson(e as Map))
           .toList(),
+      isCompany: base.isCompany,
+      legalForm: LegalForm.fromWire(j['legalForm']),
+      companyName: j['companyName'] as String?,
+      companyIdCode: j['companyIdCode'] as String?,
     );
   }
 }
@@ -412,7 +467,12 @@ class RefundResult {
   final String? confirmToken;
 
   /// The gateways a refund can be sent to from here.
-  static const refundableProviders = {'unitedpayment', 'bog', 'flitt'};
+  static const refundableProviders = {
+    'unitedpayment',
+    'bog',
+    'flitt',
+    'keepz',
+  };
 
   /// Payment states that still hold money we could send back.
   static const refundablePaymentStatuses = {'succeeded', 'partialreturned'};

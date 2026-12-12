@@ -485,6 +485,12 @@ class LEn extends L {
   String get guestOrder => 'Guest order';
 
   @override
+  String get legalEntity => 'Legal entity';
+
+  @override
+  String get companyIdCode => 'ID code';
+
+  @override
   String get inventory => 'Inventory';
 
   @override

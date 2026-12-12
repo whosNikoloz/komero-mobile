@@ -200,6 +200,8 @@
   "markRefunded": "Mark as refunded",
   "refundWarning": "This records the refund in Komero. Move the money in your payment provider separately.",
   "guestOrder": "Guest order",
+  "legalEntity": "Legal entity",
+  "companyIdCode": "ID code",
   "inventory": "Inventory",
   "scanBarcode": "Scan barcode",
   "scanToFind": "Scan a barcode to find a product",

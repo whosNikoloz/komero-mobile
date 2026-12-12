@@ -48,6 +48,7 @@ class OrderFilter {
     this.maxTotal,
     this.onlyGuest = false,
     this.onlyPreOrder = false,
+    this.onlyCompany = false,
   });
 
   final OrderChannel? channel;
@@ -67,6 +68,10 @@ class OrderFilter {
   final bool onlyGuest;
   final bool onlyPreOrder;
 
+  /// Company (legal entity) orders — the ones that need an invoice made out
+  /// to the company.
+  final bool onlyCompany;
+
   int get activeCount => [
         channel != null,
         statuses.isNotEmpty,
@@ -74,6 +79,7 @@ class OrderFilter {
         minTotal != null || maxTotal != null,
         onlyGuest,
         onlyPreOrder,
+        onlyCompany,
       ].where((on) => on).length;
 
   /// True when the channel changed, which is the only part that needs a refetch.
@@ -83,6 +89,7 @@ class OrderFilter {
     if (statuses.isNotEmpty && !statuses.contains(order.status)) return false;
     if (onlyGuest && !order.isGuestOrder) return false;
     if (onlyPreOrder && !order.hasPreOrder) return false;
+    if (onlyCompany && !order.isCompany) return false;
     if (minTotal != null && order.total < minTotal!) return false;
     if (maxTotal != null && order.total > maxTotal!) return false;
 
@@ -114,6 +121,7 @@ class OrderFilter {
     num? maxTotal,
     bool? onlyGuest,
     bool? onlyPreOrder,
+    bool? onlyCompany,
     bool clearChannel = false,
     bool clearMinTotal = false,
     bool clearMaxTotal = false,
@@ -128,6 +136,7 @@ class OrderFilter {
         maxTotal: clearMaxTotal ? null : (maxTotal ?? this.maxTotal),
         onlyGuest: onlyGuest ?? this.onlyGuest,
         onlyPreOrder: onlyPreOrder ?? this.onlyPreOrder,
+        onlyCompany: onlyCompany ?? this.onlyCompany,
       );
 }
 

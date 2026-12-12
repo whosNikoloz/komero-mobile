@@ -143,6 +143,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
     final on = [
       if (_draft.onlyGuest) l.guestOrder,
       if (_draft.onlyPreOrder) l.preOrder,
+      if (_draft.onlyCompany) l.legalEntity,
     ];
 
     return on.isEmpty ? null : on.join(', ');
@@ -358,6 +359,12 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
                 selected: _draft.onlyPreOrder,
                 showCheckmark: false,
                 onSelected: (on) => _set(_draft.copyWith(onlyPreOrder: on)),
+              ),
+              FilterChip(
+                label: Text(l.legalEntity),
+                selected: _draft.onlyCompany,
+                showCheckmark: false,
+                onSelected: (on) => _set(_draft.copyWith(onlyCompany: on)),
               ),
             ],
           ),

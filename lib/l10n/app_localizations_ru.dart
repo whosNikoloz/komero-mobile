@@ -494,6 +494,12 @@ class LRu extends L {
   String get guestOrder => 'Заказ без аккаунта';
 
   @override
+  String get legalEntity => 'Юридическое лицо';
+
+  @override
+  String get companyIdCode => 'ИНН';
+
+  @override
   String get inventory => 'Склад';
 
   @override
