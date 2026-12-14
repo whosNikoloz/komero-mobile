@@ -8,6 +8,7 @@ import '../../widgets/app_scaffold.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
+import '../../widgets/select.dart';
 
 final promotionsProvider = FutureProvider<List<Promotion>>(
   (ref) => ref.watch(promotionRepositoryProvider).list(),
@@ -156,19 +157,27 @@ class _PromotionTileState extends ConsumerState<_PromotionTile> {
               height: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : PopupMenuButton<String>(
-              icon: Icon(Icons.more_horiz, color: c.textMuted),
-              onSelected: (action) => switch (action) {
-                'pause' => _run((repo) => repo.pause(p.id)),
-                'resume' => _run((repo) => repo.activate(p.id)),
-                _ => _run((repo) => repo.archive(p.id)),
-              },
-              itemBuilder: (_) => [
+          : MoreMenuButton(
+              title: p.name,
+              actions: [
                 if (p.status.canPause)
-                  PopupMenuItem(value: 'pause', child: Text(l.pause)),
+                  MenuAction(
+                    label: l.pause,
+                    icon: Icons.pause_circle_outline,
+                    onSelected: () => _run((repo) => repo.pause(p.id)),
+                  ),
                 if (p.status.canResume)
-                  PopupMenuItem(value: 'resume', child: Text(l.activate)),
-                PopupMenuItem(value: 'archive', child: Text(l.archive)),
+                  MenuAction(
+                    label: l.activate,
+                    icon: Icons.play_circle_outline,
+                    onSelected: () => _run((repo) => repo.activate(p.id)),
+                  ),
+                MenuAction(
+                  label: l.archive,
+                  icon: Icons.archive_outlined,
+                  destructive: true,
+                  onSelected: () => _run((repo) => repo.archive(p.id)),
+                ),
               ],
             ),
     );

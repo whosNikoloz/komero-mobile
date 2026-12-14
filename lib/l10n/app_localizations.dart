@@ -1623,11 +1623,53 @@ abstract class L {
   /// **'Choose from library'**
   String get chooseFromLibrary;
 
+  /// No description provided for @photoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added'**
+  String get photoAdded;
+
+  /// No description provided for @deletePhotoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this photo?'**
+  String get deletePhotoConfirm;
+
+  /// No description provided for @photoDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo deleted'**
+  String get photoDeleted;
+
   /// No description provided for @setAsCover.
   ///
   /// In en, this message translates to:
   /// **'Set as cover'**
   String get setAsCover;
+
+  /// No description provided for @coverPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get coverPhoto;
+
+  /// No description provided for @coverSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover photo updated'**
+  String get coverSet;
+
+  /// No description provided for @photoStripHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for options · hold to drag'**
+  String get photoStripHint;
+
+  /// No description provided for @photoOrderNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but the photo order didn\'t stick'**
+  String get photoOrderNotSaved;
 
   /// No description provided for @initialStock.
   ///
@@ -2870,6 +2912,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Unlock'**
   String get unlock;
+
+  /// No description provided for @pinCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a PIN'**
+  String get pinCreate;
+
+  /// No description provided for @pinCreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll enter this PIN whenever Face ID doesn\'t work'**
+  String get pinCreateHint;
+
+  /// No description provided for @pinConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN again'**
+  String get pinConfirm;
+
+  /// No description provided for @pinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The PINs didn\'t match — try again'**
+  String get pinMismatch;
+
+  /// No description provided for @pinEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your PIN'**
+  String get pinEnter;
+
+  /// No description provided for @pinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN'**
+  String get pinWrong;
+
+  /// No description provided for @pinTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts — try again in {seconds} s'**
+  String pinTooMany(int seconds);
 
   /// No description provided for @savedOffline.
   ///

@@ -15,7 +15,8 @@ import '../../widgets/app_scaffold.dart';
 import '../../widgets/branding.dart';
 import '../../widgets/common.dart';
 import '../../widgets/skeleton.dart';
-import '../inventory/inventory_screen.dart' show StockFilter, stockFilterProvider;
+import '../inventory/inventory_screen.dart'
+    show StockFilter, stockFilterProvider;
 import '../shell/app_shell.dart' show kNavClearance, navIndexProvider;
 import 'behavior_screen.dart';
 import 'sales_export.dart';
@@ -24,11 +25,13 @@ import 'stats_range.dart';
 // Cached-then-fresh (see KomeroApi.cached): each of these paints the last
 // answer in the first frame and replaces it when the network lands, so opening
 // the app shows the shop instead of three spinners.
-final meProvider =
-    StreamProvider((ref) => ref.watch(authRepositoryProvider).meLive());
+final meProvider = StreamProvider(
+  (ref) => ref.watch(authRepositoryProvider).meLive(),
+);
 
-final summaryProvider =
-    StreamProvider((ref) => ref.watch(statsRepositoryProvider).summaryLive());
+final summaryProvider = StreamProvider(
+  (ref) => ref.watch(statsRepositoryProvider).summaryLive(),
+);
 
 final dashboardProvider = StreamProvider((ref) {
   final range = ref.watch(statsRangeProvider);
@@ -70,10 +73,7 @@ class DashboardScreen extends ConsumerWidget {
       // in the top-left corner that looked like something had failed to
       // load.
       titleWidget: StoreIdentity(fallbackTitle: l.dashboard, onDark: true),
-      actions: [
-        const _LivePill(),
-        const SizedBox(width: 12),
-      ],
+      actions: [const _LivePill(), const SizedBox(width: 12)],
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(summaryProvider);
@@ -86,7 +86,10 @@ class DashboardScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(meProvider),
           data: (me) => me.can(Perm.analytics)
               ? const _DashboardBody()
-              : EmptyState(message: l.permissionDenied, icon: Icons.lock_outline),
+              : EmptyState(
+                  message: l.permissionDenied,
+                  icon: Icons.lock_outline,
+                ),
         ),
       ),
     );
@@ -145,14 +148,17 @@ class _LivePillState extends ConsumerState<_LivePill>
       child: Row(
         children: [
           FadeTransition(
-            opacity: Tween(begin: 1.0, end: 0.35).animate(
-              CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),
-            ),
+            opacity: Tween(
+              begin: 1.0,
+              end: 0.35,
+            ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
             child: Container(
               width: 7,
               height: 7,
-              decoration:
-                  BoxDecoration(color: c.success, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: c.success,
+                shape: BoxShape.circle,
+              ),
             ),
           ),
           const SizedBox(width: 7),
@@ -291,7 +297,10 @@ class _DashboardBody extends ConsumerWidget {
                       ),
                       _MetricRow(
                         label: l.customers,
-                        value: compactNumber(s.totalCustomers.value, locale: tag),
+                        value: compactNumber(
+                          s.totalCustomers.value,
+                          locale: tag,
+                        ),
                         deltaPercent: s.totalCustomers.changePercentage,
                         isLast: true,
                       ),
@@ -306,11 +315,16 @@ class _DashboardBody extends ConsumerWidget {
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
-                      for (var i = 0; i < d.topSellingProducts.length.clamp(0, 5); i++)
+                      for (
+                        var i = 0;
+                        i < d.topSellingProducts.length.clamp(0, 5);
+                        i++
+                      )
                         _TopProductRow(
                           rank: i + 1,
                           product: d.topSellingProducts[i],
-                          isLast: i == d.topSellingProducts.length.clamp(0, 5) - 1,
+                          isLast:
+                              i == d.topSellingProducts.length.clamp(0, 5) - 1,
                         ),
                     ],
                   ),
@@ -327,10 +341,15 @@ class _DashboardBody extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Column(
                     children: [
-                      for (final (i, st) in _ranked(d.orders.statusBreakdown).indexed)
+                      for (final (i, st) in _ranked(
+                        d.orders.statusBreakdown,
+                      ).indexed)
                         _MetricRow(
-                          label: l.orderStatusLabel(OrderStatus.fromWire(st.status)),
-                          value: '${compactNumber(st.count, locale: tag)}'
+                          label: l.orderStatusLabel(
+                            OrderStatus.fromWire(st.status),
+                          ),
+                          value:
+                              '${compactNumber(st.count, locale: tag)}'
                               ' · ${st.percentage.toStringAsFixed(0)}%',
                           isLast: i == d.orders.statusBreakdown.length - 1,
                         ),
@@ -383,8 +402,11 @@ class _TodayPanel extends StatelessWidget {
   /// rather than an invented one.
   num? get _yesterday {
     final now = DateTime.now();
-    final day =
-        DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+    final day = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(const Duration(days: 1));
 
     for (final point in series) {
       final d = point.date.toLocal();
@@ -445,7 +467,11 @@ class _TodayPanel extends StatelessWidget {
                         child: Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: Shimmer(
-                            child: SkeletonBar(width: 168, height: 30, radius: 9),
+                            child: SkeletonBar(
+                              width: 168,
+                              height: 30,
+                              radius: 9,
+                            ),
                           ),
                         ),
                       )
@@ -486,19 +512,25 @@ class _TodayPanel extends StatelessWidget {
               Expanded(
                 child: _MiniStat(
                   label: l.orders,
-                  value: orders == null ? '—' : compactNumber(orders!, locale: tag),
+                  value: orders == null
+                      ? '—'
+                      : compactNumber(orders!, locale: tag),
                 ),
               ),
               Expanded(
                 child: _MiniStat(
                   label: l.sessions,
-                  value: b == null ? '—' : compactNumber(b.sessions, locale: tag),
+                  value: b == null
+                      ? '—'
+                      : compactNumber(b.sessions, locale: tag),
                 ),
               ),
               Expanded(
                 child: _MiniStat(
                   label: l.conversionRate,
-                  value: b == null ? '—' : '${b.conversionRate.toStringAsFixed(1)}%',
+                  value: b == null
+                      ? '—'
+                      : '${b.conversionRate.toStringAsFixed(1)}%',
                 ),
               ),
             ],
@@ -826,7 +858,11 @@ class _MiniStat extends StatelessWidget {
       children: [
         Text(
           value,
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: c.text),
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: c.text,
+          ),
         ),
         const SizedBox(height: 2),
         Text(
@@ -874,7 +910,8 @@ class _SalesChart extends StatelessWidget {
         maxY: maxY == 0 ? 1 : maxY * 1.2,
         gridData: FlGridData(
           drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(color: c.border, strokeWidth: 1),
+          getDrawingHorizontalLine: (_) =>
+              FlLine(color: c.border, strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
@@ -906,7 +943,8 @@ class _SalesChart extends StatelessWidget {
                 // final step and the end landed on top of each other and the
                 // right of the axis read "2/123/12". The end always wins; a
                 // step too close to it is dropped.
-                if (i != last && last - i < step) return const SizedBox.shrink();
+                if (i != last && last - i < step)
+                  return const SizedBox.shrink();
 
                 return Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -997,7 +1035,11 @@ class _TopProductRow extends StatelessWidget {
                   product.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: c.text),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: c.text,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -1009,7 +1051,11 @@ class _TopProductRow extends StatelessWidget {
           ),
           Text(
             money(product.revenue, locale: context.localeTag),
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.text),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: c.text,
+            ),
           ),
         ],
       ),
@@ -1112,9 +1158,9 @@ class _BehaviorLink extends StatelessWidget {
   }
 }
 
-void openBehavior(BuildContext context) => Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const BehaviorScreen()),
-    );
+void openBehavior(BuildContext context) => Navigator.of(
+  context,
+).push(MaterialPageRoute(builder: (_) => const BehaviorScreen()));
 
 /// Hands the period on screen to the OS share sheet as a CSV — which is how
 /// it reaches the bookkeeper, who does not have a Komero login and does not

@@ -835,7 +835,28 @@ class LEn extends L {
   String get chooseFromLibrary => 'Choose from library';
 
   @override
+  String get photoAdded => 'Photo added';
+
+  @override
+  String get deletePhotoConfirm => 'Delete this photo?';
+
+  @override
+  String get photoDeleted => 'Photo deleted';
+
+  @override
   String get setAsCover => 'Set as cover';
+
+  @override
+  String get coverPhoto => 'Cover';
+
+  @override
+  String get coverSet => 'Cover photo updated';
+
+  @override
+  String get photoStripHint => 'Tap for options · hold to drag';
+
+  @override
+  String get photoOrderNotSaved => 'Saved, but the photo order didn\'t stick';
 
   @override
   String get initialStock => 'Starting stock';
@@ -1559,6 +1580,30 @@ class LEn extends L {
 
   @override
   String get unlock => 'Unlock';
+
+  @override
+  String get pinCreate => 'Create a PIN';
+
+  @override
+  String get pinCreateHint =>
+      'You\'ll enter this PIN whenever Face ID doesn\'t work';
+
+  @override
+  String get pinConfirm => 'Enter the PIN again';
+
+  @override
+  String get pinMismatch => 'The PINs didn\'t match — try again';
+
+  @override
+  String get pinEnter => 'Enter your PIN';
+
+  @override
+  String get pinWrong => 'Wrong PIN';
+
+  @override
+  String pinTooMany(int seconds) {
+    return 'Too many attempts — try again in $seconds s';
+  }
 
   @override
   String get savedOffline => 'Saved — it will send when you are back online';

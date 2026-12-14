@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -85,6 +86,14 @@ class KomeroApi {
         onResponse: (response, handler) {
           // Operator JWTs have no refresh token — a 401 means re-login, so drop
           // the session here rather than letting every screen handle it.
+          final code = response.statusCode ?? 0;
+          if (code >= 400 && code != 401) {
+            final body = '${response.data}';
+            debugPrint('[authdbg] $code ${response.requestOptions.method} ${response.requestOptions.path} ${response.requestOptions.queryParameters} domain=${response.requestOptions.headers['X-Client-Domain']} body=${body.length > 300 ? body.substring(0, 300) : body}');
+          }
+          if (response.statusCode == 401) {
+            debugPrint('[authdbg] 401 ${response.requestOptions.method} ${response.requestOptions.path} sessionToken=${_session.token != null} sentAuth=${response.requestOptions.headers['Authorization'] != null} body=${response.data}');
+          }
           if (response.statusCode == 401 && _session.token != null) {
             _session.onUnauthorized();
           }
@@ -261,6 +270,7 @@ class KomeroApi {
     try {
       res = await run();
     } on DioException catch (e) {
+      debugPrint('[authdbg] dio ${e.type} ${e.requestOptions.method} ${e.requestOptions.path}: ${e.message} ${e.error}');
       throw ApiException(0, e.message ?? 'Network error');
     }
 

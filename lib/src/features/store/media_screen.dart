@@ -47,8 +47,9 @@ class MediaController extends AsyncNotifier<List<MediaAsset>> {
     _loadingMore = true;
 
     try {
-      final page =
-          await ref.read(mediaRepositoryProvider).assets(page: _page + 1);
+      final page = await ref
+          .read(mediaRepositoryProvider)
+          .assets(page: _page + 1);
 
       _page++;
       _lastPage = page;
@@ -83,8 +84,7 @@ class MediaController extends AsyncNotifier<List<MediaAsset>> {
   }
 }
 
-final mediaProvider =
-    AsyncNotifierProvider<MediaController, List<MediaAsset>>(
+final mediaProvider = AsyncNotifierProvider<MediaController, List<MediaAsset>>(
   MediaController.new,
 );
 
@@ -129,7 +129,9 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
       }
 
       ref.invalidate(mediaProvider);
-      messenger.showSnackBar(SnackBar(content: Text(l.uploaded(picked.length))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l.uploaded(picked.length))),
+      );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));
     } finally {
@@ -144,7 +146,8 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
     final action = await showKomeroSheet<String>(
       context,
       title: asset.fileName.isEmpty ? l.media : asset.fileName,
-      subtitle: '${formatBytes(asset.sizeBytes)}'
+      subtitle:
+          '${formatBytes(asset.sizeBytes)}'
           '${asset.folder.isEmpty ? '' : ' · ${asset.folder}'}',
       builder: (context) => ClipRRect(
         borderRadius: BorderRadius.circular(12),
@@ -262,10 +265,10 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                    ),
+                          crossAxisCount: 3,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                        ),
                     itemCount: list.length + (more ? 3 : 0),
                     itemBuilder: (_, i) {
                       if (i >= list.length) {
@@ -334,10 +337,11 @@ class _Thumb extends StatelessWidget {
       // Decoded at the size it is drawn, like every other thumbnail in the
       // app: a library of 2000px photos in a grid of 120dp tiles was holding
       // the full bitmap of each one.
-      memCacheWidth: (MediaQuery.sizeOf(context).width *
-              MediaQuery.devicePixelRatioOf(context) /
-              2)
-          .round(),
+      memCacheWidth:
+          (MediaQuery.sizeOf(context).width *
+                  MediaQuery.devicePixelRatioOf(context) /
+                  2)
+              .round(),
       placeholder: (_, _) => Container(color: c.surfaceHover),
       errorWidget: (_, _, _) => Container(
         color: c.surfaceHover,
@@ -383,7 +387,7 @@ class _QuotaBar extends StatelessWidget {
               Text(
                 page.maxTotalSizeBytes > 0
                     ? '${formatBytes(page.totalSizeBytes)} / '
-                        '${formatBytes(page.maxTotalSizeBytes)}'
+                          '${formatBytes(page.maxTotalSizeBytes)}'
                     : formatBytes(page.totalSizeBytes),
                 style: TextStyle(fontSize: 12, color: c.textMuted),
               ),

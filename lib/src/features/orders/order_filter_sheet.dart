@@ -64,12 +64,12 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
   }
 
   String _rangeLabel(L l, OrderDateRange range) => switch (range) {
-        OrderDateRange.any => l.anyDate,
-        OrderDateRange.today => l.today,
-        OrderDateRange.last7Days => l.last7Days,
-        OrderDateRange.last30Days => l.last30Days,
-        OrderDateRange.custom => l.customRange,
-      };
+    OrderDateRange.any => l.anyDate,
+    OrderDateRange.today => l.today,
+    OrderDateRange.last7Days => l.last7Days,
+    OrderDateRange.last30Days => l.last30Days,
+    OrderDateRange.custom => l.customRange,
+  };
 
   static String _day(DateTime d) {
     final month = d.month.toString().padLeft(2, '0');
@@ -302,8 +302,9 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
               Expanded(
                 child: TextField(
                   controller: _min,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(labelText: l.priceMin),
                   onChanged: (v) {
                     final value = num.tryParse(v.trim());
@@ -320,8 +321,9 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
               Expanded(
                 child: TextField(
                   controller: _max,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(labelText: l.priceMax),
                   onChanged: (v) {
                     final value = num.tryParse(v.trim());

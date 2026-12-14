@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sheet.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
+import '../../widgets/select.dart';
 
 final operatorsProvider = FutureProvider<List<Operator>>(
   (ref) => ref.watch(operatorRepositoryProvider).list(),
@@ -33,7 +34,8 @@ class StaffScreen extends ConsumerWidget {
     final l = context.l;
     final c = context.c;
     final me = ref.watch(meProvider).value;
-    final canManage = me?.isPlatformAdmin == true || me?.tenant?.role == 'Owner';
+    final canManage =
+        me?.isPlatformAdmin == true || me?.tenant?.role == 'Owner';
     final operators = ref.watch(operatorsProvider);
 
     if (!canManage) {
@@ -119,7 +121,9 @@ class _OperatorTile extends ConsumerStatefulWidget {
 class _OperatorTileState extends ConsumerState<_OperatorTile> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function(OperatorRepository repo) action) async {
+  Future<void> _run(
+    Future<void> Function(OperatorRepository repo) action,
+  ) async {
     setState(() => _busy = true);
 
     final messenger = ScaffoldMessenger.of(context);
@@ -183,19 +187,32 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
               height: 20,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : PopupMenuButton<String>(
-              onSelected: (action) async {
-                switch (action) {
-                  case 'edit':
-                    await _edit(context, ref, op);
-                  case 'toggle':
-                    await _run(
-                      (repo) => repo.setActive(
-                        userId: op.userId,
-                        isActive: !op.isActive,
-                      ),
-                    );
-                  case 'remove':
+          : MoreMenuButton(
+              title: op.email,
+              icon: Icons.more_vert,
+              actions: [
+                MenuAction(
+                  label: l.permissions,
+                  icon: Icons.tune_rounded,
+                  onSelected: () => _edit(context, ref, op),
+                ),
+                MenuAction(
+                  label: op.isActive ? l.suspend : l.reactivate,
+                  icon: op.isActive
+                      ? Icons.pause_circle_outline
+                      : Icons.play_circle_outline,
+                  onSelected: () => _run(
+                    (repo) => repo.setActive(
+                      userId: op.userId,
+                      isActive: !op.isActive,
+                    ),
+                  ),
+                ),
+                MenuAction(
+                  label: l.remove,
+                  icon: Icons.person_remove_outlined,
+                  destructive: true,
+                  onSelected: () async {
                     final ok = await confirmSheet(
                       context,
                       title: l.removeOperator,
@@ -205,15 +222,8 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
                     );
 
                     if (ok) await _run((repo) => repo.remove(op.userId));
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'edit', child: Text(l.permissions)),
-                PopupMenuItem(
-                  value: 'toggle',
-                  child: Text(op.isActive ? l.suspend : l.reactivate),
+                  },
                 ),
-                PopupMenuItem(value: 'remove', child: Text(l.remove)),
               ],
             ),
       onTap: () => _edit(context, ref, op),
@@ -346,7 +356,10 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _asOwner,
-          title: Text(l.roleOwner, style: TextStyle(fontSize: 14, color: c.text)),
+          title: Text(
+            l.roleOwner,
+            style: TextStyle(fontSize: 14, color: c.text),
+          ),
           subtitle: Text(
             l.ownerMeansEverything,
             style: TextStyle(fontSize: 11.5, color: c.textMuted),
@@ -365,7 +378,8 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
           ),
           const SizedBox(height: 4),
           catalog.when(
-            loading: () => const SkeletonList(rows: 4, padding: EdgeInsets.zero),
+            loading: () =>
+                const SkeletonList(rows: 4, padding: EdgeInsets.zero),
             error: (e, _) => ErrorState(
               error: e,
               onRetry: () => ref.invalidate(permissionCatalogProvider),
@@ -388,12 +402,12 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
                     onChanged: _busy
                         ? null
                         : (on) => setState(() {
-                              if (on == true) {
-                                _selected.add(key);
-                              } else {
-                                _selected.remove(key);
-                              }
-                            }),
+                            if (on == true) {
+                              _selected.add(key);
+                            } else {
+                              _selected.remove(key);
+                            }
+                          }),
                   ),
               ],
             ),

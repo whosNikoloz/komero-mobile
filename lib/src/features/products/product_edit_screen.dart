@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -20,6 +22,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/rich_editor.dart';
 import '../../widgets/sheet.dart';
 import 'products_screen.dart' show productListProvider;
+import '../../widgets/select.dart';
 
 final _productProvider = FutureProvider.family<Product, String>(
   (ref, id) => ref.watch(productRepositoryProvider).byId(id),
@@ -42,10 +45,7 @@ class ProductEditScreen extends ConsumerWidget {
     return AsyncView(
       value: ref.watch(_productProvider(productId!)),
       onRetry: () => ref.invalidate(_productProvider(productId!)),
-      loading: Scaffold(
-        appBar: AppBar(),
-        body: const SkeletonForm(),
-      ),
+      loading: Scaffold(appBar: AppBar(), body: const SkeletonForm()),
       data: (product) => _ProductForm(existing: product),
     );
   }
@@ -78,6 +78,16 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   bool _isIndexable = true;
 
   final _newPhotos = <XFile>[];
+
+  /// The product's uploaded photos, kept here so a long-press delete can take
+  /// one out of the strip without reloading the screen.
+  late List<ProductImage> _images = [...?widget.existing?.images]
+    ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+  final _deletedImageIds = <String>{};
+  bool _deletingImage = false;
+
+  /// Photos were dragged into a new order; it goes up with Save.
+  bool _orderChanged = false;
 
   /// The long description is HTML all the way through this screen: the rich
   /// editor reads it and hands it back, so nothing has to be re-rendered on
@@ -247,8 +257,13 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         discountPrice: _salePrice.text.trim().isEmpty
             ? null
             : num.tryParse(_salePrice.text.trim()),
-        shortDescription: _markup(_shortDescription.text, _shortDescriptionHtml),
-        description: _descriptionHtml?.trim().isEmpty ?? true ? null : _descriptionHtml,
+        shortDescription: _markup(
+          _shortDescription.text,
+          _shortDescriptionHtml,
+        ),
+        description: _descriptionHtml?.trim().isEmpty ?? true
+            ? null
+            : _descriptionHtml,
         isActive: _isActive,
         isNewArrival: _isNewArrival,
         isLiquidated: _isLiquidated,
@@ -278,6 +293,28 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         'translations': _translations,
       };
 
+      // The update sends the whole record back: the photos go in the order
+      // the strip shows, without any deleted here, so neither a drag nor a
+      // delete is undone by Save.
+      if ((_orderChanged || _deletedImageIds.isNotEmpty) && !_isNew) {
+        final rawById = {
+          for (final i in (body['images'] as List?) ?? const [])
+            if (i is Map) '${i['id']}': i.cast<String, dynamic>(),
+        };
+
+        body['images'] = [
+          for (var n = 0; n < _images.length; n++)
+            {
+              ...?rawById[_images[n].id],
+              'id': _images[n].id,
+              'productId': _images[n].productId,
+              'imagePath': _images[n].imagePath,
+              'isCover': _images[n].isCover,
+              'displayOrder': n,
+            },
+        ];
+      }
+
       final String productId;
 
       if (_isNew) {
@@ -297,13 +334,32 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               await MultipartFile.fromFile(photo.path, filename: photo.name),
           ],
           // First photo becomes the cover only when there is no cover yet.
-          coverIndex: widget.existing?.images.isEmpty ?? true ? 0 : null,
+          coverIndex: _images.isEmpty ? 0 : null,
         );
+      }
+
+      // The update endpoint may ignore photo order; check, and say so
+      // instead of letting the operator believe it stuck.
+      var orderSaved = true;
+
+      if (_orderChanged && !_isNew) {
+        try {
+          final saved = await repo.images(productId)
+            ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+          final want = _images.map((i) => i.id).toList();
+          final got = saved.map((i) => i.id).where(want.contains).toList();
+
+          orderSaved = listEquals(want, got);
+        } catch (_) {}
       }
 
       ref.invalidate(productListProvider);
 
       if (!_isNew) ref.invalidate(_productProvider(productId));
+
+      if (!orderSaved) {
+        messenger.showSnackBar(SnackBar(content: Text(l.photoOrderNotSaved)));
+      }
 
       navigator.pop();
       messenger.showSnackBar(
@@ -327,6 +383,130 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           _status = null;
         });
       }
+    }
+  }
+
+  /// Tap on an uploaded photo: make it the cover, or delete it.
+  Future<void> _photoOptions(ProductImage image) async {
+    final l = context.l;
+    final c = context.c;
+
+    final action = await showKomeroSheet<String>(
+      context,
+      title: l.photos,
+      builder: (sheetContext) => Column(
+        children: [
+          if (!image.isCover)
+            ListTile(
+              leading: const Icon(Icons.star_outline_rounded),
+              title: Text(l.setAsCover),
+              onTap: () => Navigator.of(sheetContext).pop('cover'),
+            ),
+          ListTile(
+            leading: Icon(Icons.delete_outline, color: c.error),
+            title: Text(l.delete, style: TextStyle(color: c.error)),
+            onTap: () => Navigator.of(sheetContext).pop('delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (action == 'cover') await _setCover(image);
+    if (action == 'delete') await _deleteImage(image);
+  }
+
+  /// Straight to the server, like delete: the cover is its own endpoint.
+  Future<void> _setCover(ProductImage image) async {
+    final l = context.l;
+    final productId = widget.existing?.id;
+
+    if (productId == null || _deletingImage) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _deletingImage = true);
+
+    try {
+      final now = await ref
+          .read(productRepositoryProvider)
+          .makeCover(productId, image);
+
+      if (!mounted) return;
+
+      final coverIds = {
+        for (final i in now)
+          if (i.isCover) i.id,
+      };
+
+      // Keep the strip's own (maybe not yet saved) order; only the flags
+      // come from the server.
+      setState(() {
+        _images = [
+          for (final i in _images)
+            ProductImage(
+              id: i.id,
+              productId: i.productId,
+              imagePath: i.imagePath,
+              isCover: coverIds.contains(i.id),
+              displayOrder: i.displayOrder,
+            ),
+        ];
+      });
+
+      ref.invalidate(productListProvider);
+      ref.invalidate(_productProvider(productId));
+
+      messenger.showSnackBar(SnackBar(content: Text(l.coverSet)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l.somethingWentWrong)));
+    } finally {
+      if (mounted) setState(() => _deletingImage = false);
+    }
+  }
+
+  /// From the photo menu: confirm, then delete it from the
+  /// product straight away (not on Save — it is already on the server).
+  Future<void> _deleteImage(ProductImage image) async {
+    final l = context.l;
+    final productId = widget.existing?.id;
+
+    if (productId == null || _deletingImage) return;
+
+    final confirmed = await confirmSheet(
+      context,
+      title: l.deletePhotoConfirm,
+      confirmLabel: l.delete,
+      destructive: true,
+    );
+
+    if (!confirmed || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _deletingImage = true);
+
+    try {
+      final left = await ref
+          .read(productRepositoryProvider)
+          .deleteImage(productId, image);
+
+      if (!mounted) return;
+
+      setState(() {
+        _deletedImageIds.add(image.id);
+        _images = left;
+      });
+
+      ref.invalidate(productListProvider);
+      ref.invalidate(_productProvider(productId));
+
+      messenger.showSnackBar(SnackBar(content: Text(l.photoDeleted)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l.somethingWentWrong)));
+    } finally {
+      if (mounted) setState(() => _deletingImage = false);
     }
   }
 
@@ -383,12 +563,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   /// The translatable fields as they stand right now, whichever language
   /// the form is currently showing.
   Map<String, String> _shownFields() => {
-        'Name': _name.text,
-        'ShortDescription': _shortDescription.text,
-        'Description': _descriptionHtml ?? '',
-        'MetaTitle': _metaTitle.text,
-        'MetaDescription': _metaDescription.text,
-      };
+    'Name': _name.text,
+    'ShortDescription': _shortDescription.text,
+    'Description': _descriptionHtml ?? '',
+    'MetaTitle': _metaTitle.text,
+    'MetaDescription': _metaDescription.text,
+  };
 
   void _showFields(Map<String, String> values) {
     _name.text = values['Name'] ?? '';
@@ -496,12 +676,14 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final translating = _locale != null;
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final brands = ref.watch(brandsProvider).value ?? const [];
-    final existingImages = widget.existing?.images ?? const [];
+    final existingImages = _images;
 
     final existingName = widget.existing?.name.trim() ?? '';
     final domain = ref.watch(sessionProvider).domain;
     final slug = widget.existing?.slug?.trim();
-    final handle = (slug != null && slug.isNotEmpty) ? slug : widget.existing?.id;
+    final handle = (slug != null && slug.isNotEmpty)
+        ? slug
+        : widget.existing?.id;
     final previewUrl = (_isNew || domain == null || handle == null)
         ? ''
         : 'https://$domain/product/${Uri.encodeComponent(handle)}';
@@ -515,380 +697,481 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          TextButton(
-            onPressed: _busy ? null : _save,
-            child: Text(l.save),
-          ),
+          TextButton(onPressed: _busy ? null : _save, child: Text(l.save)),
         ],
       ),
       // Over-pull the form to see the product live on the storefront.
-      body: PullToPreview(url: previewUrl, child: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: [
-            // Translation happens in the fields themselves: pick a language
-            // and the form below is that language.
-            LanguageBar(locale: _locale, onChanged: _switchLocale),
-            SectionTitle(l.photos),
-            SizedBox(
-              height: 92,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final image in existingImages) ...[
-                    const SizedBox(width: 8),
-                    EntityThumb(path: image.imagePath, size: 92),
-                  ],
-                  for (var i = 0; i < _newPhotos.length; i++) ...[
-                    const SizedBox(width: 8),
-                    Stack(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.file(
-                            File(_newPhotos[i].path),
-                            width: 92,
-                            height: 92,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        Positioned(
-                          top: 2,
-                          right: 2,
-                          child: GestureDetector(
-                            onTap: () => setState(() => _newPhotos.removeAt(i)),
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                color: c.overlay.withValues(alpha: 0.7),
-                                shape: BoxShape.circle,
+      body: PullToPreview(
+        url: previewUrl,
+        child: Form(
+          key: _form,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              // Translation happens in the fields themselves: pick a language
+              // and the form below is that language.
+              LanguageBar(locale: _locale, onChanged: _switchLocale),
+              SectionTitle(
+                l.photos,
+                trailing: existingImages.isEmpty
+                    ? null
+                    : Text(
+                        l.photoStripHint,
+                        style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                      ),
+              ),
+              SizedBox(
+                height: 92,
+                // Uploaded photos drag (hold, then move) into order; the
+                // photos waiting for Save and the add tile follow them.
+                child: ReorderableListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  buildDefaultDragHandles: !(_busy || translating),
+                  itemCount: existingImages.length,
+                  onReorderStart: (_) => HapticFeedback.mediumImpact(),
+                  onReorderItem: (from, to) {
+                    setState(() {
+                      final moved = _images.removeAt(from);
+                      _images.insert(to, moved);
+                      _orderChanged = true;
+                    });
+                  },
+                  proxyDecorator: (child, _, _) =>
+                      Material(color: Colors.transparent, child: child),
+                  itemBuilder: (context, n) {
+                    final image = existingImages[n];
+
+                    return Padding(
+                      key: ValueKey('img-${image.id}'),
+                      padding: const EdgeInsets.only(left: 8),
+                      child: GestureDetector(
+                        onTap: _busy || translating
+                            ? null
+                            : () => _photoOptions(image),
+                        child: Stack(
+                          children: [
+                            EntityThumb(path: image.imagePath, size: 92),
+                            if (image.isCover)
+                              Positioned(
+                                left: 4,
+                                bottom: 4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: c.primary,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    l.coverPhoto,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: c.primaryForeground,
+                                    ),
+                                  ),
+                                ),
                               ),
-                              child: Icon(
-                                Icons.close,
-                                size: 14,
-                                color: c.onOverlay,
+                            if (_deletingImage)
+                              Positioned.fill(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.black26,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                  footer: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < _newPhotos.length; i++) ...[
+                        const SizedBox(width: 8),
+                        Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                File(_newPhotos[i].path),
+                                width: 92,
+                                height: 92,
+                                fit: BoxFit.cover,
                               ),
                             ),
-                          ),
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: GestureDetector(
+                                onTap: () =>
+                                    setState(() => _newPhotos.removeAt(i)),
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    color: c.overlay.withValues(alpha: 0.7),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.close,
+                                    size: 14,
+                                    color: c.onOverlay,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
+                      // The add tile sits after the photos, not before them:
+                      // it is the end of the strip you reach by scrolling
+                      // past what is already there.
+                      const SizedBox(width: 8),
+                      _AddPhotoTile(
+                        onTap: _busy || translating ? null : _choosePhotoSource,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              // A real field, not a bare heading: it never read as something
+              // you could type in, and a long name was cut off at one line
+              // instead of wrapping.
+              TextFormField(
+                controller: _name,
+                minLines: 1,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                  color: c.text,
+                ),
+                decoration: InputDecoration(
+                  labelText: l.productName,
+                  // While translating, what a shopper sees in this language
+                  // until the field is filled in.
+                  hintText: translating ? (_parked?['Name']) : null,
+                  hintMaxLines: 2,
+                ),
+                // Only the store language's name is required: an empty
+                // translation is a field that falls back, not a mistake.
+                validator: (v) =>
+                    !translating && (v == null || v.trim().isEmpty)
+                    ? l.requiredField
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _price,
+                      // A price is the same number in every language, so it is
+                      // shown but not editable while translating.
+                      enabled: !translating,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(labelText: l.price),
+                      validator: (v) =>
+                          !translating && num.tryParse(v?.trim() ?? '') == null
+                          ? l.invalidPrice
+                          : null,
                     ),
-                  ],
-                  // The add tile sits after the photos, not before them: it is
-                  // the end of the strip you reach by scrolling past what is
-                  // already there.
-                  if (existingImages.isNotEmpty || _newPhotos.isNotEmpty)
-                    const SizedBox(width: 8),
-                  _AddPhotoTile(
-                    onTap: _busy || translating ? null : _choosePhotoSource,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _salePrice,
+                      enabled: !translating,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(labelText: l.salePrice),
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 24),
-            // A real field, not a bare heading: it never read as something
-            // you could type in, and a long name was cut off at one line
-            // instead of wrapping.
-            TextFormField(
-              controller: _name,
-              minLines: 1,
-              maxLines: 3,
-              textCapitalization: TextCapitalization.sentences,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
-                color: c.text,
-              ),
-              decoration: InputDecoration(
-                labelText: l.productName,
-                // While translating, what a shopper sees in this language
-                // until the field is filled in.
-                hintText: translating ? (_parked?['Name']) : null,
-                hintMaxLines: 2,
-              ),
-              // Only the store language's name is required: an empty
-              // translation is a field that falls back, not a mistake.
-              validator: (v) => !translating && (v == null || v.trim().isEmpty)
-                  ? l.requiredField
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _price,
-                    // A price is the same number in every language, so it is
-                    // shown but not editable while translating.
-                    enabled: !translating,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(labelText: l.price),
-                    validator: (v) => !translating &&
-                            num.tryParse(v?.trim() ?? '') == null
-                        ? l.invalidPrice
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _salePrice,
-                    enabled: !translating,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(labelText: l.salePrice),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _sku,
-              enabled: !translating,
-              decoration: InputDecoration(labelText: l.sku),
-            ),
-            if (_isNew) ...[
               const SizedBox(height: 12),
               TextFormField(
-                controller: _initialStock,
+                controller: _sku,
                 enabled: !translating,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l.initialStock),
+                decoration: InputDecoration(labelText: l.sku),
               ),
-            ],
-            const SizedBox(height: 24),
-            SectionTitle(l.category),
-            Panel(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  EditorRow(
-                    icon: Icons.category_outlined,
-                    label: _categoryId == null
-                        ? l.selectValue(l.category)
-                        : l.category,
-                    value: _nameOf(categories, _categoryId),
-                    onTap: translating
-                        ? null
-                        : () => _pick(
+              if (_isNew) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _initialStock,
+                  enabled: !translating,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: l.initialStock),
+                ),
+              ],
+              const SizedBox(height: 24),
+              SectionTitle(l.category),
+              Panel(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    EditorRow(
+                      icon: Icons.category_outlined,
+                      label: _categoryId == null
+                          ? l.selectValue(l.category)
+                          : l.category,
+                      value: _nameOf(categories, _categoryId),
+                      onTap: translating
+                          ? null
+                          : () => _pick(
                               title: l.category,
                               items: categories,
                               selected: _categoryId,
                               onPicked: (id) =>
                                   setState(() => _categoryId = id),
                             ),
-                  ),
-                  const _RowDivider(),
-                  EditorRow(
-                    icon: Icons.sell_outlined,
-                    label: _brandId == null ? l.selectValue(l.brand) : l.brand,
-                    value: _nameOf(brands, _brandId),
-                    onTap: translating
-                        ? null
-                        : () => _pick(
+                    ),
+                    const _RowDivider(),
+                    EditorRow(
+                      icon: Icons.sell_outlined,
+                      label: _brandId == null
+                          ? l.selectValue(l.brand)
+                          : l.brand,
+                      value: _nameOf(brands, _brandId),
+                      onTap: translating
+                          ? null
+                          : () => _pick(
                               title: l.brand,
                               items: brands,
                               selected: _brandId,
                               onPicked: (id) => setState(() => _brandId = id),
                             ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<ProductCondition>(
-              initialValue: _condition,
-              decoration: InputDecoration(labelText: l.condition),
-              items: [
-                DropdownMenuItem(
-                  value: ProductCondition.isNew,
-                  child: Text(l.conditionNew),
-                ),
-                DropdownMenuItem(
-                  value: ProductCondition.used,
-                  child: Text(l.conditionUsed),
-                ),
-                DropdownMenuItem(
-                  value: ProductCondition.likeNew,
-                  child: Text(l.conditionLikeNew),
-                ),
-              ],
-              onChanged: translating
-                  ? null
-                  : (v) => setState(() => _condition = v ?? _condition),
-            ),
-            const SizedBox(height: 24),
-            SectionTitle(l.description),
-            Panel(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  EditorRow(
-                    label: _shortDescription.text.trim().isEmpty
-                        ? l.addValue(l.shortDescription)
-                        : l.shortDescription,
-                    value: _shortDescription.text,
-                    onTap: () => _editText(
-                      title: l.shortDescription,
-                      controller: _shortDescription,
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              SelectField<ProductCondition>(
+                label: l.condition,
+                value: _condition,
+                options: [
+                  SelectOption(
+                    value: ProductCondition.isNew,
+                    label: l.conditionNew,
                   ),
-                  const _RowDivider(),
-                  EditorRow(
-                    label: _descriptionPreview.isEmpty
-                        ? l.addValue(l.description)
-                        : l.description,
-                    // The row shows the words, never the tags.
-                    value: _descriptionPreview,
-                    onTap: _editDescription,
+                  SelectOption(
+                    value: ProductCondition.used,
+                    label: l.conditionUsed,
+                  ),
+                  SelectOption(
+                    value: ProductCondition.likeNew,
+                    label: l.conditionLikeNew,
                   ),
                 ],
+                onChanged: translating
+                    ? null
+                    : (v) => setState(() => _condition = v),
               ),
-            ),
-            const SizedBox(height: 24),
-            SectionTitle(l.visibility),
-            Panel(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    value: _isActive,
-                    onChanged: translating
-                        ? null
-                        : (v) => setState(() => _isActive = v),
-                    title: Text(l.publishedOnline, style: const TextStyle(fontSize: 14)),
-                  ),
-                  SwitchListTile(
-                    value: _isNewArrival,
-                    onChanged: translating
-                        ? null
-                        : (v) => setState(() => _isNewArrival = v),
-                    title: Text(l.markNewArrival, style: const TextStyle(fontSize: 14)),
-                  ),
-                  SwitchListTile(
-                    value: _isLiquidated,
-                    onChanged: translating
-                        ? null
-                        : (v) => setState(() => _isLiquidated = v),
-                    title: Text(l.markLiquidated, style: const TextStyle(fontSize: 14)),
-                  ),
-                  SwitchListTile(
-                    value: _isComingSoon,
-                    onChanged: translating
-                        ? null
-                        : (v) => setState(() => _isComingSoon = v),
-                    title: Text(l.markComingSoon, style: const TextStyle(fontSize: 14)),
-                  ),
-                  // Pre-order. It changes what a shopper can do rather than
-                  // how the product is labelled, so it carries the sentence
-                  // that says what happens — the same wording the web admin
-                  // puts under its checkbox.
-                  SwitchListTile(
-                    value: _continueSelling,
-                    onChanged: translating
-                        ? null
-                        : (v) => setState(() => _continueSelling = v),
-                    title: Text(l.continueSelling, style: const TextStyle(fontSize: 14)),
-                    subtitle: Text(
-                      l.continueSellingHint,
-                      style: TextStyle(fontSize: 12, height: 1.35, color: c.textMuted),
-                    ),
-                    isThreeLine: true,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            if (_status != null) ...[
-              Text(
-                _status!,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: c.textMuted),
-              ),
-              const SizedBox(height: 10),
-            ],
-            const SizedBox(height: 24),
-            SectionTitle(l.seo),
-            Text(
-              l.seoHint,
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _slug,
-              enabled: !translating,
-              decoration: InputDecoration(labelText: l.urlHandle),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _metaTitle,
-              decoration: InputDecoration(
-                labelText: l.metaTitle,
-                hintText: translating ? (_parked?['MetaTitle']) : null,
-                hintMaxLines: 2,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _metaDescription,
-              minLines: 2,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: l.metaDescription,
-                hintText: translating ? (_parked?['MetaDescription']) : null,
-                hintMaxLines: 2,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _metaKeywords,
-              enabled: !translating,
-              decoration: InputDecoration(labelText: l.metaKeywords),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _canonical,
-              enabled: !translating,
-              keyboardType: TextInputType.url,
-              decoration: InputDecoration(labelText: l.canonicalUrl),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _gtin,
-              enabled: !translating,
-              decoration: InputDecoration(labelText: l.gtin),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _mpn,
-              enabled: !translating,
-              decoration: InputDecoration(labelText: l.mpn),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _isIndexable,
-              onChanged:
-                  translating ? null : (v) => setState(() => _isIndexable = v),
-              title: Text(l.allowIndexing, style: const TextStyle(fontSize: 14)),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              child: _busy
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: c.primaryForeground,
+              const SizedBox(height: 24),
+              SectionTitle(l.description),
+              Panel(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    EditorRow(
+                      label: _shortDescription.text.trim().isEmpty
+                          ? l.addValue(l.shortDescription)
+                          : l.shortDescription,
+                      value: _shortDescription.text,
+                      onTap: () => _editText(
+                        title: l.shortDescription,
+                        controller: _shortDescription,
                       ),
-                    )
-                  : Text(l.save),
-            ),
-          ],
+                    ),
+                    const _RowDivider(),
+                    EditorRow(
+                      label: _descriptionPreview.isEmpty
+                          ? l.addValue(l.description)
+                          : l.description,
+                      // The row shows the words, never the tags.
+                      value: _descriptionPreview,
+                      onTap: _editDescription,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              SectionTitle(l.visibility),
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      value: _isActive,
+                      onChanged: translating
+                          ? null
+                          : (v) => setState(() => _isActive = v),
+                      title: Text(
+                        l.publishedOnline,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                    SwitchListTile(
+                      value: _isNewArrival,
+                      onChanged: translating
+                          ? null
+                          : (v) => setState(() => _isNewArrival = v),
+                      title: Text(
+                        l.markNewArrival,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                    SwitchListTile(
+                      value: _isLiquidated,
+                      onChanged: translating
+                          ? null
+                          : (v) => setState(() => _isLiquidated = v),
+                      title: Text(
+                        l.markLiquidated,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                    SwitchListTile(
+                      value: _isComingSoon,
+                      onChanged: translating
+                          ? null
+                          : (v) => setState(() => _isComingSoon = v),
+                      title: Text(
+                        l.markComingSoon,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                    // Pre-order. It changes what a shopper can do rather than
+                    // how the product is labelled, so it carries the sentence
+                    // that says what happens — the same wording the web admin
+                    // puts under its checkbox.
+                    SwitchListTile(
+                      value: _continueSelling,
+                      onChanged: translating
+                          ? null
+                          : (v) => setState(() => _continueSelling = v),
+                      title: Text(
+                        l.continueSelling,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                      subtitle: Text(
+                        l.continueSellingHint,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: c.textMuted,
+                        ),
+                      ),
+                      isThreeLine: true,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              if (_status != null) ...[
+                Text(
+                  _status!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: c.textMuted),
+                ),
+                const SizedBox(height: 10),
+              ],
+              const SizedBox(height: 24),
+              SectionTitle(l.seo),
+              Text(
+                l.seoHint,
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _slug,
+                enabled: !translating,
+                decoration: InputDecoration(labelText: l.urlHandle),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _metaTitle,
+                decoration: InputDecoration(
+                  labelText: l.metaTitle,
+                  hintText: translating ? (_parked?['MetaTitle']) : null,
+                  hintMaxLines: 2,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _metaDescription,
+                minLines: 2,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: l.metaDescription,
+                  hintText: translating ? (_parked?['MetaDescription']) : null,
+                  hintMaxLines: 2,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _metaKeywords,
+                enabled: !translating,
+                decoration: InputDecoration(labelText: l.metaKeywords),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _canonical,
+                enabled: !translating,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(labelText: l.canonicalUrl),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _gtin,
+                enabled: !translating,
+                decoration: InputDecoration(labelText: l.gtin),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _mpn,
+                enabled: !translating,
+                decoration: InputDecoration(labelText: l.mpn),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _isIndexable,
+                onChanged: translating
+                    ? null
+                    : (v) => setState(() => _isIndexable = v),
+                title: Text(
+                  l.allowIndexing,
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _busy ? null : _save,
+                child: _busy
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: c.primaryForeground,
+                        ),
+                      )
+                    : Text(l.save),
+              ),
+            ],
+          ),
         ),
-      )),
+      ),
     );
   }
 }

@@ -54,9 +54,11 @@ final _orderHitsProvider = FutureProvider.autoDispose((ref) async {
   final page = await ref.watch(_ordersPoolProvider.future);
 
   return page.data
-      .where((o) =>
-          o.id.toLowerCase().contains(q) ||
-          (o.customerName ?? '').toLowerCase().contains(q))
+      .where(
+        (o) =>
+            o.id.toLowerCase().contains(q) ||
+            (o.customerName ?? '').toLowerCase().contains(q),
+      )
       .take(20)
       .toList();
 });
@@ -81,9 +83,10 @@ class RecentSearches extends Notifier<List<String>> {
 
     if (t.isEmpty) return;
 
-    state = [t, ...state.where((e) => e.toLowerCase() != t.toLowerCase())]
-        .take(_max)
-        .toList();
+    state = [
+      t,
+      ...state.where((e) => e.toLowerCase() != t.toLowerCase()),
+    ].take(_max).toList();
     (await SharedPreferences.getInstance()).setStringList(_key, state);
   }
 
@@ -93,8 +96,9 @@ class RecentSearches extends Notifier<List<String>> {
   }
 }
 
-final recentSearchesProvider =
-    NotifierProvider<RecentSearches, List<String>>(RecentSearches.new);
+final recentSearchesProvider = NotifierProvider<RecentSearches, List<String>>(
+  RecentSearches.new,
+);
 
 /// Global search: one box over everything an operator can reach. Full screen
 /// rather than a field inside a tab, because the point is to leave wherever
@@ -148,9 +152,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final products = ref.watch(_productHitsProvider);
     final orders = ref.watch(_orderHitsProvider);
     final pages = _destinations(context, ref)
-        .where((d) =>
-            query.isNotEmpty &&
-            d.label.toLowerCase().contains(query.toLowerCase()))
+        .where(
+          (d) =>
+              query.isNotEmpty &&
+              d.label.toLowerCase().contains(query.toLowerCase()),
+        )
         .toList();
 
     return Scaffold(
@@ -391,9 +397,8 @@ class _ScopeBar extends ConsumerWidget {
             },
         ],
         selected: SearchScope.values.indexOf(scope),
-        onSelect: (i) =>
-            ref.read(searchScopeProvider.notifier).state =
-                SearchScope.values[i],
+        onSelect: (i) => ref.read(searchScopeProvider.notifier).state =
+            SearchScope.values[i],
       ),
     );
   }
@@ -559,7 +564,8 @@ class _Results extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 24),
           children: sections,
         ),
-        if (busy) LinearProgressIndicator(minHeight: 2, backgroundColor: c.card),
+        if (busy)
+          LinearProgressIndicator(minHeight: 2, backgroundColor: c.card),
       ],
     );
   }
@@ -688,8 +694,9 @@ List<_Destination> _destinations(BuildContext context, WidgetRef ref) {
   }
 
   void push(Widget screen) {
-    Navigator.of(context)
-        .pushReplacement(MaterialPageRoute(builder: (_) => screen));
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => screen));
   }
 
   return [
@@ -701,17 +708,17 @@ List<_Destination> _destinations(BuildContext context, WidgetRef ref) {
     (
       icon: Icons.local_offer_outlined,
       label: l.promotions,
-      go: () => push(const PromotionsScreen())
+      go: () => push(const PromotionsScreen()),
     ),
     (
       icon: Icons.article_outlined,
       label: l.blog,
-      go: () => push(const BlogScreen())
+      go: () => push(const BlogScreen()),
     ),
     (
       icon: Icons.help_outline,
       label: l.faqs,
-      go: () => push(const FaqsScreen())
+      go: () => push(const FaqsScreen()),
     ),
   ];
 }

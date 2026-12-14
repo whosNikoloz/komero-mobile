@@ -116,9 +116,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await session.setDomain(domain);
 
       final result = await auth.login(
-            email: _email.text.trim(),
-            password: _password.text,
-          );
+        email: _email.text.trim(),
+        password: _password.text,
+      );
 
       // A token that cannot read /User/me for this store is not a usable
       // session — checked BEFORE it reaches the session, with the token
@@ -128,8 +128,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // longer existed, which put the operator back on the welcome page
       // with no message, and let the second attempt through.
       final me = await auth.me(
-            headers: {'Authorization': 'Bearer ${result.token}'},
-          );
+        headers: {'Authorization': 'Bearer ${result.token}'},
+      );
 
       if (me.tenant == null && !me.isPlatformAdmin) {
         if (mounted) setState(() => _error = l.notAMember);
@@ -138,10 +138,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
 
       await session.signIn(
-            token: result.token,
-            domain: domain,
-            email: result.email,
-          );
+        token: result.token,
+        domain: domain,
+        email: result.email,
+      );
 
       await session.setRememberedPassword(_remember ? _password.text : null);
     } on ApiException catch (e) {
@@ -177,8 +177,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref.read(authRepositoryProvider).forgotPassword(email);
 
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l.resetLinkSent)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l.resetLinkSent)));
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -282,7 +283,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         suffixIcon: IconButton(
                           onPressed: () => setState(() => _obscure = !_obscure),
                           icon: Icon(
-                            _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                            _obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
                           ),
                         ),
                       ),
@@ -307,7 +310,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         decoration: BoxDecoration(
                           color: c.error.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: c.error.withValues(alpha: 0.3)),
+                          border: Border.all(
+                            color: c.error.withValues(alpha: 0.3),
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -359,7 +364,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 }
-
 
 /// Confirms the operator is about to sign into the store they meant, by
 /// showing that store's own logo and name as soon as the address resolves.

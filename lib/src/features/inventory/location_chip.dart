@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../l10n_ext.dart';
 import '../../models/inventory.dart';
 import '../../widgets/common.dart';
+import '../../widgets/select.dart';
 import 'inventory_screen.dart' show locationsProvider, selectedLocationProvider;
 
 /// The branch filter, shared by every inventory screen.
@@ -19,18 +19,11 @@ import 'inventory_screen.dart' show locationsProvider, selectedLocationProvider;
 /// status control, and a full-size chip there left the row crowded and the
 /// branch name cut in half. Hidden outright for a single-location tenant —
 /// there is nothing to pick, and an empty control is worse than no control.
-/// Stands for "every branch" in the menu below.
-///
-/// Not `null`: [PopupMenuButton] cannot tell a null result from a dismissed
-/// menu — it reports both as a cancel — so the one row an operator most often
-/// wants, all branches, was the one row that did nothing when tapped.
-const _kAllLocations = '__all__';
-
 class LocationChip extends ConsumerWidget {
   const LocationChip({super.key, this.includeAll = true});
 
   /// false: the screen needs an actual branch (a count sheet belongs to one),
-  /// so "every branch" is not on the menu.
+  /// so "every branch" is not on the list.
   final bool includeAll;
 
   @override
@@ -40,140 +33,45 @@ class LocationChip extends ConsumerWidget {
     final locations = ref.watch(locationsProvider).value;
     final selected = ref.watch(selectedLocationProvider);
 
-    if (locations == null || locations.length < 2) return const SizedBox.shrink();
+    if (locations == null || locations.length < 2) {
+      return const SizedBox.shrink();
+    }
 
     final current = locations.where((loc) => loc.id == selected).firstOrNull;
-    final active = current != null;
 
-    final pill = PopupMenuButton<String>(
-      tooltip: l.location,
-      color: c.card,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: c.border),
-      ),
-      position: PopupMenuPosition.under,
-      onSelected: (value) {
-        HapticFeedback.selectionClick();
-        ref.read(selectedLocationProvider.notifier).state =
-            value == _kAllLocations ? null : value;
-      },
-      itemBuilder: (_) => [
-        if (includeAll)
-          PopupMenuItem(
-            value: _kAllLocations,
-            height: 44,
-            child: _MenuRow(
-              icon: Icons.all_inbox_outlined,
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: SelectPill<String?>(
+        title: l.location,
+        icon: Icons.warehouse_outlined,
+        // The name only when one is picked: "every branch" is the resting
+        // state and says nothing worth the width.
+        showLabel: false,
+        active: current != null,
+        maxLabelWidth: 92,
+        value: current?.id,
+        options: [
+          if (includeAll)
+            SelectOption(
+              value: null,
               label: l.allLocations,
-              selected: selected == null,
+              icon: Icons.all_inbox_outlined,
             ),
-          ),
-        for (final loc in locations)
-          PopupMenuItem(
-            value: loc.id,
-            height: 44,
-            child: _MenuRow(
+          for (final loc in locations)
+            SelectOption(
+              value: loc.id,
+              label: loc.name,
               icon: loc.kind == StockLocationKind.store
                   ? Icons.storefront_outlined
                   : Icons.warehouse_outlined,
-              label: loc.name,
               trailing: loc.isWebSource
                   ? Icon(Icons.language, size: 14, color: c.textMuted)
                   : null,
-              selected: loc.id == selected,
             ),
-          ),
-      ],
-      child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: active ? c.primary.withValues(alpha: 0.10) : c.surfaceHover,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: active ? c.primary : c.border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.warehouse_outlined,
-              size: 15,
-              color: active ? c.primary : c.textSecondary,
-            ),
-            // The name only when one is picked: "every branch" is the resting
-            // state and says nothing worth the width.
-            if (active) ...[
-              const SizedBox(width: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 92),
-                child: Text(
-                  current.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: c.primary,
-                  ),
-                ),
-              ),
-            ],
-            Icon(
-              Icons.expand_more,
-              size: 15,
-              color: active ? c.primary : c.textMuted,
-            ),
-          ],
-        ),
-      ),
-    );
-
-    return Padding(padding: const EdgeInsets.only(left: 8), child: pill);
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    this.trailing,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final tint = selected ? c.primary : c.textSecondary;
-
-    return Row(
-      children: [
-        Icon(icon, size: 17, color: tint),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? c.primary : c.text,
-            ),
-          ),
-        ),
-        if (trailing case final widget?) ...[const SizedBox(width: 6), widget],
-        if (selected) ...[
-          const SizedBox(width: 6),
-          Icon(Icons.check, size: 15, color: c.primary),
         ],
-      ],
+        onChanged: (id) =>
+            ref.read(selectedLocationProvider.notifier).state = id,
+      ),
     );
   }
 }

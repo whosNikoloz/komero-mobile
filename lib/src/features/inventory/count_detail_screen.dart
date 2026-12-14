@@ -56,7 +56,9 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
 
   Future<void> _load() async {
     try {
-      final view = await ref.read(inventoryRepositoryProvider).count(widget.countId);
+      final view = await ref
+          .read(inventoryRepositoryProvider)
+          .count(widget.countId);
 
       if (!mounted) return;
 
@@ -85,7 +87,9 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
     setState(() => _saving = true);
 
     try {
-      await ref.read(inventoryRepositoryProvider).saveCountLines(
+      await ref
+          .read(inventoryRepositoryProvider)
+          .saveCountLines(
             widget.countId,
             lines,
             label: _view?.count.locationName ?? l.invCounts,
@@ -196,7 +200,9 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
     final messenger = ScaffoldMessenger.of(context);
 
     try {
-      return await ref.read(inventoryRepositoryProvider).applyCount(
+      return await ref
+          .read(inventoryRepositoryProvider)
+          .applyCount(
             widget.countId,
             zeroUncounted: zeroUncounted,
             confirmMoved: confirmMoved,
@@ -238,8 +244,7 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
       final matchesFilter = switch (_filter) {
         _LineFilter.all => true,
         _LineFilter.uncounted => counted == null,
-        _LineFilter.differences =>
-          counted != null && counted != line.current,
+        _LineFilter.differences => counted != null && counted != line.current,
       };
 
       if (!matchesFilter) return false;
@@ -288,7 +293,9 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
           Expanded(
             child: lines.isEmpty
                 ? EmptyState(
-                    message: view.lines.isEmpty ? l.countEmptyLines : l.noResults,
+                    message: view.lines.isEmpty
+                        ? l.countEmptyLines
+                        : l.noResults,
                     icon: Icons.fact_check_outlined,
                   )
                 : ListView.separated(
@@ -670,7 +677,9 @@ class _CountActions extends StatelessWidget {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : SegmentLabel(pending == 0 ? l.save : '${l.save} ($pending)'),
+                      : SegmentLabel(
+                          pending == 0 ? l.save : '${l.save} ($pending)',
+                        ),
                 ),
               ),
               const SizedBox(width: 10),

@@ -121,8 +121,8 @@ class _PagedListState<T> extends State<PagedList<T>> {
         itemCount: _items.length + 1,
         separatorBuilder: (context, i) =>
             i >= _items.length - 1 || widget.separator == null
-                ? const SizedBox.shrink()
-                : widget.separator!(context),
+            ? const SizedBox.shrink()
+            : widget.separator!(context),
         itemBuilder: (context, i) {
           if (i < _items.length) return widget.itemBuilder(context, _items[i]);
 

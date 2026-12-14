@@ -59,7 +59,14 @@ class SessionController extends Notifier<Session> {
   );
 
   @override
+  bool updateShouldNotify(Session previous, Session next) {
+    debugPrint('[authdbg] session token=${previous.token != null}->${next.token != null} domain=${previous.domain}->${next.domain} restored=${previous.restored}->${next.restored}\n${StackTrace.current.toString().split('\n').take(6).join('\n')}');
+    return super.updateShouldNotify(previous, next);
+  }
+
+  @override
   Session build() {
+    debugPrint('[authdbg] SessionController.build');
     // Fire-and-forget restore; `restored` flips when it lands.
     Future.microtask(_restore);
 

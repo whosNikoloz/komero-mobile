@@ -9,6 +9,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../../widgets/editor.dart';
 import '../../widgets/sheet.dart';
+import '../../widgets/select.dart';
 
 // ─── Blog ────────────────────────────────────────────────────────────────────
 
@@ -47,7 +48,10 @@ class BlogScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(blogPostsProvider),
           data: (items) {
             if (items.isEmpty) {
-              return EmptyState(message: l.noResults, icon: Icons.article_outlined);
+              return EmptyState(
+                message: l.noResults,
+                icon: Icons.article_outlined,
+              );
             }
 
             return ListView.separated(
@@ -134,7 +138,6 @@ class _PostActionsState extends ConsumerState<_PostActions> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final c = context.c;
 
     if (_busy) {
       return const SizedBox(
@@ -144,15 +147,21 @@ class _PostActionsState extends ConsumerState<_PostActions> {
       );
     }
 
-    return PopupMenuButton<String>(
-      icon: Icon(Icons.more_horiz, color: c.textMuted),
-      onSelected: (action) => action == 'publish'
-          ? _run((repo) => repo.publish(widget.post.id))
-          : _run((repo) => repo.deletePost(widget.post.id)),
-      itemBuilder: (_) => [
+    return MoreMenuButton(
+      title: widget.post.title,
+      actions: [
         if (!widget.post.isPublished)
-          PopupMenuItem(value: 'publish', child: Text(l.publish)),
-        PopupMenuItem(value: 'delete', child: Text(l.delete)),
+          MenuAction(
+            label: l.publish,
+            icon: Icons.public_rounded,
+            onSelected: () => _run((repo) => repo.publish(widget.post.id)),
+          ),
+        MenuAction(
+          label: l.delete,
+          icon: Icons.delete_outline,
+          destructive: true,
+          onSelected: () => _run((repo) => repo.deletePost(widget.post.id)),
+        ),
       ],
     );
   }
@@ -170,8 +179,9 @@ class _PostForm extends ConsumerStatefulWidget {
 
 class _PostFormState extends ConsumerState<_PostForm> {
   late final _title = TextEditingController(text: widget.existing?.title ?? '');
-  late final _excerpt =
-      TextEditingController(text: widget.existing?.excerpt ?? '');
+  late final _excerpt = TextEditingController(
+    text: widget.existing?.excerpt ?? '',
+  );
   final _content = TextEditingController();
 
   bool _busy = false;
@@ -316,10 +326,7 @@ class FaqsScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(faqsProvider),
           data: (items) {
             if (items.isEmpty) {
-              return EmptyState(
-                message: l.noResults,
-                icon: Icons.help_outline,
-              );
+              return EmptyState(message: l.noResults, icon: Icons.help_outline);
             }
 
             return ListView.separated(
@@ -360,7 +367,11 @@ class FaqsScreen extends ConsumerWidget {
                         messenger.showSnackBar(SnackBar(content: Text('$e')));
                       }
                     },
-                    icon: Icon(Icons.delete_outline, size: 20, color: c.textMuted),
+                    icon: Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: c.textMuted,
+                    ),
                   ),
                   onTap: () => _edit(context, ref, existing: faq),
                 );
@@ -372,7 +383,11 @@ class FaqsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _edit(BuildContext context, WidgetRef ref, {Faq? existing}) async {
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref, {
+    Faq? existing,
+  }) async {
     final saved = await showKomeroSheet<bool>(
       context,
       title: existing == null ? context.l.addNew : context.l.edit,
@@ -395,9 +410,12 @@ class _FaqForm extends ConsumerStatefulWidget {
 }
 
 class _FaqFormState extends ConsumerState<_FaqForm> {
-  late final _question =
-      TextEditingController(text: widget.existing?.question ?? '');
-  late final _answer = TextEditingController(text: widget.existing?.answer ?? '');
+  late final _question = TextEditingController(
+    text: widget.existing?.question ?? '',
+  );
+  late final _answer = TextEditingController(
+    text: widget.existing?.answer ?? '',
+  );
 
   bool _busy = false;
 
@@ -420,11 +438,9 @@ class _FaqFormState extends ConsumerState<_FaqForm> {
     final messenger = ScaffoldMessenger.of(context);
 
     try {
-      await ref.read(faqRepositoryProvider).save(
-            id: widget.existing?.id,
-            question: question,
-            answer: answer,
-          );
+      await ref
+          .read(faqRepositoryProvider)
+          .save(id: widget.existing?.id, question: question, answer: answer);
 
       navigator.pop(true);
     } catch (e) {

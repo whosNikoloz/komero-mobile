@@ -9,7 +9,11 @@ import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
 import '../shell/app_shell.dart' show kNavClearance;
 import 'inventory_screen.dart'
-    show InventorySection, inventorySwitcher, locationsProvider, selectedLocationProvider;
+    show
+        InventorySection,
+        inventorySwitcher,
+        locationsProvider,
+        selectedLocationProvider;
 import 'movements_screen.dart';
 
 /// The branches, with what each of them holds.
@@ -91,8 +95,9 @@ class _BranchRow extends ConsumerWidget {
       // ledger, the transfers and the counts all read the same provider.
       onTap: () {
         HapticFeedback.selectionClick();
-        ref.read(selectedLocationProvider.notifier).state =
-            isSelected ? null : location.id;
+        ref.read(selectedLocationProvider.notifier).state = isSelected
+            ? null
+            : location.id;
       },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
@@ -160,7 +165,11 @@ class _BranchRow extends ConsumerWidget {
                 ),
                 Text(
                   l.units,
-                  style: TextStyle(fontSize: 11, height: 1.2, color: c.textMuted),
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.2,
+                    color: c.textMuted,
+                  ),
                 ),
               ],
             ),

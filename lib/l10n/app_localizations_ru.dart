@@ -843,7 +843,29 @@ class LRu extends L {
   String get chooseFromLibrary => 'Выбрать из галереи';
 
   @override
+  String get photoAdded => 'Фото добавлено';
+
+  @override
+  String get deletePhotoConfirm => 'Удалить это фото?';
+
+  @override
+  String get photoDeleted => 'Фото удалено';
+
+  @override
   String get setAsCover => 'Сделать главным';
+
+  @override
+  String get coverPhoto => 'Обложка';
+
+  @override
+  String get coverSet => 'Обложка обновлена';
+
+  @override
+  String get photoStripHint =>
+      'Нажмите для действий · удерживайте, чтобы перетащить';
+
+  @override
+  String get photoOrderNotSaved => 'Сохранено, но порядок фото не сохранился';
 
   @override
   String get initialStock => 'Начальный остаток';
@@ -1573,6 +1595,30 @@ class LRu extends L {
 
   @override
   String get unlock => 'Разблокировать';
+
+  @override
+  String get pinCreate => 'Создайте PIN-код';
+
+  @override
+  String get pinCreateHint =>
+      'Вы введёте этот PIN-код, если Face ID не сработает';
+
+  @override
+  String get pinConfirm => 'Введите PIN-код ещё раз';
+
+  @override
+  String get pinMismatch => 'PIN-коды не совпадают — попробуйте снова';
+
+  @override
+  String get pinEnter => 'Введите PIN-код';
+
+  @override
+  String get pinWrong => 'Неверный PIN-код';
+
+  @override
+  String pinTooMany(int seconds) {
+    return 'Слишком много попыток — повторите через $seconds с';
+  }
 
   @override
   String get savedOffline => 'Сохранено — отправится, когда появится связь';

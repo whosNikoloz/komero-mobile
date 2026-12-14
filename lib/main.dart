@@ -29,9 +29,24 @@ Future<void> main() async {
   // Handlers first, synchronously: they queue into Crashlytics and start
   // reporting the moment the SDK is up, so arming them costs nothing and
   // waiting for the SDK before the first frame cost a visible pause.
-  runApp(const ProviderScope(child: KomeroApp()));
+  runApp(const ProviderScope(retry: _retry, child: KomeroApp()));
 
   unawaited(_startCrashReporting());
+}
+
+/// When a failed load is tried again on its own. Riverpod's default goes on
+/// for ten tries (about 40 s), which with [AsyncView] treating a retry as
+/// loading would leave a dead connection on bones for that long. Three quick
+/// tries cover the cold-start blip; anything the server actually refused
+/// (a 4xx) will not change by asking again, so it shows at once.
+Duration? _retry(int retryCount, Object error) {
+  if (retryCount >= 3) return null;
+  if (error is Error) return null;
+  if (error is ApiException && error.status >= 400 && error.status < 500) {
+    return null;
+  }
+
+  return Duration(milliseconds: 300 * (1 << retryCount));
 }
 
 /// Crashes on a merchant's phone, in a shop, three countries away, were

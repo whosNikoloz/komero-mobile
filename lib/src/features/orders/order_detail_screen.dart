@@ -18,6 +18,7 @@ import '../../widgets/delivery_map.dart';
 import '../../widgets/sheet.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'orders_screen.dart' show ordersProvider;
+import '../../widgets/select.dart';
 
 final orderDetailProvider = FutureProvider.family<OrderDetail, String>(
   (ref, id) => ref.watch(orderRepositoryProvider).byId(id),
@@ -68,7 +69,9 @@ class _OrderBody extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      l.orderNumber(order.orderNumber ?? order.id.split('-').first),
+                      l.orderNumber(
+                        order.orderNumber ?? order.id.split('-').first,
+                      ),
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -107,7 +110,11 @@ class _OrderBody extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Icon(Icons.local_shipping_outlined, size: 14, color: c.textMuted),
+                    Icon(
+                      Icons.local_shipping_outlined,
+                      size: 14,
+                      color: c.textMuted,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: SelectableText(
@@ -134,8 +141,8 @@ class _OrderBody extends ConsumerWidget {
                   order.isCompany && order.companyLabel.isNotEmpty
                       ? order.companyLabel
                       : order.customer!.fullName.isEmpty
-                          ? l.guestOrder
-                          : order.customer!.fullName,
+                      ? l.guestOrder
+                      : order.customer!.fullName,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -157,9 +164,11 @@ class _OrderBody extends ConsumerWidget {
                           (order.companyIdCode ?? '').isEmpty
                               ? l.legalEntity
                               : '${l.legalEntity} · ${l.companyIdCode}: '
-                                  '${order.companyIdCode}',
-                          style:
-                              TextStyle(fontSize: 12, color: c.textSecondary),
+                                    '${order.companyIdCode}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: c.textSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -256,7 +265,10 @@ class _OrderBody extends ConsumerWidget {
                               const SizedBox(height: 2),
                               Text(
                                 order.orderItems[i].sku!,
-                                style: TextStyle(fontSize: 11, color: c.textMuted),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: c.textMuted,
+                                ),
                               ),
                             ],
                           ],
@@ -281,18 +293,29 @@ class _OrderBody extends ConsumerWidget {
             children: [
               _MoneyRow(
                 label: l.subtotal,
-                value: money(order.subtotal, currency: order.currency, locale: tag),
+                value: money(
+                  order.subtotal,
+                  currency: order.currency,
+                  locale: tag,
+                ),
               ),
               if (order.tax > 0)
                 _MoneyRow(
                   label: l.tax,
-                  value: money(order.tax, currency: order.currency, locale: tag),
+                  value: money(
+                    order.tax,
+                    currency: order.currency,
+                    locale: tag,
+                  ),
                 ),
               if (order.shippingCost > 0)
                 _MoneyRow(
                   label: l.shipping,
-                  value:
-                      money(order.shippingCost, currency: order.currency, locale: tag),
+                  value: money(
+                    order.shippingCost,
+                    currency: order.currency,
+                    locale: tag,
+                  ),
                 ),
               if (order.discount > 0)
                 _MoneyRow(
@@ -304,15 +327,26 @@ class _OrderBody extends ConsumerWidget {
               Divider(height: 20, color: c.border),
               _MoneyRow(
                 label: l.total,
-                value: money(order.total, currency: order.currency, locale: tag),
+                value: money(
+                  order.total,
+                  currency: order.currency,
+                  locale: tag,
+                ),
                 bold: true,
               ),
-              if (order.paymentMethod != null || order.paymentStatus != null) ...[
+              if (order.paymentMethod != null ||
+                  order.paymentStatus != null) ...[
                 const SizedBox(height: 12),
                 if (order.paymentMethod != null)
-                  _MoneyRow(label: l.paymentMethod, value: order.paymentMethod!),
+                  _MoneyRow(
+                    label: l.paymentMethod,
+                    value: order.paymentMethod!,
+                  ),
                 if (order.paymentStatus != null)
-                  _MoneyRow(label: l.paymentStatus, value: order.paymentStatus!),
+                  _MoneyRow(
+                    label: l.paymentStatus,
+                    value: order.paymentStatus!,
+                  ),
               ],
             ],
           ),
@@ -431,7 +465,10 @@ class _OrderActions extends ConsumerStatefulWidget {
 class _OrderActionsState extends ConsumerState<_OrderActions> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function() action, String successMessage) async {
+  Future<void> _run(
+    Future<void> Function() action,
+    String successMessage,
+  ) async {
     setState(() => _busy = true);
 
     try {
@@ -441,20 +478,23 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
       ref.invalidate(ordersProvider);
 
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(successMessage)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(successMessage)));
       }
     } on WriteQueued {
       // Packed in a back room with no reception: the change is kept and will
       // go out by itself, which is a different thing from having failed.
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(context.l.savedOffline)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l.savedOffline)));
       }
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -488,7 +528,9 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     final update = result;
 
     await _run(
-      () => ref.read(orderRepositoryProvider).updateStatus(
+      () => ref
+          .read(orderRepositoryProvider)
+          .updateStatus(
             orderId: widget.order.id,
             status: update.status,
             trackingNumber: update.tracking,
@@ -503,10 +545,9 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     final l = context.l;
 
     await _run(
-      () => ref.read(orderRepositoryProvider).updateStatus(
-            orderId: widget.order.id,
-            status: status,
-          ),
+      () => ref
+          .read(orderRepositoryProvider)
+          .updateStatus(orderId: widget.order.id, status: status),
       l.statusUpdated,
     );
   }
@@ -543,8 +584,7 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
           .read(orderRepositoryProvider)
           .invoice(widget.order.id);
 
-      final path =
-          '${(await getTemporaryDirectory()).path}/${file.fileName}';
+      final path = '${(await getTemporaryDirectory()).path}/${file.fileName}';
 
       await File(path).writeAsBytes(file.bytes, flush: true);
 
@@ -583,11 +623,9 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     if (me == null) return;
 
     await _run(
-      () => ref.read(orderRepositoryProvider).cancel(
-            orderId: widget.order.id,
-            userId: me.userId,
-            reason: reason,
-          ),
+      () => ref
+          .read(orderRepositoryProvider)
+          .cancel(orderId: widget.order.id, userId: me.userId, reason: reason),
       l.orderCancelled,
     );
   }
@@ -600,7 +638,8 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     final canFulfil =
         status == OrderStatus.paid || status == OrderStatus.processing;
     final canDeliver = status == OrderStatus.shipped;
-    final canCancel = status == OrderStatus.pending ||
+    final canCancel =
+        status == OrderStatus.pending ||
         status == OrderStatus.paid ||
         status == OrderStatus.processing;
     // A manual "mark as refunded" is only offered when the payment cannot be
@@ -609,7 +648,8 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
       provider: widget.order.paymentProvider,
       paymentStatus: widget.order.paymentStatus,
     );
-    final canRefund = !canRefundOnline &&
+    final canRefund =
+        !canRefundOnline &&
         (status == OrderStatus.paid || status == OrderStatus.delivered);
 
     // Exactly one thing is the next step for an order in a given state, and it
@@ -619,20 +659,20 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     // easier to find than printing an invoice.
     final (IconData, String, VoidCallback)? primary = switch (status) {
       OrderStatus.pending => (
-          Icons.inventory_2_outlined,
-          l.statusProcessing,
-          () => _setStatus(OrderStatus.processing),
-        ),
+        Icons.inventory_2_outlined,
+        l.statusProcessing,
+        () => _setStatus(OrderStatus.processing),
+      ),
       _ when canFulfil => (
-          Icons.local_shipping_outlined,
-          l.markAsFulfilled,
-          () => _edit(preset: OrderStatus.shipped, title: l.markAsFulfilled),
-        ),
+        Icons.local_shipping_outlined,
+        l.markAsFulfilled,
+        () => _edit(preset: OrderStatus.shipped, title: l.markAsFulfilled),
+      ),
       _ when canDeliver => (
-          Icons.check_circle_outline,
-          l.statusDelivered,
-          () => _setStatus(OrderStatus.delivered),
-        ),
+        Icons.check_circle_outline,
+        l.statusDelivered,
+        () => _setStatus(OrderStatus.delivered),
+      ),
       _ => null,
     };
 
@@ -712,10 +752,10 @@ typedef _StatusUpdate = ({
 /// pinned action share one source of truth without module-level state.
 class _StatusDraft extends ChangeNotifier {
   _StatusDraft(OrderDetail order, OrderStatus? preset)
-      : tracking = TextEditingController(text: order.trackingNumber ?? ''),
-        note = TextEditingController(),
-        _status = preset ?? order.status,
-        _eta = order.estimatedDelivery;
+    : tracking = TextEditingController(text: order.trackingNumber ?? ''),
+      note = TextEditingController(),
+      _status = preset ?? order.status,
+      _eta = order.estimatedDelivery;
 
   final TextEditingController tracking;
   final TextEditingController note;
@@ -740,11 +780,11 @@ class _StatusDraft extends ChangeNotifier {
       c.text.trim().isEmpty ? null : c.text.trim();
 
   _StatusUpdate get value => (
-        status: _status,
-        tracking: _trimmed(tracking),
-        eta: _eta,
-        note: _trimmed(note),
-      );
+    status: _status,
+    tracking: _trimmed(tracking),
+    eta: _eta,
+    note: _trimmed(note),
+  );
 
   @override
   void dispose() {
@@ -769,17 +809,14 @@ class _StatusFields extends StatelessWidget {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DropdownButtonFormField<OrderStatus>(
-            initialValue: draft.status,
-            decoration: InputDecoration(labelText: l.status),
-            items: [
+          SelectField<OrderStatus>(
+            label: l.status,
+            value: draft.status,
+            options: [
               for (final s in OrderStatus.values)
-                DropdownMenuItem(
-                  value: s,
-                  child: Text(l.orderStatusLabel(s)),
-                ),
+                SelectOption(value: s, label: l.orderStatusLabel(s)),
             ],
-            onChanged: (v) => draft.status = v ?? draft.status,
+            onChanged: (v) => draft.status = v,
           ),
           const SizedBox(height: 12),
           TextField(
@@ -808,7 +845,7 @@ class _StatusFields extends StatelessWidget {
               draft.eta == null
                   ? l.estimatedDelivery
                   : '${l.estimatedDelivery}: '
-                      '${draft.eta!.day}.${draft.eta!.month}.${draft.eta!.year}',
+                        '${draft.eta!.day}.${draft.eta!.month}.${draft.eta!.year}',
             ),
           ),
           const SizedBox(height: 12),
@@ -982,7 +1019,9 @@ class _RefundSheetState extends ConsumerState<_RefundSheet> {
     });
 
     try {
-      final res = await ref.read(orderRepositoryProvider).refund(
+      final res = await ref
+          .read(orderRepositoryProvider)
+          .refund(
             orderId: widget.order.id,
             dryRun: dryRun,
             amount: _parsedAmount,
@@ -1089,7 +1128,8 @@ class _RefundSheetState extends ConsumerState<_RefundSheet> {
         else if (preview != null)
           _RefundNotice(
             title: preview.summary,
-            body: '${l.refundAlreadyRefunded}: '
+            body:
+                '${l.refundAlreadyRefunded}: '
                 '${money(preview.alreadyRefunded, currency: currency, locale: tag)}',
           )
         else
@@ -1114,7 +1154,8 @@ class _RefundSheetState extends ConsumerState<_RefundSheet> {
           // The execute call is what the double-press guard is for: a BOG
           // refund waits on the bank, so the button stays dead until it
           // answers.
-          onPressed: _busy ||
+          onPressed:
+              _busy ||
                   _amountInvalid ||
                   (preview != null && preview.confirmToken == null)
               ? null

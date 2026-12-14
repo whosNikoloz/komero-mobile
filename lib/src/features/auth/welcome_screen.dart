@@ -194,7 +194,8 @@ class _Marquee extends StatefulWidget {
   State<_Marquee> createState() => _MarqueeState();
 }
 
-class _MarqueeState extends State<_Marquee> with SingleTickerProviderStateMixin {
+class _MarqueeState extends State<_Marquee>
+    with SingleTickerProviderStateMixin {
   // A huge initial offset gives the reversed row room to scroll backwards
   // without ever hitting zero in a session.
   static const _origin = 100000.0;
@@ -227,7 +228,8 @@ class _MarqueeState extends State<_Marquee> with SingleTickerProviderStateMixin 
   }
 
   void _tick(Duration elapsed) {
-    final dt = (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
+    final dt =
+        (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
     _last = elapsed;
 
     // The first frame's dt is the whole time since the ticker started, which
@@ -471,7 +473,10 @@ class _LiveCard extends StatelessWidget {
             leading: Container(
               width: 6,
               height: 6,
-              decoration: BoxDecoration(color: c.success, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: c.success,
+                shape: BoxShape.circle,
+              ),
             ),
           ),
           const Spacer(),
@@ -523,7 +528,11 @@ class _StockCard extends StatelessWidget {
                   color: c.warning.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Icon(Icons.inventory_2_outlined, size: 17, color: c.warning),
+                child: Icon(
+                  Icons.inventory_2_outlined,
+                  size: 17,
+                  color: c.warning,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -736,7 +745,11 @@ class _Pill extends StatelessWidget {
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: tone),
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: tone,
+        ),
       ),
     );
   }
@@ -763,7 +776,11 @@ class _OrderRow extends StatelessWidget {
             color: c.surface,
             borderRadius: BorderRadius.circular(7),
           ),
-          child: Icon(Icons.receipt_long_outlined, size: 13, color: c.textMuted),
+          child: Icon(
+            Icons.receipt_long_outlined,
+            size: 13,
+            color: c.textMuted,
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -777,7 +794,9 @@ class _OrderRow extends StatelessWidget {
             ),
           ),
         ),
-        Flexible(child: _Pill(text: status, tone: tone)),
+        Flexible(
+          child: _Pill(text: status, tone: tone),
+        ),
       ],
     );
   }
@@ -790,7 +809,17 @@ class _SparklinePainter extends CustomPainter {
 
   final Color color;
 
-  static const _points = <double>[0.30, 0.18, 0.44, 0.36, 0.58, 0.48, 0.74, 0.66, 0.90];
+  static const _points = <double>[
+    0.30,
+    0.18,
+    0.44,
+    0.36,
+    0.58,
+    0.48,
+    0.74,
+    0.66,
+    0.90,
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {

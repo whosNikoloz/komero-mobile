@@ -44,8 +44,8 @@ class AuthRepository {
   /// session yet, which is what keeps a half-finished login out of the
   /// session — see login_screen.dart.
   Future<Me> me({Map<String, String>? headers}) async => Me.fromJson(
-        await _api.get<Map<String, dynamic>>('User/me', headers: headers),
-      );
+    await _api.get<Map<String, dynamic>>('User/me', headers: headers),
+  );
 
   /// Cached-then-fresh. Every screen's permission check waits on this one
   /// answer, so on a cold start it is the request that decides whether the app
@@ -57,8 +57,9 @@ class AuthRepository {
       _api.post<void>('User/forgot-password', body: {'email': email});
 }
 
-final authRepositoryProvider =
-    Provider((ref) => AuthRepository(ref.watch(apiProvider)));
+final authRepositoryProvider = Provider(
+  (ref) => AuthRepository(ref.watch(apiProvider)),
+);
 
 // ─────────────────────────────────────────────────────────── analytics
 
@@ -67,8 +68,9 @@ class StatsRepository {
 
   final KomeroApi _api;
 
-  Future<SummaryStats> summary() async =>
-      SummaryStats.fromJson(await _api.get<Map<String, dynamic>>('api/statistics/summary'));
+  Future<SummaryStats> summary() async => SummaryStats.fromJson(
+    await _api.get<Map<String, dynamic>>('api/statistics/summary'),
+  );
 
   /// Cached-then-fresh, for the two panels Home opens on.
   Stream<SummaryStats> summaryLive() => _api
@@ -111,10 +113,7 @@ class StatsRepository {
   Future<List<SourceRow>> sources({DateTime? from, DateTime? to}) async {
     final res = await _api.get<List<dynamic>>(
       'api/admin/behavior/sources',
-      query: {
-        if (from != null) 'from': _d(from),
-        if (to != null) 'to': _d(to),
-      },
+      query: {if (from != null) 'from': _d(from), if (to != null) 'to': _d(to)},
     );
 
     return res
@@ -160,7 +159,9 @@ class StatsRepository {
     );
 
     return res
-        .map((e) => ProductBehavior.fromJson((e as Map).cast<String, dynamic>()))
+        .map(
+          (e) => ProductBehavior.fromJson((e as Map).cast<String, dynamic>()),
+        )
         .toList();
   }
 
@@ -184,25 +185,25 @@ class StatsRepository {
     DateTime? to,
     int page = 1,
     int pageSize = 20,
-  }) async =>
-      Paged.fromJson(
-        await _api.get<Map<String, dynamic>>(
-          'api/admin/behavior/abandoned-checkouts',
-          query: {
-            if (from != null) 'from': _d(from),
-            if (to != null) 'to': _d(to),
-            'page': page,
-            'pageSize': pageSize,
-          },
-        ),
-        AbandonedSession.fromJson,
-      );
+  }) async => Paged.fromJson(
+    await _api.get<Map<String, dynamic>>(
+      'api/admin/behavior/abandoned-checkouts',
+      query: {
+        if (from != null) 'from': _d(from),
+        if (to != null) 'to': _d(to),
+        'page': page,
+        'pageSize': pageSize,
+      },
+    ),
+    AbandonedSession.fromJson,
+  );
 
   static String _d(DateTime v) => v.toIso8601String().split('T').first;
 }
 
-final statsRepositoryProvider =
-    Provider((ref) => StatsRepository(ref.watch(apiProvider)));
+final statsRepositoryProvider = Provider(
+  (ref) => StatsRepository(ref.watch(apiProvider)),
+);
 
 // ────────────────────────────────────────────────────────────── orders
 
@@ -229,8 +230,8 @@ class OrderRepository {
   }
 
   Future<OrderDetail> byId(String id) async => OrderDetail.fromJson(
-        _camel(await _api.get<Map<String, dynamic>>('Order/get-order-by-$id')),
-      );
+    _camel(await _api.get<Map<String, dynamic>>('Order/get-order-by-$id')),
+  );
 
   /// `GET Order/invoice/{id}` — the order's invoice as a PDF, straight off
   /// dio so the bytes are not pushed through the JSON decoder. The same
@@ -286,19 +287,18 @@ class OrderRepository {
     String? trackingNumber,
     DateTime? estimatedDelivery,
     String? label,
-  }) =>
-      _api.queuedWrite(
-        'PUT',
-        'Order/update-order-status',
-        label: label ?? orderId,
-        body: {
-          'OrderId': orderId,
-          'Status': status.wire,
-          'Description': description,
-          'TrackingNumber': trackingNumber,
-          'EstimatedDelivery': estimatedDelivery?.toIso8601String(),
-        },
-      );
+  }) => _api.queuedWrite(
+    'PUT',
+    'Order/update-order-status',
+    label: label ?? orderId,
+    body: {
+      'OrderId': orderId,
+      'Status': status.wire,
+      'Description': description,
+      'TrackingNumber': trackingNumber,
+      'EstimatedDelivery': estimatedDelivery?.toIso8601String(),
+    },
+  );
 
   /// `POST api/admin/orders/{id}/refund` — sends a card payment back through
   /// the gateway it was paid with (United Payment, BOG or Flitt). Guarded
@@ -318,28 +318,26 @@ class OrderRepository {
     num? amount,
     String? reason,
     String? confirmToken,
-  }) async =>
-      RefundResult.fromJson(
-        await _api.post<Map<String, dynamic>>(
-          'api/admin/orders/$orderId/refund',
-          body: {
-            'amount': ?amount,
-            if (reason != null && reason.isNotEmpty) 'reason': reason,
-            'dryRun': dryRun,
-            'confirmToken': ?confirmToken,
-          },
-        ),
-      );
+  }) async => RefundResult.fromJson(
+    await _api.post<Map<String, dynamic>>(
+      'api/admin/orders/$orderId/refund',
+      body: {
+        'amount': ?amount,
+        if (reason != null && reason.isNotEmpty) 'reason': reason,
+        'dryRun': dryRun,
+        'confirmToken': ?confirmToken,
+      },
+    ),
+  );
 
   Future<void> cancel({
     required String orderId,
     required String userId,
     required String reason,
-  }) =>
-      _api.post<void>(
-        'Order/cancel-order-$orderId',
-        query: {'userId': userId, 'reason': reason},
-      );
+  }) => _api.post<void>(
+    'Order/cancel-order-$orderId',
+    query: {'userId': userId, 'reason': reason},
+  );
 
   /// The backend answers some order routes in PascalCase. Only the top level
   /// and the known nested lists need normalising for our parsers.
@@ -347,8 +345,7 @@ class OrderRepository {
     Object? walk(Object? v) {
       if (v is Map) {
         return {
-          for (final e in v.entries)
-            _lowerFirst('${e.key}'): walk(e.value),
+          for (final e in v.entries) _lowerFirst('${e.key}'): walk(e.value),
         };
       }
       if (v is List) return v.map(walk).toList();
@@ -363,8 +360,9 @@ class OrderRepository {
       s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
 }
 
-final orderRepositoryProvider =
-    Provider((ref) => OrderRepository(ref.watch(apiProvider)));
+final orderRepositoryProvider = Provider(
+  (ref) => OrderRepository(ref.watch(apiProvider)),
+);
 
 // ─────────────────────────────────────────────────────────── inventory
 
@@ -383,8 +381,7 @@ class StockRepository {
   Stream<List<ProductStock>> lowStockLive({
     int threshold = 10,
     String? locationId,
-  }) =>
-      _stocksLive('Stock/low-stock/$threshold', locationId);
+  }) => _stocksLive('Stock/low-stock/$threshold', locationId);
 
   Stream<List<ProductStock>> outOfStockLive({String? locationId}) =>
       _stocksLive('Stock/out-of-stock', locationId);
@@ -392,19 +389,20 @@ class StockRepository {
   Future<List<ProductStock>> lowStock({
     int threshold = 10,
     String? locationId,
-  }) =>
-      _stocks('Stock/low-stock/$threshold', locationId);
+  }) => _stocks('Stock/low-stock/$threshold', locationId);
 
   Future<List<ProductStock>> outOfStock({String? locationId}) =>
       _stocks('Stock/out-of-stock', locationId);
 
-  Future<ProductStock> forProduct(String productId, {String? locationId}) async =>
-      ProductStock.fromJson(
-        await _api.get<Map<String, dynamic>>(
-          'Stock/get-stock/$productId',
-          query: _loc(locationId),
-        ),
-      );
+  Future<ProductStock> forProduct(
+    String productId, {
+    String? locationId,
+  }) async => ProductStock.fromJson(
+    await _api.get<Map<String, dynamic>>(
+      'Stock/get-stock/$productId',
+      query: _loc(locationId),
+    ),
+  );
 
   /// Sets the exact on-hand quantity. Body is a bare number, not an object.
   ///
@@ -415,14 +413,13 @@ class StockRepository {
     int quantity, {
     String? locationId,
     String? label,
-  }) =>
-      _api.queuedWrite(
-        'PUT',
-        'Stock/update-stock/$productId',
-        label: label ?? productId,
-        body: quantity,
-        query: _loc(locationId),
-      );
+  }) => _api.queuedWrite(
+    'PUT',
+    'Stock/update-stock/$productId',
+    label: label ?? productId,
+    body: quantity,
+    query: _loc(locationId),
+  );
 
   /// Sent straight out rather than queued. A delta applied twice is a
   /// different shelf: +5 that lands twice is +10, and nothing in a replay can
@@ -435,18 +432,25 @@ class StockRepository {
         query: _loc(locationId),
       );
 
-  Future<void> removeQuantity(String productId, int delta, {String? locationId}) =>
-      _api.post<void>(
-        'Stock/remove-stock/$productId',
-        body: delta,
-        query: _loc(locationId),
-      );
+  Future<void> removeQuantity(
+    String productId,
+    int delta, {
+    String? locationId,
+  }) => _api.post<void>(
+    'Stock/remove-stock/$productId',
+    body: delta,
+    query: _loc(locationId),
+  );
 
   Future<List<ProductStock>> _stocks(String path, String? locationId) async =>
-      _parseStocks(await _api.get<List<dynamic>>(path, query: _loc(locationId)));
+      _parseStocks(
+        await _api.get<List<dynamic>>(path, query: _loc(locationId)),
+      );
 
   Stream<List<ProductStock>> _stocksLive(String path, String? locationId) =>
-      _api.cached<List<dynamic>>(path, query: _loc(locationId)).map(_parseStocks);
+      _api
+          .cached<List<dynamic>>(path, query: _loc(locationId))
+          .map(_parseStocks);
 
   static List<ProductStock> _parseStocks(List<dynamic> res) => res
       .map((e) => ProductStock.fromJson((e as Map).cast<String, dynamic>()))
@@ -456,8 +460,9 @@ class StockRepository {
       id == null ? null : {'locationId': id};
 }
 
-final stockRepositoryProvider =
-    Provider((ref) => StockRepository(ref.watch(apiProvider)));
+final stockRepositoryProvider = Provider(
+  (ref) => StockRepository(ref.watch(apiProvider)),
+);
 
 /// Multi-location: locations, per-product breakdown and transfers.
 /// Every route needs the `products.manage` permission.
@@ -468,15 +473,21 @@ class LocationRepository {
 
   /// Cached-then-fresh: locations change about once a year, and the inventory
   /// tab cannot draw its location switch until they land.
-  Stream<List<StockLocation>> listLive() =>
-      _api.cached<List<dynamic>>('api/admin/stock-locations').map((res) => res
-          .map((e) => StockLocation.fromJson((e as Map).cast<String, dynamic>()))
-          .toList());
+  Stream<List<StockLocation>> listLive() => _api
+      .cached<List<dynamic>>('api/admin/stock-locations')
+      .map(
+        (res) => res
+            .map(
+              (e) => StockLocation.fromJson((e as Map).cast<String, dynamic>()),
+            )
+            .toList(),
+      );
 
   Future<List<ProductLocationStock>> forProduct(String productId) async =>
       _parseProductStock(
-        await _api
-            .get<List<dynamic>>('api/admin/stock-locations/products/$productId'),
+        await _api.get<List<dynamic>>(
+          'api/admin/stock-locations/products/$productId',
+        ),
       );
 
   /// Cached-then-fresh, for the sheet a scan opens: scanning the same shelf
@@ -487,15 +498,19 @@ class LocationRepository {
       .map(_parseProductStock);
 
   static List<ProductLocationStock> _parseProductStock(List<dynamic> res) => res
-      .map((e) => ProductLocationStock.fromJson((e as Map).cast<String, dynamic>()))
+      .map(
+        (e) =>
+            ProductLocationStock.fromJson((e as Map).cast<String, dynamic>()),
+      )
       .toList();
 
   Future<void> transfer(StockTransferRequest body) =>
       _api.post<void>('api/admin/stock-transfers', body: body.toJson());
 }
 
-final locationRepositoryProvider =
-    Provider((ref) => LocationRepository(ref.watch(apiProvider)));
+final locationRepositoryProvider = Provider(
+  (ref) => LocationRepository(ref.watch(apiProvider)),
+);
 
 // ──────────────────────────────────────────────────────────── barcodes
 
@@ -507,10 +522,10 @@ class BarcodeRepository {
   /// Resolves a scanned code. Falls back to an SKU match — `matchedBy` says
   /// which, and `packQuantity` is how many units one scan represents.
   Future<BarcodeLookup> lookup(String code) async => BarcodeLookup.fromJson(
-        await _api.get<Map<String, dynamic>>(
-          'Product/barcode/${Uri.encodeComponent(code)}',
-        ),
-      );
+    await _api.get<Map<String, dynamic>>(
+      'Product/barcode/${Uri.encodeComponent(code)}',
+    ),
+  );
 
   /// One-shot scan-and-adjust: `delta` is signed, so -1 counts an item out.
   Future<BarcodeLookup> adjustStock(String code, int delta) async =>
@@ -527,20 +542,20 @@ class BarcodeRepository {
     BarcodeSymbology? symbology,
     int packQuantity = 1,
     bool isPrimary = false,
-  }) =>
-      _api.post<void>(
-        'Product/$productId/barcodes',
-        body: {
-          'value': value,
-          if (symbology != null) 'symbology': symbology.wire,
-          'packQuantity': packQuantity,
-          'isPrimary': isPrimary,
-        },
-      );
+  }) => _api.post<void>(
+    'Product/$productId/barcodes',
+    body: {
+      'value': value,
+      if (symbology != null) 'symbology': symbology.wire,
+      'packQuantity': packQuantity,
+      'isPrimary': isPrimary,
+    },
+  );
 }
 
-final barcodeRepositoryProvider =
-    Provider((ref) => BarcodeRepository(ref.watch(apiProvider)));
+final barcodeRepositoryProvider = Provider(
+  (ref) => BarcodeRepository(ref.watch(apiProvider)),
+);
 
 // ──────────────────────────────────────────────────────────── catalog
 
@@ -578,18 +593,17 @@ class ProductRepository {
     int page = 1,
     int pageSize = 20,
     ProductSort sort = ProductSort.nameAsc,
-  }) =>
-      _api
-          .cached<dynamic>(
-            'Product/get-all-products',
-            query: {
-              'page': page,
-              'pageSize': pageSize,
-              'sortColumn': sort.column,
-              'sortOrder': sort.order,
-            },
-          )
-          .map(_unwrap);
+  }) => _api
+      .cached<dynamic>(
+        'Product/get-all-products',
+        query: {
+          'page': page,
+          'pageSize': pageSize,
+          'sortColumn': sort.column,
+          'sortOrder': sort.order,
+        },
+      )
+      .map(_unwrap);
 
   /// What the products tab watches. Only the unfiltered, unsearched view is
   /// cached — it is the one an operator opens the tab on, and the one they open
@@ -599,18 +613,17 @@ class ProductRepository {
   Stream<List<Product>> browseLive({
     String query = '',
     ProductFilter filter = const ProductFilter(),
-  }) =>
-      filter.isEmpty && query.trim().length < 2
-          ? pageLive(pageSize: pageSize, sort: filter.sort)
-          : Stream.fromFuture(browse(query: query, filter: filter));
+  }) => filter.isEmpty && query.trim().length < 2
+      ? pageLive(pageSize: pageSize, sort: filter.sort)
+      : Stream.fromFuture(browse(query: query, filter: filter));
 
   Future<Product> byId(String id) async => Product.fromJson(
-        await _api.get<Map<String, dynamic>>('Product/get-products-by-$id'),
-      );
+    await _api.get<Map<String, dynamic>>('Product/get-products-by-$id'),
+  );
 
   Future<Product> bySku(String sku) async => Product.fromJson(
-        await _api.get<Map<String, dynamic>>('Product/sku/$sku'),
-      );
+    await _api.get<Map<String, dynamic>>('Product/sku/$sku'),
+  );
 
   Future<List<Product>> search(
     String term, {
@@ -682,9 +695,11 @@ class ProductRepository {
     final needle = term.toLowerCase();
 
     return filtered
-        .where((p) =>
-            p.name.toLowerCase().contains(needle) ||
-            (p.sku?.toLowerCase().contains(needle) ?? false))
+        .where(
+          (p) =>
+              p.name.toLowerCase().contains(needle) ||
+              (p.sku?.toLowerCase().contains(needle) ?? false),
+        )
         .toList();
   }
 
@@ -719,8 +734,9 @@ class ProductRepository {
 
     return (
       updated: (res['updated'] as num?)?.toInt() ?? productIds.length,
-      notFound:
-          ((res['notFound'] as List?) ?? const []).map((e) => '$e').toList(),
+      notFound: ((res['notFound'] as List?) ?? const [])
+          .map((e) => '$e')
+          .toList(),
     );
   }
 
@@ -750,9 +766,81 @@ class ProductRepository {
         .toList();
   }
 
+  /// `GET Product/get-all-images-by-product-{id}`.
+  Future<List<ProductImage>> images(String productId) async {
+    final res = await _api.get<List<dynamic>>(
+      'Product/get-all-images-by-product-$productId',
+    );
+
+    return res
+        .map((e) => ProductImage.fromJson((e as Map).cast<String, dynamic>()))
+        .toList();
+  }
+
+  /// `DELETE Product/delete-image-{key}-by-product-{id}`. The API does not
+  /// say whether `key` is the image's id or its stored path, so this tries
+  /// the id, checks the product's images, and falls back to the path.
+  /// Returns what the product has left.
+  Future<List<ProductImage>> deleteImage(
+    String productId,
+    ProductImage image,
+  ) async {
+    bool gone(List<ProductImage> left) =>
+        !left.any((i) => i.id == image.id && i.imagePath == image.imagePath);
+
+    for (final key in [image.id, image.imagePath]) {
+      if (key.isEmpty) continue;
+
+      try {
+        await _api.delete<void>(
+          'Product/delete-image-${Uri.encodeComponent(key)}-by-product-$productId',
+        );
+      } on ApiException catch (e) {
+        if (e.status != 400 && e.status != 404) rethrow;
+      }
+
+      final left = await images(productId);
+
+      if (gone(left)) return left;
+    }
+
+    throw StateError('image was not deleted');
+  }
+
   /// `position` is the image's index, not its id.
   Future<void> setCoverImage(String productId, int position) =>
       _api.put<void>('Product/$productId/set-cover-image/$position');
+
+  /// `PUT Product/{id}/set-cover-image/{key}`. Like delete, the API does not
+  /// say what `key` is: this tries the position the server has it at, then
+  /// the id, checking after each. Returns the product's images afterwards.
+  Future<List<ProductImage>> makeCover(
+    String productId,
+    ProductImage image,
+  ) async {
+    final before = await images(productId)
+      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    final position = before.indexWhere((i) => i.id == image.id);
+
+    bool done(List<ProductImage> now) =>
+        now.any((i) => i.id == image.id && i.isCover);
+
+    for (final key in [if (position >= 0) '$position', image.id]) {
+      try {
+        await _api.put<void>(
+          'Product/$productId/set-cover-image/${Uri.encodeComponent(key)}',
+        );
+      } on ApiException catch (e) {
+        if (e.status != 400 && e.status != 404) rethrow;
+      }
+
+      final now = await images(productId);
+
+      if (done(now)) return now;
+    }
+
+    throw StateError('cover was not set');
+  }
 
   Future<List<NamedRef>> categories() async =>
       _refs(await _api.get<List<dynamic>>('Category/get-all-categories'));
@@ -795,31 +883,37 @@ class CatalogRepository {
     Map<String, Map<String, String>>? translations,
   }) async {
     if (id == null) {
-      await _api.post<dynamic>('Category/add-category', body: {
-        'name': name,
-        'description': description,
-        'parentId': ?parentId,
-        'translations': ?translations,
-        'images': <dynamic>[],
-      });
+      await _api.post<dynamic>(
+        'Category/add-category',
+        body: {
+          'name': name,
+          'description': description,
+          'parentId': ?parentId,
+          'translations': ?translations,
+          'images': <dynamic>[],
+        },
+      );
 
       return;
     }
 
     final current = await category(id);
 
-    await _api.put<void>('Category/update-category', body: {
-      ...current,
-      'id': id,
-      'name': name,
-      'description': description,
-      // Always written, never merged from `current`: the editor hands back
-      // the parent it showed, and null there means "move this to the top
-      // level", which a merge would silently drop. Translations are the same
-      // story — a language cleared in the sheet has to travel as its absence.
-      'parentId': parentId,
-      'translations': translations ?? current['translations'],
-    });
+    await _api.put<void>(
+      'Category/update-category',
+      body: {
+        ...current,
+        'id': id,
+        'name': name,
+        'description': description,
+        // Always written, never merged from `current`: the editor hands back
+        // the parent it showed, and null there means "move this to the top
+        // level", which a merge would silently drop. Translations are the same
+        // story — a language cleared in the sheet has to travel as its absence.
+        'parentId': parentId,
+        'translations': translations ?? current['translations'],
+      },
+    );
   }
 
   /// Deletion is a PUT on this API, not a DELETE.
@@ -840,43 +934,52 @@ class CatalogRepository {
     Map<String, Map<String, String>>? translations,
   }) async {
     if (id == null) {
-      await _api.post<dynamic>('Brand/add-brand', body: {
-        'name': name,
-        'origin': origin,
-        'description': description,
-        'parentId': parentId,
-        'translations': ?translations,
-        'images': <dynamic>[],
-      });
+      await _api.post<dynamic>(
+        'Brand/add-brand',
+        body: {
+          'name': name,
+          'origin': origin,
+          'description': description,
+          'parentId': parentId,
+          'translations': ?translations,
+          'images': <dynamic>[],
+        },
+      );
 
       return;
     }
 
     final current = await brand(id);
 
-    await _api.put<void>('Brand/update-brand', body: {
-      ...current,
-      'id': id,
-      'name': name,
-      'description': description,
-      'origin': origin,
-      'parentId': parentId,
-      'translations': translations ?? current['translations'],
-    });
+    await _api.put<void>(
+      'Brand/update-brand',
+      body: {
+        ...current,
+        'id': id,
+        'name': name,
+        'description': description,
+        'origin': origin,
+        'parentId': parentId,
+        'translations': translations ?? current['translations'],
+      },
+    );
   }
 
   Future<void> deleteBrand(String id) =>
       _api.put<void>('Brand/delete-brand-by-$id');
 
   Future<List<NamedRef>> productGroups() async {
-    final res =
-        await _api.get<List<dynamic>>('ProductGroup/get-all-product-groups');
+    final res = await _api.get<List<dynamic>>(
+      'ProductGroup/get-all-product-groups',
+    );
 
     return res.map((e) => NamedRef.fromJson(e as Map)).toList();
   }
 
-  Future<void> createProductGroup(String name) =>
-      _api.post<dynamic>('ProductGroup/create-product-group', body: {'name': name});
+  Future<void> createProductGroup(String name) => _api.post<dynamic>(
+    'ProductGroup/create-product-group',
+    body: {'name': name},
+  );
 }
 
 // ─────────────────────────────────────────────────────────────── media
@@ -893,13 +996,13 @@ class MediaAsset {
   });
 
   factory MediaAsset.fromJson(Map j) => MediaAsset(
-        id: '${j['id'] ?? ''}',
-        url: '${j['url'] ?? ''}',
-        fileName: '${j['fileName'] ?? ''}',
-        sizeBytes: (j['sizeBytes'] as num?)?.toInt() ?? 0,
-        folder: '${j['folder'] ?? ''}',
-        contentType: '${j['contentType'] ?? ''}',
-      );
+    id: '${j['id'] ?? ''}',
+    url: '${j['url'] ?? ''}',
+    fileName: '${j['fileName'] ?? ''}',
+    sizeBytes: (j['sizeBytes'] as num?)?.toInt() ?? 0,
+    folder: '${j['folder'] ?? ''}',
+    contentType: '${j['contentType'] ?? ''}',
+  );
 
   final String id;
   final String url;
@@ -925,15 +1028,15 @@ class MediaPage {
   static const pageSize = 40;
 
   factory MediaPage.fromJson(Map<String, dynamic> j) => MediaPage(
-        items: ((j['items'] ?? const []) as List)
-            .whereType<Map>()
-            .map(MediaAsset.fromJson)
-            .toList(),
-        totalCount: (j['totalCount'] as num?)?.toInt() ?? 0,
-        maxCount: (j['maxCount'] as num?)?.toInt() ?? 0,
-        totalSizeBytes: (j['totalSizeBytes'] as num?)?.toInt() ?? 0,
-        maxTotalSizeBytes: (j['maxTotalSizeBytes'] as num?)?.toInt() ?? 0,
-      );
+    items: ((j['items'] ?? const []) as List)
+        .whereType<Map>()
+        .map(MediaAsset.fromJson)
+        .toList(),
+    totalCount: (j['totalCount'] as num?)?.toInt() ?? 0,
+    maxCount: (j['maxCount'] as num?)?.toInt() ?? 0,
+    totalSizeBytes: (j['totalSizeBytes'] as num?)?.toInt() ?? 0,
+    maxTotalSizeBytes: (j['maxTotalSizeBytes'] as num?)?.toInt() ?? 0,
+  );
 
   final List<MediaAsset> items;
   final int totalCount;
@@ -943,7 +1046,6 @@ class MediaPage {
 
   bool get hasMore => items.length >= pageSize;
 }
-
 
 /// Uploads for anything that is not a product gallery photo — the pictures an
 /// operator drops into a description.
@@ -1009,24 +1111,29 @@ class MediaRepository {
   }
 }
 
-final mediaRepositoryProvider =
-    Provider((ref) => MediaRepository(ref.watch(apiProvider)));
+final mediaRepositoryProvider = Provider(
+  (ref) => MediaRepository(ref.watch(apiProvider)),
+);
 
-final catalogRepositoryProvider =
-    Provider((ref) => CatalogRepository(ref.watch(apiProvider)));
+final catalogRepositoryProvider = Provider(
+  (ref) => CatalogRepository(ref.watch(apiProvider)),
+);
 
-final productRepositoryProvider =
-    Provider((ref) => ProductRepository(ref.watch(apiProvider)));
+final productRepositoryProvider = Provider(
+  (ref) => ProductRepository(ref.watch(apiProvider)),
+);
 
 /// Categories and brands, cached-then-fresh. One pair of providers for the
 /// whole app: the filter sheet, the product form and the catalog editor each
 /// used to declare their own, which meant three caches, three requests, and a
 /// list that could disagree with itself between two screens.
-final categoriesProvider =
-    StreamProvider((ref) => ref.watch(productRepositoryProvider).categoriesLive());
+final categoriesProvider = StreamProvider(
+  (ref) => ref.watch(productRepositoryProvider).categoriesLive(),
+);
 
-final brandsProvider =
-    StreamProvider((ref) => ref.watch(productRepositoryProvider).brandsLive());
+final brandsProvider = StreamProvider(
+  (ref) => ref.watch(productRepositoryProvider).brandsLive(),
+);
 
 // ─────────────────────────────────────────────────────── inventory ledger
 
@@ -1076,7 +1183,10 @@ class InventoryRepository {
       'pageSize': pageSize,
     };
     final plain =
-        page == 1 && term.isEmpty && locationId == null && status == StockStatusFilter.all;
+        page == 1 &&
+        term.isEmpty &&
+        locationId == null &&
+        status == StockStatusFilter.all;
 
     return Paged.fromJson(
       plain
@@ -1099,25 +1209,22 @@ class InventoryRepository {
     String? search,
     int page = 1,
     int pageSize = 50,
-  }) async =>
-      Paged.fromJson(
-        await _api.get<Map<String, dynamic>>(
-          _movements,
-          query: {
-            'productId': ?productId,
-            'locationId': ?locationId,
-            if (reasons.isNotEmpty)
-              'reason': reasons.map((r) => r.wire).join(','),
-            if (from != null) 'from': from.toUtc().toIso8601String(),
-            if (to != null) 'to': to.toUtc().toIso8601String(),
-            if (search != null && search.trim().isNotEmpty)
-              'search': search.trim(),
-            'page': page,
-            'pageSize': pageSize,
-          },
-        ),
-        StockMovement.fromJson,
-      );
+  }) async => Paged.fromJson(
+    await _api.get<Map<String, dynamic>>(
+      _movements,
+      query: {
+        'productId': ?productId,
+        'locationId': ?locationId,
+        if (reasons.isNotEmpty) 'reason': reasons.map((r) => r.wire).join(','),
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+        if (to != null) 'to': to.toUtc().toIso8601String(),
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        'page': page,
+        'pageSize': pageSize,
+      },
+    ),
+    StockMovement.fromJson,
+  );
 
   // ---------------------------------------------------------- transfers
 
@@ -1126,19 +1233,18 @@ class InventoryRepository {
     String? productId,
     int page = 1,
     int pageSize = 50,
-  }) async =>
-      Paged.fromJson(
-        await _api.get<Map<String, dynamic>>(
-          _transfers,
-          query: {
-            'locationId': ?locationId,
-            'productId': ?productId,
-            'page': page,
-            'pageSize': pageSize,
-          },
-        ),
-        StockTransfer.fromJson,
-      );
+  }) async => Paged.fromJson(
+    await _api.get<Map<String, dynamic>>(
+      _transfers,
+      query: {
+        'locationId': ?locationId,
+        'productId': ?productId,
+        'page': page,
+        'pageSize': pageSize,
+      },
+    ),
+    StockTransfer.fromJson,
+  );
 
   // ------------------------------------------------------------- counts
 
@@ -1147,19 +1253,20 @@ class InventoryRepository {
   Stream<List<StockCountSummary>> countsLive({
     String? locationId,
     StockCountStatus? status,
-  }) =>
-      _api
-          .cached<List<dynamic>>(
-            _counts,
-            query: {
-              'locationId': ?locationId,
-              if (status != null) 'status': status.name,
-            },
-          )
-          .map(_parseCounts);
+  }) => _api
+      .cached<List<dynamic>>(
+        _counts,
+        query: {
+          'locationId': ?locationId,
+          if (status != null) 'status': status.name,
+        },
+      )
+      .map(_parseCounts);
 
   static List<StockCountSummary> _parseCounts(List<dynamic> res) => res
-      .map((e) => StockCountSummary.fromJson((e as Map).cast<String, dynamic>()))
+      .map(
+        (e) => StockCountSummary.fromJson((e as Map).cast<String, dynamic>()),
+      )
       .toList();
 
   /// 409 `count_in_progress` when the branch already has an open sheet.
@@ -1167,21 +1274,20 @@ class InventoryRepository {
     required String locationId,
     String? categoryId,
     String? note,
-  }) async =>
-      StockCountView.fromJson(
-        await _api.post<Map<String, dynamic>>(
-          _counts,
-          body: {
-            'locationId': locationId,
-            'categoryId': ?categoryId,
-            if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-          },
-        ),
-      );
+  }) async => StockCountView.fromJson(
+    await _api.post<Map<String, dynamic>>(
+      _counts,
+      body: {
+        'locationId': locationId,
+        'categoryId': ?categoryId,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+    ),
+  );
 
   Future<StockCountView> count(String id) async => StockCountView.fromJson(
-        await _api.get<Map<String, dynamic>>('$_counts/$id'),
-      );
+    await _api.get<Map<String, dynamic>>('$_counts/$id'),
+  );
 
   /// Absolute counted quantities, so the save means the same whenever it
   /// lands — which is what lets it wait in the offline queue.
@@ -1189,13 +1295,12 @@ class InventoryRepository {
     String id,
     List<StockCountLineInput> lines, {
     String? label,
-  }) =>
-      _api.queuedWrite(
-        'PUT',
-        '$_counts/$id/lines',
-        label: label ?? id,
-        body: {'lines': lines.map((l) => l.toJson()).toList()},
-      );
+  }) => _api.queuedWrite(
+    'PUT',
+    '$_counts/$id/lines',
+    label: label ?? id,
+    body: {'lines': lines.map((l) => l.toJson()).toList()},
+  );
 
   /// A barcode (its pack quantity counts) or an SKU. The server keeps the
   /// tally, so a double scan of the same code is two units, not one.
@@ -1203,13 +1308,12 @@ class InventoryRepository {
     String id,
     String code, {
     int quantity = 1,
-  }) async =>
-      StockCountScanResult.fromJson(
-        await _api.post<Map<String, dynamic>>(
-          '$_counts/$id/scan',
-          body: {'code': code, 'quantity': quantity},
-        ),
-      );
+  }) async => StockCountScanResult.fromJson(
+    await _api.post<Map<String, dynamic>>(
+      '$_counts/$id/scan',
+      body: {'code': code, 'quantity': quantity},
+    ),
+  );
 
   /// A scan made with no signal: parked in the offline queue, where it stands
   /// for exactly the one scan it was. Throws [WriteQueued] — which is what the
@@ -1233,20 +1337,20 @@ class InventoryRepository {
     bool zeroUncounted = false,
     bool confirmMoved = false,
     List<String> skip = const [],
-  }) async =>
-      StockCountApplyResult.fromJson(
-        await _api.post<Map<String, dynamic>>(
-          '$_counts/$id/apply',
-          body: {
-            'uncounted': zeroUncounted ? 'zero' : 'keep',
-            if (confirmMoved) 'confirmMoved': true,
-            if (skip.isNotEmpty) 'skip': skip,
-          },
-        ),
-      );
+  }) async => StockCountApplyResult.fromJson(
+    await _api.post<Map<String, dynamic>>(
+      '$_counts/$id/apply',
+      body: {
+        'uncounted': zeroUncounted ? 'zero' : 'keep',
+        if (confirmMoved) 'confirmMoved': true,
+        if (skip.isNotEmpty) 'skip': skip,
+      },
+    ),
+  );
 
   Future<void> deleteCount(String id) => _api.delete<void>('$_counts/$id');
 }
 
-final inventoryRepositoryProvider =
-    Provider((ref) => InventoryRepository(ref.watch(apiProvider)));
+final inventoryRepositoryProvider = Provider(
+  (ref) => InventoryRepository(ref.watch(apiProvider)),
+);

@@ -85,7 +85,9 @@ class _ZoneCard extends ConsumerStatefulWidget {
 class _ZoneCardState extends ConsumerState<_ZoneCard> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function(ShippingRepository repo) action) async {
+  Future<void> _run(
+    Future<void> Function(ShippingRepository repo) action,
+  ) async {
     setState(() => _busy = true);
 
     final messenger = ScaffoldMessenger.of(context);
@@ -181,9 +183,8 @@ class _ZoneCardState extends ConsumerState<_ZoneCard> {
                 rule: rule,
                 busy: _busy,
                 onEdit: () => _editRule(rule),
-                onToggle: (on) => _run(
-                  (repo) => repo.saveRule(rule: rule, isActive: on),
-                ),
+                onToggle: (on) =>
+                    _run((repo) => repo.saveRule(rule: rule, isActive: on)),
               ),
         ],
       ),
@@ -285,10 +286,7 @@ class _RuleRow extends StatelessWidget {
                 color: c.text,
               ),
             ),
-            Switch(
-              value: rule.isActive,
-              onChanged: busy ? null : onToggle,
-            ),
+            Switch(value: rule.isActive, onChanged: busy ? null : onToggle),
           ],
         ),
       ),
@@ -370,10 +368,10 @@ class _RuleFormState extends State<_RuleForm> {
         const SizedBox(height: 20),
         FilledButton(
           onPressed: _valid
-              ? () => Navigator.pop(
-                    context,
-                    (base: _parsedBase!, free: _parsedFree),
-                  )
+              ? () => Navigator.pop(context, (
+                  base: _parsedBase!,
+                  free: _parsedFree,
+                ))
               : null,
           child: Text(l.save),
         ),

@@ -24,19 +24,17 @@ final customerLimitProvider = StateProvider.autoDispose((_) => 40);
 final customersProvider = FutureProvider.autoDispose((ref) {
   final limit = ref.watch(customerLimitProvider);
 
-  return ref
-      .watch(customerRepositoryProvider)
-      .list(pageSize: limit);
+  return ref.watch(customerRepositoryProvider).list(pageSize: limit);
 });
 
 final customerSearchProvider = StateProvider.autoDispose((_) => '');
 
 /// Orders placed by one customer, newest first as the backend sends them.
-final customerOrdersProvider =
-    FutureProvider.autoDispose.family<List<OrderSummary>, String>(
-  (ref, customerId) =>
-      ref.watch(orderRepositoryProvider).byCustomer(customerId),
-);
+final customerOrdersProvider = FutureProvider.autoDispose
+    .family<List<OrderSummary>, String>(
+      (ref, customerId) =>
+          ref.watch(orderRepositoryProvider).byCustomer(customerId),
+    );
 
 /// Who buys from the store: what they spent, how to reach them, and what they
 /// have ordered. Read-only on the phone — the web panel edits the record, and
@@ -98,13 +96,13 @@ class CustomersScreen extends ConsumerWidget {
                   final rows = query.isEmpty
                       ? page.items
                       : page.items
-                          .where(
-                            (cust) =>
-                                cust.name.toLowerCase().contains(query) ||
-                                cust.email.toLowerCase().contains(query) ||
-                                cust.phone.contains(query),
-                          )
-                          .toList();
+                            .where(
+                              (cust) =>
+                                  cust.name.toLowerCase().contains(query) ||
+                                  cust.email.toLowerCase().contains(query) ||
+                                  cust.phone.contains(query),
+                            )
+                            .toList();
 
                   if (rows.isEmpty) {
                     return EmptyState(
@@ -283,8 +281,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                if (customer.phone.isNotEmpty ||
-                    customer.email.isNotEmpty) ...[
+                if (customer.phone.isNotEmpty || customer.email.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Row(
                     children: [
@@ -336,13 +333,12 @@ class CustomerDetailScreen extends ConsumerWidget {
                             decoration: BoxDecoration(
                               border: i == list.length - 1
                                   ? null
-                                  : Border(
-                                      bottom: BorderSide(color: c.border),
-                                    ),
+                                  : Border(bottom: BorderSide(color: c.border)),
                             ),
                             child: ListTile(
-                              contentPadding:
-                                  const EdgeInsets.symmetric(horizontal: 14),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
                               title: Text(
                                 l.orderNumber(o.id.split('-').first),
                                 style: TextStyle(

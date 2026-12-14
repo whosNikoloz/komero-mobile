@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show MultipartFile;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
@@ -10,6 +12,7 @@ import '../../models/inventory.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/skeleton.dart';
+import '../products/product_edit_screen.dart';
 import 'movements_screen.dart';
 import 'stock_adjust_sheet.dart';
 
@@ -38,7 +41,9 @@ Future<void> showProductStockSheet(
 }) {
   // A scan draws its own identification block (picture, name, SKU), so the
   // sheet's subtitle would print the name a second line above it.
-  final identified = sku != null || image != null;
+  // With products permission the sheet draws the block too, so the photo
+  // and the edit button are always one tap away.
+  final identified = sku != null || image != null || canManage;
 
   return showKomeroSheet<void>(
     context,
@@ -106,10 +111,91 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
   Object? _error;
   StreamSubscription<List<ProductLocationStock>>? _sub;
 
+  /// The cover shown in the block; replaced by a photo added from here.
+  late String? _image = widget.image;
+  bool _uploading = false;
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// Camera or library, then straight up to the product — the scanned box is
+  /// in the operator's hand, which is the best moment to photograph it.
+  Future<void> _addPhoto() async {
+    final l = context.l;
+
+    final fromCamera = await showKomeroSheet<bool>(
+      context,
+      title: l.addPhoto,
+      builder: (sheetContext) => Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: Text(l.takePhoto),
+            onTap: () => Navigator.of(sheetContext).pop(true),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(l.chooseFromLibrary),
+            onTap: () => Navigator.of(sheetContext).pop(false),
+          ),
+        ],
+      ),
+    );
+
+    if (fromCamera == null || !mounted) return;
+
+    final picked = await ImagePicker().pickImage(
+      source: fromCamera ? ImageSource.camera : ImageSource.gallery,
+      maxWidth: 2000,
+      imageQuality: 85,
+    );
+
+    if (picked == null || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _uploading = true);
+
+    try {
+      final images = await ref
+          .read(productRepositoryProvider)
+          .uploadImages(
+            productId: widget.productId,
+            files: [
+              await MultipartFile.fromFile(picked.path, filename: picked.name),
+            ],
+            // Becomes the cover only when the product has none yet.
+            coverIndex: (_image ?? '').isEmpty ? 0 : null,
+          );
+
+      if (!mounted) return;
+
+      final cover =
+          images.where((i) => i.isCover).firstOrNull ?? images.lastOrNull;
+
+      setState(() {
+        if ((_image ?? '').isEmpty && cover != null) _image = cover.imagePath;
+      });
+
+      messenger.showSnackBar(SnackBar(content: Text(l.photoAdded)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l.somethingWentWrong)));
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _edit() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductEditScreen(productId: widget.productId),
+      ),
+    );
+
+    if (mounted) _load(fresh: true);
   }
 
   @override
@@ -161,21 +247,67 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
 
     // A location that never held the product is noise on a phone; it goes to
     // the bottom rather than between two branches that do hold it.
-    final sorted = [...rows]..sort((a, b) {
-      if (a.hasRow != b.hasRow) return a.hasRow ? -1 : 1;
+    final sorted = [...rows]
+      ..sort((a, b) {
+        if (a.hasRow != b.hasRow) return a.hasRow ? -1 : 1;
 
-      return b.availableQuantity.compareTo(a.availableQuantity);
-    });
+        return b.availableQuantity.compareTo(a.availableQuantity);
+      });
 
     final total = rows.fold<int>(0, (sum, r) => sum + r.availableQuantity);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.sku != null || widget.image != null) ...[
+        if (widget.sku != null || widget.image != null || widget.canManage) ...[
           Row(
             children: [
-              EntityThumb(path: widget.image, size: 64),
+              GestureDetector(
+                onTap: widget.canManage && !_uploading ? _addPhoto : null,
+                child: Stack(
+                  children: [
+                    EntityThumb(path: _image, size: 64),
+                    if (_uploading)
+                      Positioned.fill(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.black38,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Center(
+                            child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    else if (widget.canManage)
+                      Positioned(
+                        right: 3,
+                        bottom: 3,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: c.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            (_image ?? '').isEmpty
+                                ? Icons.add_a_photo_outlined
+                                : Icons.add_rounded,
+                            size: 13,
+                            color: c.primaryForeground,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -209,6 +341,28 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
               ),
             ],
           ),
+          if (widget.canManage) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _uploading ? null : _addPhoto,
+                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                    label: Text(l.addPhoto),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _edit,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: Text(l.editProduct),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
         ],
         Row(

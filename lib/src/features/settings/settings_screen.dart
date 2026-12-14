@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_info.dart';
 import '../../core/app_lock.dart';
+import '../auth/pin_pad.dart';
 import '../../core/net/api_client.dart';
 import '../../core/notifications.dart';
 import '../../core/prefs.dart';
@@ -44,25 +45,32 @@ class SettingsScreen extends ConsumerWidget {
     return AppScaffold(
       title: l.settings,
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, kNavClearance),
+        // The floating nav sits above the home indicator, so the clearance has
+        // to include that inset too — without it the byline at the very end
+        // scrolled to a stop behind the nav on every Face ID iPhone.
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          kNavClearance + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
-          // The system settings app opens on who you are, not on a header —
-          // the store is the account here, so it gets the hero and everything
-          // else is grouped rows under it.
-          _AccountHeader(
-            branding: branding,
-            name: branding?.displayName.isNotEmpty == true
-                ? branding!.displayName
-                : (session.domain ?? '—'),
-            domain: session.domain ?? '',
-            // The same operator account opens every store they run — the
-            // token is tenant-agnostic and the store comes from a header. The
-            // header is the only thing a switch changes.
-            onSwitch: () => showStoreSwitcher(context, ref),
-          ),
-          const SizedBox(height: 22),
+          // Who you are and which store you are in, as one card: the store
+          // row on top, the operator's details under it. The page opens on
+          // identity without spending half the screen on it.
           _Group(
             children: [
+              _AccountHeader(
+                branding: branding,
+                name: branding?.displayName.isNotEmpty == true
+                    ? branding!.displayName
+                    : (session.domain ?? '—'),
+                domain: session.domain ?? '',
+                // The same operator account opens every store they run — the
+                // token is tenant-agnostic and the store comes from a header.
+                // The header is the only thing a switch changes.
+                onSwitch: () => showStoreSwitcher(context, ref),
+              ),
               _Row(
                 label: l.email,
                 value: me?.displayName ?? session.email ?? '—',
@@ -92,23 +100,23 @@ class SettingsScreen extends ConsumerWidget {
               _Row(
                 icon: Icons.article_rounded,
                 label: l.blog,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const BlogScreen()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const BlogScreen())),
               ),
               _Row(
                 icon: Icons.perm_media_rounded,
                 label: l.media,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const MediaScreen()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const MediaScreen())),
               ),
               _Row(
                 icon: Icons.help_rounded,
                 label: l.faqs,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const FaqsScreen()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const FaqsScreen())),
               ),
             ],
           ),
@@ -128,9 +136,9 @@ class SettingsScreen extends ConsumerWidget {
               _Row(
                 icon: Icons.badge_rounded,
                 label: l.staff,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const StaffScreen()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const StaffScreen())),
               ),
               _Row(
                 icon: Icons.local_shipping_rounded,
@@ -143,9 +151,7 @@ class SettingsScreen extends ConsumerWidget {
                 icon: Icons.extension_rounded,
                 label: l.integrations,
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const IntegrationsScreen(),
-                  ),
+                  MaterialPageRoute(builder: (_) => const IntegrationsScreen()),
                 ),
               ),
             ],
@@ -203,11 +209,7 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
           _GroupHeader(l.security),
-          _Group(
-            children: [
-              _LockRow(),
-            ],
-          ),
+          _Group(children: [_LockRow()]),
           const SizedBox(height: 30),
           _Group(
             children: [
@@ -242,8 +244,10 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// The store, large: logo, name, domain. Opens the page on identity rather
-/// than on a list.
+/// The store as the top row of the account card: logo, name and domain, with
+/// the switcher on the right. Tapping anywhere on it switches too — the
+/// store's own name and mark are what an operator checks to see which store
+/// they are in, so they are what they will tap to change it.
 class _AccountHeader extends StatelessWidget {
   const _AccountHeader({
     required this.branding,
@@ -255,59 +259,88 @@ class _AccountHeader extends StatelessWidget {
   final StoreBranding? branding;
   final String name;
   final String domain;
-
-  /// Opens the store switcher. The header is the right handle for it: the
-  /// store's own name and mark are what an operator looks at to check which
-  /// store they are in, so they are what they will tap to change it.
   final VoidCallback onSwitch;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
 
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: c.border),
-          ),
-          child: StoreLogo(branding: branding, size: 64),
+    return InkWell(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onSwitch();
+      },
+      highlightColor: c.surfaceHover,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: c.card,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: c.border),
+              ),
+              child: StoreLogo(branding: branding, size: 40),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: c.text,
+                    ),
+                  ),
+                  if (domain.isNotEmpty) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      domain,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: c.textMuted),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            // A pill, not a bare text button: it reads as the card's one
+            // action, in the same tint the row icons use.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: c.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.swap_horiz_rounded, size: 15, color: c.primary),
+                  const SizedBox(width: 4),
+                  Text(
+                    context.l.switchStore,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: c.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 14),
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.5,
-            color: c.text,
-          ),
-        ),
-        if (domain.isNotEmpty) ...[
-          const SizedBox(height: 3),
-          Text(
-            domain,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13.5, color: c.textMuted),
-          ),
-        ],
-        const SizedBox(height: 12),
-        TextButton.icon(
-          onPressed: onSwitch,
-          icon: const Icon(Icons.swap_horiz_rounded, size: 17),
-          label: Text(context.l.switchStore),
-          style: TextButton.styleFrom(
-            foregroundColor: c.primary,
-            visualDensity: VisualDensity.compact,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -321,7 +354,7 @@ class _GroupHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 16, top: 26, bottom: 8),
+      padding: const EdgeInsets.only(left: 16, top: 20, bottom: 7),
       child: Text(
         text.toUpperCase(),
         style: TextStyle(
@@ -400,7 +433,7 @@ class _Row extends StatelessWidget {
         : (icon != null ? _Tile(icon: icon) : null);
 
     final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       child: Row(
         children: [
           if (art != null) ...[art, const SizedBox(width: 12)],
@@ -420,7 +453,9 @@ class _Row extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: destructive ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: destructive
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                       color: destructive ? c.error : c.text,
                     ),
                   ),
@@ -428,7 +463,8 @@ class _Row extends StatelessWidget {
                 if (trailing != null || value.isNotEmpty) ...[
                   const SizedBox(width: 12),
                   Flexible(
-                    child: trailing ??
+                    child:
+                        trailing ??
                         Text(
                           value,
                           textAlign: TextAlign.end,
@@ -595,43 +631,55 @@ Future<void> showStoreSwitcher(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Face ID / fingerprint / passcode in front of the app. Hidden rather than
-/// disabled on a device with no screen lock: a switch that cannot be turned
-/// on is a question nobody can answer.
+/// Face ID / fingerprint in front of the app, with an app PIN that is always
+/// set when the lock is turned on — the way in when Face ID does not work.
+/// Backing out of the PIN screen leaves the lock off.
 class _LockRow extends ConsumerStatefulWidget {
   @override
   ConsumerState<_LockRow> createState() => _LockRowState();
 }
 
 class _LockRowState extends ConsumerState<_LockRow> {
-  late final Future<bool> _available = ref
-      .read(lockProvider.notifier)
-      .isAvailable();
+  bool _busy = false;
+
+  Future<void> _toggle(bool on) async {
+    if (_busy) return;
+
+    setState(() => _busy = true);
+
+    final lock = ref.read(lockProvider.notifier);
+
+    try {
+      if (!on) {
+        await lock.disable();
+
+        return;
+      }
+
+      // Face ID first when the phone has it — so the operator sees it work —
+      // then a PIN either way: it is what unlocks when Face ID does not.
+      if (await lock.isAvailable()) await lock.authenticate();
+
+      if (!mounted) return;
+
+      final pin = await CreatePinScreen.show(context);
+
+      if (pin != null) await lock.enableWithPin(pin);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     final lock = ref.watch(lockProvider);
 
-    return FutureBuilder<bool>(
-      future: _available,
-      builder: (context, snapshot) {
-        final available = snapshot.data ?? false;
-
-        return _Row(
-          icon: lock.enabled
-              ? Icons.lock_rounded
-              : Icons.lock_open_rounded,
-          label: l.appLock,
-          trailing: Switch(
-            value: lock.enabled,
-            onChanged: available
-                ? (on) => ref.read(lockProvider.notifier).setEnabled(on)
-                : null,
-          ),
-          value: available ? '' : l.appLockUnavailable,
-        );
-      },
+    return _Row(
+      icon: lock.enabled ? Icons.lock_rounded : Icons.lock_open_rounded,
+      label: l.appLock,
+      value: '',
+      trailing: Switch(value: lock.enabled, onChanged: _busy ? null : _toggle),
     );
   }
 }

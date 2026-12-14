@@ -42,10 +42,13 @@ final stockFilterProvider = StateProvider.autoDispose((_) => StockFilter.all);
 
 /// The branch every inventory screen is looking at. null = every location
 /// pooled, which is also what the pre-locations API returns.
-final selectedLocationProvider = StateProvider.autoDispose<String?>((_) => null);
+final selectedLocationProvider = StateProvider.autoDispose<String?>(
+  (_) => null,
+);
 
-final locationsProvider =
-    StreamProvider((ref) => ref.watch(locationRepositoryProvider).listLive());
+final locationsProvider = StreamProvider(
+  (ref) => ref.watch(locationRepositoryProvider).listLive(),
+);
 
 /// Bumped by anything that writes a stock number — an adjustment, a scan, a
 /// transfer, an applied count, the offline queue draining. The balances list
@@ -101,11 +104,15 @@ Future<void> inventorySwitcher(
   final c = titleContext.c;
   final box = titleContext.findRenderObject() as RenderBox?;
   final overlay =
-      Navigator.of(titleContext).overlay!.context.findRenderObject() as RenderBox;
+      Navigator.of(titleContext).overlay!.context.findRenderObject()
+          as RenderBox;
 
   if (box == null) return;
 
-  final origin = box.localToGlobal(Offset(0, box.size.height + 6), ancestor: overlay);
+  final origin = box.localToGlobal(
+    Offset(0, box.size.height + 6),
+    ancestor: overlay,
+  );
 
   final picked = await showMenu<InventorySection>(
     context: titleContext,
@@ -241,7 +248,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final locationId = ref.watch(selectedLocationProvider);
     final reload = ref.watch(stockReloadProvider);
     final repo = ref.watch(inventoryRepositoryProvider);
-    final locations = ref.watch(locationsProvider).value ?? const <StockLocation>[];
+    final locations =
+        ref.watch(locationsProvider).value ?? const <StockLocation>[];
     final canManage = ref.watch(meProvider).value?.can(Perm.products) ?? false;
 
     return AppScaffold(
@@ -253,9 +261,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           tooltip: l.scanBarcode,
           onPressed: () {
             HapticFeedback.lightImpact();
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ScannerScreen()),
-            );
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const ScannerScreen()));
           },
           icon: const Icon(Icons.qr_code_scanner),
         ),
@@ -263,9 +271,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           tooltip: l.invCounts,
           onPressed: () {
             HapticFeedback.lightImpact();
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CountsScreen()),
-            );
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const CountsScreen()));
           },
           icon: const Icon(Icons.fact_check_outlined),
         ),
@@ -273,9 +281,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           tooltip: l.transferStock,
           onPressed: () {
             HapticFeedback.lightImpact();
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const TransfersScreen()),
-            );
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const TransfersScreen()));
           },
           icon: const Icon(Icons.swap_horiz),
         ),
@@ -425,7 +433,11 @@ class _StockRow extends StatelessWidget {
                       detail,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, height: 1.2, color: c.textMuted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.2,
+                        color: c.textMuted,
+                      ),
                     ),
                   ],
                 ],
@@ -450,7 +462,9 @@ class _StockRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     height: 1.2,
-                    fontWeight: isOut || isLow ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: isOut || isLow
+                        ? FontWeight.w600
+                        : FontWeight.w400,
                     color: isOut || isLow ? colour : c.textMuted,
                   ),
                 ),

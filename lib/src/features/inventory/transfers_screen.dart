@@ -57,9 +57,9 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
             onPressed: () async {
               HapticFeedback.lightImpact();
 
-              await Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const TransferScreen()),
-              );
+              await Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const TransferScreen()));
 
               if (mounted) setState(() => _reload++);
             },
@@ -74,13 +74,17 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
           // own rather than beside an empty control.
           const Padding(
             padding: EdgeInsets.only(right: 8),
-            child: Align(alignment: Alignment.centerRight, child: LocationChip()),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: LocationChip(),
+            ),
           ),
           const SizedBox(height: 8),
           Expanded(
             child: PagedList<StockTransfer>(
               key: ValueKey('$locationId|$_reload'),
-              fetch: (page) => repo.transfers(locationId: locationId, page: page),
+              fetch: (page) =>
+                  repo.transfers(locationId: locationId, page: page),
               emptyMessage: l.transfersEmpty,
               emptyIcon: Icons.swap_horiz,
               separator: (context) => Divider(
@@ -89,7 +93,8 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
                 indent: 16,
                 color: context.c.border,
               ),
-              itemBuilder: (context, transfer) => _TransferRow(transfer: transfer),
+              itemBuilder: (context, transfer) =>
+                  _TransferRow(transfer: transfer),
             ),
           ),
         ],
@@ -221,7 +226,10 @@ class _TransferRowState extends State<_TransferRow> {
                           line.productName ?? line.productId,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: c.textSecondary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),

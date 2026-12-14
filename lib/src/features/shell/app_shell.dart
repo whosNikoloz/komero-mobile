@@ -121,54 +121,54 @@ class _AppShellState extends ConsumerState<AppShell>
         children: [
           _PendingBar(onSend: _flushQueue),
           _FloatingNav(
-        index: index,
-        onSelect: (i) {
-          if (i == index) return;
+            index: index,
+            onSelect: (i) {
+              if (i == index) return;
 
-          // The tick an iPhone gives when a selection moves — it is what makes
-          // changing tab feel like moving a physical control rather than
-          // repainting a screen. selectionClick, not an impact: this is a
-          // choice changing, not something landing.
-          HapticFeedback.selectionClick();
-          ref.read(navIndexProvider.notifier).state = i;
-        },
-        // Search is the one control an operator reaches for from anywhere and
-        // it is not a destination — a detached button is where it belongs.
-        // The scanner moved inside the search field: scanning a barcode is a
-        // way of searching for a product, not a separate errand.
-        onSearch: () {
-          HapticFeedback.lightImpact();
-          Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
-        },
-        items: [
-          (
-            icon: Icons.insights_outlined,
-            selected: Icons.insights,
-            label: l.navHome,
-          ),
-          (
-            icon: Icons.receipt_long_outlined,
-            selected: Icons.receipt_long,
-            label: l.navOrders,
-          ),
-          (
-            icon: Icons.inventory_2_outlined,
-            selected: Icons.inventory_2,
-            label: l.navInventory,
-          ),
-          (
-            icon: Icons.sell_outlined,
-            selected: Icons.sell,
-            label: l.navProducts,
-          ),
-          (
-            icon: Icons.settings_outlined,
-            selected: Icons.settings,
-            label: l.navSettings,
-          ),
-        ],
+              // The tick an iPhone gives when a selection moves — it is what makes
+              // changing tab feel like moving a physical control rather than
+              // repainting a screen. selectionClick, not an impact: this is a
+              // choice changing, not something landing.
+              HapticFeedback.selectionClick();
+              ref.read(navIndexProvider.notifier).state = i;
+            },
+            // Search is the one control an operator reaches for from anywhere and
+            // it is not a destination — a detached button is where it belongs.
+            // The scanner moved inside the search field: scanning a barcode is a
+            // way of searching for a product, not a separate errand.
+            onSearch: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
+            },
+            items: [
+              (
+                icon: Icons.insights_outlined,
+                selected: Icons.insights,
+                label: l.navHome,
+              ),
+              (
+                icon: Icons.receipt_long_outlined,
+                selected: Icons.receipt_long,
+                label: l.navOrders,
+              ),
+              (
+                icon: Icons.inventory_2_outlined,
+                selected: Icons.inventory_2,
+                label: l.navInventory,
+              ),
+              (
+                icon: Icons.sell_outlined,
+                selected: Icons.sell,
+                label: l.navProducts,
+              ),
+              (
+                icon: Icons.settings_outlined,
+                selected: Icons.settings,
+                label: l.navSettings,
+              ),
+            ],
           ),
         ],
       ),

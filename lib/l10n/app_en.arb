@@ -345,6 +345,14 @@
   "photos": "Photos",
   "takePhoto": "Take photo",
   "chooseFromLibrary": "Choose from library",
+  "photoAdded": "Photo added",
+  "deletePhotoConfirm": "Delete this photo?",
+  "photoDeleted": "Photo deleted",
+  "setAsCover": "Set as cover",
+  "coverPhoto": "Cover",
+  "coverSet": "Cover photo updated",
+  "photoStripHint": "Tap for options · hold to drag",
+  "photoOrderNotSaved": "Saved, but the photo order didn't stick",
   "setAsCover": "Set as cover",
   "initialStock": "Starting stock",
   "visibility": "Visibility",
@@ -708,6 +716,18 @@
   "appLockUnavailable": "Set a screen lock on this device first",
   "appLocked": "Komero is locked",
   "unlock": "Unlock",
+  "pinCreate": "Create a PIN",
+  "pinCreateHint": "You'll enter this PIN whenever Face ID doesn't work",
+  "pinConfirm": "Enter the PIN again",
+  "pinMismatch": "The PINs didn't match — try again",
+  "pinEnter": "Enter your PIN",
+  "pinWrong": "Wrong PIN",
+  "pinTooMany": "Too many attempts — try again in {seconds} s",
+  "@pinTooMany": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
   "savedOffline": "Saved — it will send when you are back online",
   "pendingWrites": "{count} waiting to send",
   "sendNow": "Send now",

@@ -836,7 +836,29 @@ class LKa extends L {
   String get chooseFromLibrary => 'აირჩიე გალერეიდან';
 
   @override
+  String get photoAdded => 'ფოტო დაემატა';
+
+  @override
+  String get deletePhotoConfirm => 'წავშალო ეს ფოტო?';
+
+  @override
+  String get photoDeleted => 'ფოტო წაიშალა';
+
+  @override
   String get setAsCover => 'მთავარ ფოტოდ';
+
+  @override
+  String get coverPhoto => 'მთავარი';
+
+  @override
+  String get coverSet => 'მთავარი ფოტო შეიცვალა';
+
+  @override
+  String get photoStripHint => 'დააჭირე პარამეტრებისთვის · დაიჭირე გადასატანად';
+
+  @override
+  String get photoOrderNotSaved =>
+      'შენახულია, მაგრამ ფოტოების რიგი ვერ შეინახა';
 
   @override
   String get initialStock => 'საწყისი მარაგი';
@@ -1560,6 +1582,29 @@ class LKa extends L {
 
   @override
   String get unlock => 'განბლოკვა';
+
+  @override
+  String get pinCreate => 'შექმენი PIN კოდი';
+
+  @override
+  String get pinCreateHint => 'ამ PIN კოდს შეიყვან, როცა Face ID არ იმუშავებს';
+
+  @override
+  String get pinConfirm => 'შეიყვანე PIN კოდი თავიდან';
+
+  @override
+  String get pinMismatch => 'PIN კოდები არ ემთხვევა — სცადე თავიდან';
+
+  @override
+  String get pinEnter => 'შეიყვანე PIN კოდი';
+
+  @override
+  String get pinWrong => 'არასწორი PIN კოდი';
+
+  @override
+  String pinTooMany(int seconds) {
+    return 'ზედმეტად ბევრი მცდელობა — სცადე $seconds წამში';
+  }
 
   @override
   String get savedOffline => 'შენახულია — კავშირის აღდგენისას გაიგზავნება';

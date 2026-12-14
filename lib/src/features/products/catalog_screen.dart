@@ -19,16 +19,16 @@ enum CatalogKind { categories, brands, groups }
 
 extension CatalogKindX on CatalogKind {
   String title(L l) => switch (this) {
-        CatalogKind.categories => l.categories,
-        CatalogKind.brands => l.brands,
-        CatalogKind.groups => l.productGroups,
-      };
+    CatalogKind.categories => l.categories,
+    CatalogKind.brands => l.brands,
+    CatalogKind.groups => l.productGroups,
+  };
 
   IconData get icon => switch (this) {
-        CatalogKind.categories => Icons.category_outlined,
-        CatalogKind.brands => Icons.sell_outlined,
-        CatalogKind.groups => Icons.layers_outlined,
-      };
+    CatalogKind.categories => Icons.category_outlined,
+    CatalogKind.brands => Icons.sell_outlined,
+    CatalogKind.groups => Icons.layers_outlined,
+  };
 
   /// Variant groups are created and filled from the product side — this screen
   /// lists them, but editing one in place is not a thing the API offers.
@@ -54,8 +54,10 @@ void invalidateCatalog(WidgetRef ref, CatalogKind kind) {
   }
 }
 
-final catalogListProvider =
-    FutureProvider.family<List<NamedRef>, CatalogKind>((ref, kind) {
+final catalogListProvider = FutureProvider.family<List<NamedRef>, CatalogKind>((
+  ref,
+  kind,
+) {
   final catalog = ref.watch(catalogRepositoryProvider);
   final products = ref.watch(productRepositoryProvider);
 
@@ -94,7 +96,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     if (saved != true || !mounted) return;
 
     invalidateCatalog(ref, widget.kind);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.saved)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l.saved)));
   }
 
   Future<void> _delete(NamedRef item) async {
@@ -207,8 +211,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       final hasChildren = matches[i].hasChildren;
 
                       return ListTile(
-                        contentPadding:
-                            EdgeInsets.only(left: 12 + depth * 18, right: 8),
+                        contentPadding: EdgeInsets.only(
+                          left: 12 + depth * 18,
+                          right: 8,
+                        ),
                         horizontalTitleGap: 6,
                         minLeadingWidth: 28,
                         leading: TreeTwisty(
@@ -272,8 +278,10 @@ Future<bool?> showCatalogEditor(
   // The parent lives outside the sheet body so the pinned Save button reads
   // the same value the picker row writes.
   final parent = ValueNotifier<String?>(existing?.parentId);
-  final translations =
-      ValueNotifier<EntityTranslations>(existing?.translations ?? {});
+  final translations = ValueNotifier<EntityTranslations>(
+    existing?.translations ?? {},
+  );
+
   /// The record's own name — the store language's. The field above may be
   /// showing a translation instead, so Save reads this rather than the
   /// controller.
@@ -419,7 +427,8 @@ class _ParentRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
-    final all = ref.watch(catalogListProvider(kind)).value ?? const <NamedRef>[];
+    final all =
+        ref.watch(catalogListProvider(kind)).value ?? const <NamedRef>[];
     final options = [
       for (final item in all)
         if (!_isSelfOrBelow(all, item, existing?.id)) item,

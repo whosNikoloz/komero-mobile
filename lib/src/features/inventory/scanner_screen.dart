@@ -12,6 +12,7 @@ import '../../widgets/common.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'inventory_screen.dart' show reloadStock;
 import 'product_stock_sheet.dart';
+import 'stock_adjust_sheet.dart';
 
 /// Phone camera as a barcode scanner.
 ///
@@ -28,8 +29,9 @@ import 'product_stock_sheet.dart';
 ///  * Find — show the product and, under it, how many of it each branch
 ///    holds right now; the adjust sheet is one tap further, on the branch
 ///    whose number is wrong.
-///  * Count — apply a fixed ±delta per scan and keep the camera running, so a
-///    whole pallet can be counted without touching the screen.
+///  * Count — find the product, then type how many to add or remove. It used
+///    to add one per scan, which counted a box twice whenever it was read
+///    twice.
 class ScannerScreen extends ConsumerStatefulWidget {
   const ScannerScreen({super.key});
 
@@ -59,6 +61,10 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   String? _message;
   bool _messageIsError = false;
 
+  /// The product sheet is up: the viewfinder behind it goes quiet — no
+  /// spinner, no reticle, no live feed.
+  bool _sheetOpen = false;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -84,17 +90,20 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     final repo = ref.read(barcodeRepositoryProvider);
 
     try {
+      // Both modes find the product first. Count no longer adds one per
+      // scan: the operator types how many arrived (or left) in the sheet,
+      // so a box scanned twice is not counted twice.
+      final found = await repo.lookup(code);
+
+      if (!mounted) return;
+
+      // The lookup is done; the spinner must not keep turning behind the
+      // sheet for as long as the operator reads it.
+      setState(() => _busy = false);
+
       if (_rapidCount) {
-        final result = await repo.adjustStock(code, _delta);
-
-        reloadStock(ref);
-
-        _show('${result.name} → ${result.stockAmount}', isError: false);
+        await _openAdjust(found);
       } else {
-        final found = await repo.lookup(code);
-
-        if (!mounted) return;
-
         await _openStock(found);
       }
     } on ApiException catch (e) {
@@ -112,6 +121,8 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   Future<void> _openStock(BarcodeLookup found) async {
     // The camera off while the sheet is up: a scanner that keeps firing
     // behind a modal re-reads the same box and stacks sheets on top of it.
+    setState(() => _sheetOpen = true);
+
     await _controller.stop();
 
     if (!mounted) return;
@@ -130,6 +141,32 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     if (mounted) {
       // The adjust sheet behind it may have written a number.
       reloadStock(ref);
+      setState(() => _sheetOpen = false);
+      await _controller.start();
+    }
+  }
+
+  /// Count mode: the product, and a number to type — prefilled with the
+  /// pack size, on Add or Remove as the switch below the camera says.
+  Future<void> _openAdjust(BarcodeLookup found) async {
+    setState(() => _sheetOpen = true);
+
+    await _controller.stop();
+
+    if (!mounted) return;
+
+    await showStockAdjustSheet(
+      context,
+      productId: found.productId,
+      productName: found.name,
+      currentQuantity: found.stockAmount,
+      packQuantity: found.packQuantity,
+      initialMode: _delta > 0 ? AdjustMode.add : AdjustMode.remove,
+    );
+
+    if (mounted) {
+      reloadStock(ref);
+      setState(() => _sheetOpen = false);
       await _controller.start();
     }
   }
@@ -185,18 +222,21 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                     ),
                   ),
                 ),
+                // Covers the stopped camera while the product sheet is up.
+                if (_sheetOpen) const ColoredBox(color: Colors.black),
                 // Reticle.
-                Center(
-                  child: Container(
-                    width: 240,
-                    height: 150,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white70, width: 2),
-                      borderRadius: BorderRadius.circular(12),
+                if (!_sheetOpen)
+                  Center(
+                    child: Container(
+                      width: 240,
+                      height: 150,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.white70, width: 2),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
-                ),
-                if (_busy)
+                if (_busy && !_sheetOpen)
                   const Align(
                     alignment: Alignment.topCenter,
                     child: Padding(
@@ -275,11 +315,11 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                       segments: [
                         ButtonSegment(
                           value: 1,
-                          label: SegmentLabel('+1 ${l.addQuantity}'),
+                          label: SegmentLabel(l.addQuantity),
                         ),
                         ButtonSegment(
                           value: -1,
-                          label: SegmentLabel('−1 ${l.removeQuantity}'),
+                          label: SegmentLabel(l.removeQuantity),
                         ),
                       ],
                       selected: {_delta},

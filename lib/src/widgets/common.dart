@@ -425,6 +425,21 @@ class AsyncView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Riverpod retries a failed load on its own, and while it does the value
+    // is "loading, with the last error attached" — which `when` draws as the
+    // error. That flashed an error on a cold start that then fixed itself
+    // with nobody touching Try again. Until the retries give up, it is still
+    // loading.
+    if (value.retrying && !value.hasValue) {
+      return AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: KeyedSubtree(
+          key: const ValueKey('loading'),
+          child: loading ?? const SkeletonList(hasThumb: true),
+        ),
+      );
+    }
+
     final child = value.when(
       // Keep the rows on screen while a refetch runs — a filter change or a
       // keystroke in a search box is a reload, and replacing the whole list

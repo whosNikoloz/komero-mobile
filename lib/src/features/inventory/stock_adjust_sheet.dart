@@ -8,6 +8,7 @@ import '../../l10n_ext.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/common.dart';
 import 'inventory_screen.dart' show reloadStock;
+import '../../widgets/select.dart';
 
 enum AdjustMode { add, remove, set }
 
@@ -27,6 +28,7 @@ Future<void> showStockAdjustSheet(
   required int currentQuantity,
   String? locationId,
   int packQuantity = 1,
+  AdjustMode initialMode = AdjustMode.add,
 }) {
   return showKomeroSheet<void>(
     context,
@@ -38,6 +40,7 @@ Future<void> showStockAdjustSheet(
       currentQuantity: currentQuantity,
       locationId: locationId,
       packQuantity: packQuantity,
+      initialMode: initialMode,
     ),
   );
 }
@@ -49,8 +52,10 @@ class _StockAdjustSheet extends ConsumerStatefulWidget {
     required this.currentQuantity,
     required this.locationId,
     required this.packQuantity,
+    required this.initialMode,
   });
 
+  final AdjustMode initialMode;
   final String productId;
   final String productName;
   final int currentQuantity;
@@ -66,7 +71,7 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
     text: '${widget.packQuantity}',
   );
 
-  AdjustMode _mode = AdjustMode.add;
+  late AdjustMode _mode = widget.initialMode;
   AdjustReason _reason = AdjustReason.restocked;
   bool _busy = false;
 
@@ -215,14 +220,14 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
           ],
         ),
         const SizedBox(height: 14),
-        DropdownButtonFormField<AdjustReason>(
-          initialValue: _reason,
-          decoration: InputDecoration(labelText: l.adjustmentReason),
-          items: [
+        SelectField<AdjustReason>(
+          label: l.adjustmentReason,
+          value: _reason,
+          options: [
             for (final r in AdjustReason.values)
-              DropdownMenuItem(value: r, child: Text(reasonLabel[r]!)),
+              SelectOption(value: r, label: reasonLabel[r]!),
           ],
-          onChanged: (v) => setState(() => _reason = v ?? _reason),
+          onChanged: (v) => setState(() => _reason = v),
         ),
         const SizedBox(height: 18),
         Container(

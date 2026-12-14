@@ -8,12 +8,15 @@ import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../widgets/common.dart';
+import '../../widgets/sheet.dart';
+import '../../models/inventory.dart';
 
 /// Counting a shelf with the camera, against a count sheet that lives on the
 /// server.
 ///
-/// The tally is the server's: one scan is one `POST …/scan`, and the answer
-/// says what that product now stands at on the sheet. That is what makes a
+/// A scan finds the product and asks how many; that number goes up as one
+/// `POST …/scan` with `quantity`, and the answer says what that product now
+/// stands at on the sheet. That is what makes a
 /// second scan of the same box two units rather than one, lets a case barcode
 /// count as its pack quantity, and lets two people count two aisles of the
 /// same sheet at once.
@@ -60,20 +63,95 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
     super.dispose();
   }
 
+  /// A quantity sheet is up: the camera is stopped and further reads are
+  /// ignored, so one box is never counted twice by being held in view.
+  bool _asking = false;
+
   Future<void> _onDetect(BarcodeCapture capture) async {
     final code = capture.barcodes.firstOrNull?.rawValue;
 
-    if (code == null || code.isEmpty || _busy) return;
+    if (code == null || code.isEmpty || _busy || _asking) return;
 
     setState(() {
-      _busy = true;
+      _asking = true;
       _error = null;
     });
 
-    final repo = ref.read(inventoryRepositoryProvider);
+    await _controller.stop();
 
     try {
-      final result = await repo.scanCount(widget.countId, code);
+      await _countOne(code);
+    } finally {
+      if (mounted) {
+        setState(() => _asking = false);
+        await _controller.start();
+      }
+    }
+  }
+
+  /// Find the product, ask how many, then send that number once.
+  ///
+  /// It used to send one unit per camera read, which meant a box held in view
+  /// kept counting itself.
+  Future<void> _countOne(String code) async {
+    final l = context.l;
+
+    setState(() => _busy = true);
+
+    BarcodeLookup? found;
+
+    try {
+      found = await ref.read(barcodeRepositoryProvider).lookup(code);
+    } on ApiException catch (e) {
+      // No signal: still let them type the number; it queues against the
+      // code. Anything else (404, …) is a real answer and is shown.
+      if (e.status != 0) {
+        HapticFeedback.heavyImpact();
+
+        if (mounted) {
+          setState(() {
+            _busy = false;
+            _error = e.status == 404 ? l.productNotFound : e.message;
+          });
+        }
+
+        return;
+      }
+    }
+
+    if (!mounted) return;
+
+    setState(() => _busy = false);
+    HapticFeedback.selectionClick();
+
+    final quantity = await showKomeroSheet<int>(
+      context,
+      title: found?.name ?? code,
+      subtitle: found == null
+          ? null
+          : [
+              if (found.sku.isNotEmpty) found.sku,
+              if (found.packQuantity > 1)
+                l.packQuantityNote(found.packQuantity),
+            ].join('  ·  '),
+      builder: (_) => _QuantityForm(initial: found?.packQuantity ?? 1),
+    );
+
+    if (quantity == null || quantity <= 0 || !mounted) return;
+
+    // By SKU when we have it: a case barcode may be multiplied by its pack
+    // size on the server, and the number typed here is already units.
+    final key = (found?.sku ?? '').isNotEmpty ? found!.sku : code;
+    final repo = ref.read(inventoryRepositoryProvider);
+
+    setState(() => _busy = true);
+
+    try {
+      final result = await repo.scanCount(
+        widget.countId,
+        key,
+        quantity: quantity,
+      );
 
       HapticFeedback.selectionClick();
 
@@ -95,27 +173,33 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
       if (e.status != 0) {
         HapticFeedback.heavyImpact();
 
-        if (mounted) {
-          setState(
-            () => _error = e.status == 404 ? context.l.productNotFound : e.message,
-          );
-        }
+        if (mounted) setState(() => _error = e.message);
       } else {
-        await _queue(code, repo);
+        await _queue(key, repo, quantity: quantity, name: found?.name);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _queue(String code, InventoryRepository repo) async {
+  Future<void> _queue(
+    String code,
+    InventoryRepository repo, {
+    required int quantity,
+    String? name,
+  }) async {
     try {
-      await repo.queueScan(widget.countId, code);
+      await repo.queueScan(widget.countId, code, quantity: quantity);
     } on WriteQueued {
       HapticFeedback.selectionClick();
 
       if (mounted) {
-        setState(() => _scans.insert(0, _Scan(code: code, pending: true)));
+        setState(
+          () => _scans.insert(
+            0,
+            _Scan(code: code, name: name, added: quantity, pending: true),
+          ),
+        );
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -419,6 +503,91 @@ class _DoneBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// How many of the scanned product — a number pad, prefilled with the pack
+/// size. Pops with the number.
+class _QuantityForm extends StatefulWidget {
+  const _QuantityForm({required this.initial});
+
+  final int initial;
+
+  @override
+  State<_QuantityForm> createState() => _QuantityFormState();
+}
+
+class _QuantityFormState extends State<_QuantityForm> {
+  late final _controller = TextEditingController(text: '${widget.initial}')
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: '${widget.initial}'.length,
+    );
+
+  int get _value => int.tryParse(_controller.text.trim()) ?? 0;
+
+  void _step(int by) {
+    final next = (_value + by).clamp(1, 999999);
+
+    setState(() => _controller.text = '$next');
+  }
+
+  void _submit() {
+    if (_value <= 0) return;
+
+    Navigator.of(context).pop(_value);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            IconButton.outlined(
+              onPressed: () => _step(-1),
+              icon: const Icon(Icons.remove),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                textAlign: TextAlign.center,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _submit(),
+              ),
+            ),
+            const SizedBox(width: 12),
+            IconButton.outlined(
+              onPressed: () => _step(1),
+              icon: const Icon(Icons.add),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _value > 0 ? _submit : null,
+          child: Text(l.addQuantity),
+        ),
+      ],
     );
   }
 }

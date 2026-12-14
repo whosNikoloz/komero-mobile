@@ -25,6 +25,7 @@ import 'inventory_screen.dart'
         locationsProvider,
         selectedLocationProvider;
 import 'location_chip.dart';
+import '../../widgets/select.dart';
 
 /// Counts (აღწერა): the sheets, open and applied.
 ///
@@ -120,7 +121,9 @@ class _CountsScreenState extends ConsumerState<CountsScreen> {
     setState(() => _starting = true);
 
     try {
-      final view = await ref.read(inventoryRepositoryProvider).startCount(
+      final view = await ref
+          .read(inventoryRepositoryProvider)
+          .startCount(
             locationId: options.locationId,
             categoryId: options.categoryId,
             note: options.note,
@@ -130,7 +133,8 @@ class _CountsScreenState extends ConsumerState<CountsScreen> {
 
       await navigator.push(
         MaterialPageRoute(
-          builder: (_) => CountDetailScreen(countId: view.count.id, initial: view),
+          builder: (_) =>
+              CountDetailScreen(countId: view.count.id, initial: view),
         ),
       );
 
@@ -213,7 +217,9 @@ class _CountsScreenState extends ConsumerState<CountsScreen> {
             labels: [l.all, l.countDraft, l.countApplied],
             selected: _status == null ? 0 : _status!.index + 1,
             onSelect: (i) {
-              setState(() => _status = i == 0 ? null : StockCountStatus.values[i - 1]);
+              setState(
+                () => _status = i == 0 ? null : StockCountStatus.values[i - 1],
+              );
               _load();
             },
           ),
@@ -269,8 +275,9 @@ class _CountsScreenState extends ConsumerState<CountsScreen> {
 
                   if (mounted) _load();
                 },
-                onDelete:
-                    canManage && counts[i].isDraft ? () => _delete(counts[i]) : null,
+                onDelete: canManage && counts[i].isDraft
+                    ? () => _delete(counts[i])
+                    : null,
               ),
             ),
     );
@@ -398,32 +405,39 @@ class _StartCountSheetState extends ConsumerState<_StartCountSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final categories = ref.watch(categoriesProvider).value ?? const <NamedRef>[];
+    final categories =
+        ref.watch(categoriesProvider).value ?? const <NamedRef>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<String>(
-          initialValue: widget.locations.any((loc) => loc.id == _locationId)
+        SelectField<String>(
+          label: l.location,
+          value: widget.locations.any((loc) => loc.id == _locationId)
               ? _locationId
               : widget.locations.first.id,
-          decoration: InputDecoration(labelText: l.location),
-          items: [
+          options: [
             for (final loc in widget.locations)
-              DropdownMenuItem(value: loc.id, child: Text(loc.name)),
+              SelectOption(
+                value: loc.id,
+                label: loc.name,
+                icon: loc.kind == StockLocationKind.store
+                    ? Icons.storefront_outlined
+                    : Icons.warehouse_outlined,
+              ),
           ],
-          onChanged: (v) => setState(() => _locationId = v ?? _locationId),
+          onChanged: (v) => setState(() => _locationId = v),
         ),
         const SizedBox(height: 12),
         // A phone counts one aisle at a time; a whole-store sheet of 4000
         // lines is the web admin's job. The category is how that is said.
-        DropdownButtonFormField<String?>(
-          initialValue: _categoryId,
-          decoration: InputDecoration(labelText: l.category),
-          items: [
-            DropdownMenuItem(value: null, child: Text(l.allCategories)),
+        SelectField<String?>(
+          label: l.category,
+          value: _categoryId,
+          options: [
+            SelectOption(value: null, label: l.allCategories),
             for (final category in categories)
-              DropdownMenuItem(value: category.id, child: Text(category.name)),
+              SelectOption(value: category.id, label: category.name),
           ],
           onChanged: (v) => setState(() => _categoryId = v),
         ),

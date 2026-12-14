@@ -73,14 +73,14 @@ class OrderFilter {
   final bool onlyCompany;
 
   int get activeCount => [
-        channel != null,
-        statuses.isNotEmpty,
-        dateRange != OrderDateRange.any,
-        minTotal != null || maxTotal != null,
-        onlyGuest,
-        onlyPreOrder,
-        onlyCompany,
-      ].where((on) => on).length;
+    channel != null,
+    statuses.isNotEmpty,
+    dateRange != OrderDateRange.any,
+    minTotal != null || maxTotal != null,
+    onlyGuest,
+    onlyPreOrder,
+    onlyCompany,
+  ].where((on) => on).length;
 
   /// True when the channel changed, which is the only part that needs a refetch.
   bool needsRefetch(OrderFilter other) => channel != other.channel;
@@ -103,7 +103,9 @@ class OrderFilter {
       if (since != null && date.isBefore(since)) return false;
       // The whole of the `to` day counts, not up to midnight at its start.
       if (until != null &&
-          date.isAfter(DateTime(until.year, until.month, until.day, 23, 59, 59))) {
+          date.isAfter(
+            DateTime(until.year, until.month, until.day, 23, 59, 59),
+          )) {
         return false;
       }
     }
@@ -125,20 +127,20 @@ class OrderFilter {
     bool clearChannel = false,
     bool clearMinTotal = false,
     bool clearMaxTotal = false,
-  }) =>
-      OrderFilter(
-        channel: clearChannel ? null : (channel ?? this.channel),
-        statuses: statuses ?? this.statuses,
-        dateRange: dateRange ?? this.dateRange,
-        from: from ?? this.from,
-        to: to ?? this.to,
-        minTotal: clearMinTotal ? null : (minTotal ?? this.minTotal),
-        maxTotal: clearMaxTotal ? null : (maxTotal ?? this.maxTotal),
-        onlyGuest: onlyGuest ?? this.onlyGuest,
-        onlyPreOrder: onlyPreOrder ?? this.onlyPreOrder,
-        onlyCompany: onlyCompany ?? this.onlyCompany,
-      );
+  }) => OrderFilter(
+    channel: clearChannel ? null : (channel ?? this.channel),
+    statuses: statuses ?? this.statuses,
+    dateRange: dateRange ?? this.dateRange,
+    from: from ?? this.from,
+    to: to ?? this.to,
+    minTotal: clearMinTotal ? null : (minTotal ?? this.minTotal),
+    maxTotal: clearMaxTotal ? null : (maxTotal ?? this.maxTotal),
+    onlyGuest: onlyGuest ?? this.onlyGuest,
+    onlyPreOrder: onlyPreOrder ?? this.onlyPreOrder,
+    onlyCompany: onlyCompany ?? this.onlyCompany,
+  );
 }
 
-final orderFilterProvider =
-    StateProvider.autoDispose<OrderFilter>((_) => const OrderFilter());
+final orderFilterProvider = StateProvider.autoDispose<OrderFilter>(
+  (_) => const OrderFilter(),
+);

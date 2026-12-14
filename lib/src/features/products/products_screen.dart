@@ -24,8 +24,9 @@ import 'product_filter_sheet.dart';
 // which mean nothing in the next one. See the note in main.dart.
 final productSearchProvider = StateProvider.autoDispose<String>((_) => '');
 
-final productFilterProvider =
-    StateProvider.autoDispose<ProductFilter>((_) => const ProductFilter());
+final productFilterProvider = StateProvider.autoDispose<ProductFilter>(
+  (_) => const ProductFilter(),
+);
 
 /// Which page the catalog is on. Outside the notifier on purpose: saving a
 /// product invalidates the list, and rebuilding it must not quietly carry
@@ -82,28 +83,34 @@ class ProductsController extends AsyncNotifier<List<Product>> {
     // second replaces the state, and both reset the paging, because a fresh
     // page one makes any page turned after it stale.
     final first = Completer<List<Product>>();
-    final sub = repo.browseLive(query: query, filter: filter).listen(
-      (list) {
-        _page = 1;
-        _pageLength = list.length;
-        // A full first page means there is probably a second one. An empty
-        // or short one is the whole catalog.
-        _hasNext = list.isNotEmpty && list.length >= ProductRepository.pageSize;
+    final sub = repo
+        .browseLive(query: query, filter: filter)
+        .listen(
+          (list) {
+            _page = 1;
+            _pageLength = list.length;
+            // A full first page means there is probably a second one. An empty
+            // or short one is the whole catalog.
+            _hasNext =
+                list.isNotEmpty && list.length >= ProductRepository.pageSize;
 
-        if (first.isCompleted) {
-          state = AsyncData(list);
-        } else {
-          first.complete(list);
-        }
-      },
-      onError: (Object e, StackTrace st) {
-        if (first.isCompleted) {
-          state = AsyncError(e, st);
-        } else {
-          first.completeError(e, st);
-        }
-      },
-    );
+            if (first.isCompleted) {
+              state = AsyncData(list);
+            } else {
+              first.complete(list);
+            }
+          },
+          onError: (Object e, StackTrace st) {
+            debugPrint(
+              '[authdbg] products error (first=${!first.isCompleted}): $e\n${st.toString().split('\n').take(8).join('\n')}',
+            );
+            if (first.isCompleted) {
+              state = AsyncError(e, st);
+            } else {
+              first.completeError(e, st);
+            }
+          },
+        );
 
     ref.onDispose(sub.cancel);
 
@@ -128,7 +135,9 @@ class ProductsController extends AsyncNotifier<List<Product>> {
     state = const AsyncLoading<List<Product>>();
 
     try {
-      final rows = await ref.read(productRepositoryProvider).browse(
+      final rows = await ref
+          .read(productRepositoryProvider)
+          .browse(
             query: ref.read(productSearchProvider),
             filter: ref.read(productFilterProvider),
             page: page,
@@ -150,7 +159,8 @@ class ProductsController extends AsyncNotifier<List<Product>> {
 
       // Short of a full page is the last page. `_pageLength` is page one's
       // own length, so this holds whatever size the server really uses.
-      _hasNext = rows.isNotEmpty && rows.length >= _pageLength && _pageLength > 0;
+      _hasNext =
+          rows.isNotEmpty && rows.length >= _pageLength && _pageLength > 0;
 
       state = AsyncData(rows);
     } catch (e, st) {
@@ -163,8 +173,8 @@ class ProductsController extends AsyncNotifier<List<Product>> {
 
 final productListProvider =
     AsyncNotifierProvider<ProductsController, List<Product>>(
-  ProductsController.new,
-);
+      ProductsController.new,
+    );
 
 class ProductsScreen extends ConsumerWidget {
   const ProductsScreen({super.key});
@@ -199,7 +209,8 @@ class ProductsScreen extends ConsumerWidget {
               final all = products.value ?? const <Product>[];
               // One control, both ways: once everything on the page is
               // ticked, the same button is how you untick it.
-              final allPicked = all.isNotEmpty &&
+              final allPicked =
+                  all.isNotEmpty &&
                   all.every((p) => selection.containsKey(p.id));
 
               return IconButton(
@@ -210,9 +221,7 @@ class ProductsScreen extends ConsumerWidget {
                       ? const {}
                       : {for (final p in all) p.id: p};
                 },
-                icon: Icon(
-                  allPicked ? Icons.deselect : Icons.select_all,
-                ),
+                icon: Icon(allPicked ? Icons.deselect : Icons.select_all),
               );
             },
           ),
@@ -243,13 +252,16 @@ class ProductsScreen extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           l.activeFilters(filter.activeCount),
-                          style: TextStyle(fontSize: 12, color: c.textSecondary),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: c.textSecondary,
+                          ),
                         ),
                       ),
                       TextButton(
-                        onPressed: () => ref
-                            .read(productFilterProvider.notifier)
-                            .state = ProductFilter(sort: filter.sort),
+                        onPressed: () =>
+                            ref.read(productFilterProvider.notifier).state =
+                                ProductFilter(sort: filter.sort),
                         child: Text(l.clearAll),
                       ),
                     ],
@@ -270,7 +282,11 @@ class ProductsScreen extends ConsumerWidget {
                         // An empty catalog and an empty search result need
                         // different things: the first is a store waiting to be
                         // filled, so it gets the way to fill it.
-                        final isSearching = ref.watch(productSearchProvider).trim().isNotEmpty ||
+                        final isSearching =
+                            ref
+                                .watch(productSearchProvider)
+                                .trim()
+                                .isNotEmpty ||
                             filter.activeCount > 0;
 
                         return EmptyState(
@@ -505,12 +521,12 @@ class _ProductRow extends ConsumerWidget {
       onTap: !enabled
           ? null
           : selecting
-              ? () => ref.toggleProduct(product)
-              : () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ProductEditScreen(productId: product.id),
-                    ),
-                  ),
+          ? () => ref.toggleProduct(product)
+          : () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ProductEditScreen(productId: product.id),
+              ),
+            ),
       // A long press starts a selection, the way it does in a photo gallery —
       // no mode to switch into first.
       onLongPress: enabled
@@ -593,7 +609,11 @@ class _ProductRow extends ConsumerWidget {
                             product.sku!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, height: 1.2, color: c.textMuted),
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.2,
+                              color: c.textMuted,
+                            ),
                           ),
                         ),
                       ],
@@ -616,16 +636,18 @@ class _ProductRow extends ConsumerWidget {
                       label: inactive
                           ? l.visibility
                           : (product.continueSellingWhenOutOfStock
-                              ? l.preOrder
-                              : l.outOfStock),
+                                ? l.preOrder
+                                : l.outOfStock),
                       color: inactive
                           ? c.textMuted
                           : (product.continueSellingWhenOutOfStock
-                              ? c.info
-                              : c.error),
+                                ? c.info
+                                : c.error),
                     )
                   : Text(
-                      product.stockQuantity == null ? '' : '${product.stockQuantity}',
+                      product.stockQuantity == null
+                          ? ''
+                          : '${product.stockQuantity}',
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         fontSize: 13,
@@ -696,7 +718,11 @@ class _Tag extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
           ),
         ),
       ],
@@ -746,12 +772,16 @@ Future<void> showCatalogSwitcher(BuildContext titleContext) async {
   final c = titleContext.c;
   final box = titleContext.findRenderObject() as RenderBox?;
   final overlay =
-      Navigator.of(titleContext).overlay!.context.findRenderObject() as RenderBox;
+      Navigator.of(titleContext).overlay!.context.findRenderObject()
+          as RenderBox;
 
   if (box == null) return;
 
   // Anchored to the title's left edge and hung just under it.
-  final origin = box.localToGlobal(Offset(0, box.size.height + 6), ancestor: overlay);
+  final origin = box.localToGlobal(
+    Offset(0, box.size.height + 6),
+    ancestor: overlay,
+  );
 
   final kind = await showMenu<CatalogKind>(
     context: titleContext,
@@ -789,9 +819,9 @@ Future<void> showCatalogSwitcher(BuildContext titleContext) async {
 
   if (kind == null || !titleContext.mounted) return;
 
-  await Navigator.of(titleContext).push(
-    MaterialPageRoute(builder: (_) => CatalogScreen(kind: kind)),
-  );
+  await Navigator.of(
+    titleContext,
+  ).push(MaterialPageRoute(builder: (_) => CatalogScreen(kind: kind)));
 }
 
 class _MenuRow extends StatelessWidget {

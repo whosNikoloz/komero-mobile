@@ -88,11 +88,11 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
   }
 
   String _sortLabel(L l, ProductSort sort) => switch (sort) {
-        ProductSort.nameAsc => l.sortNameAsc,
-        ProductSort.priceLow => l.sortPriceLow,
-        ProductSort.priceHigh => l.sortPriceHigh,
-        ProductSort.newest => l.sortNewest,
-      };
+    ProductSort.nameAsc => l.sortNameAsc,
+    ProductSort.priceLow => l.sortPriceLow,
+    ProductSort.priceHigh => l.sortPriceHigh,
+    ProductSort.newest => l.sortNewest,
+  };
 
   String? _namesOf(List<NamedRef> all, List<String> ids) {
     if (ids.isEmpty) return null;
@@ -123,7 +123,8 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
   Widget build(BuildContext context) {
     final l = context.l;
     final c = context.c;
-    final categories = ref.watch(categoriesProvider).value ?? const <NamedRef>[];
+    final categories =
+        ref.watch(categoriesProvider).value ?? const <NamedRef>[];
     final brands = ref.watch(brandsProvider).value ?? const <NamedRef>[];
     final active = _draft.activeCount;
 
@@ -223,8 +224,9 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
               Expanded(
                 child: TextField(
                   controller: _min,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(labelText: l.priceMin),
                   onChanged: (v) {
                     final value = num.tryParse(v.trim());
@@ -241,8 +243,9 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
               Expanded(
                 child: TextField(
                   controller: _max,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(labelText: l.priceMax),
                   onChanged: (v) {
                     final value = num.tryParse(v.trim());
@@ -451,10 +454,10 @@ class _TreePickerState extends State<_TreePicker> {
                               isExpanded: !_collapsed.contains(row.item.id),
                               onToggle: row.hasChildren
                                   ? () => setState(() {
-                                        if (!_collapsed.remove(row.item.id)) {
-                                          _collapsed.add(row.item.id);
-                                        }
-                                      })
+                                      if (!_collapsed.remove(row.item.id)) {
+                                        _collapsed.add(row.item.id);
+                                      }
+                                    })
                                   : null,
                             ),
                             SizedBox(

@@ -9,6 +9,7 @@ import '../../widgets/app_scaffold.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
+import '../../widgets/select.dart';
 
 final integrationsProvider = FutureProvider<List<IntegrationStatus>>(
   (ref) => ref.watch(integrationRepositoryProvider).statuses(),
@@ -66,9 +67,7 @@ class IntegrationsScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
               children: [
                 for (final category in categories) ...[
-                  SectionTitle(
-                    category.isEmpty ? l.integrations : category,
-                  ),
+                  SectionTitle(category.isEmpty ? l.integrations : category),
                   Panel(
                     padding: EdgeInsets.zero,
                     child: Column(
@@ -227,18 +226,22 @@ class _IntegrationTileState extends ConsumerState<_IntegrationTile> {
               ),
             )
           else
-            PopupMenuButton<String>(
-              onSelected: (action) async {
-                if (action == 'test') {
-                  await _test();
-                } else if (action == 'disable') {
-                  await _disable();
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'test', child: Text(l.testConnection)),
+            MoreMenuButton(
+              title: item.name.isEmpty ? null : item.name,
+              icon: Icons.more_vert,
+              actions: [
+                MenuAction(
+                  label: l.testConnection,
+                  icon: Icons.wifi_tethering_rounded,
+                  onSelected: _test,
+                ),
                 if (item.isEnabled)
-                  PopupMenuItem(value: 'disable', child: Text(l.disable)),
+                  MenuAction(
+                    label: l.disable,
+                    icon: Icons.block_rounded,
+                    destructive: true,
+                    onSelected: _disable,
+                  ),
               ],
             ),
         ],

@@ -27,8 +27,9 @@ class OrdersController extends AsyncNotifier<List<OrderSummary>> {
     _page = 1;
 
     final channel = ref.watch(orderFilterProvider).channel;
-    final result =
-        await ref.watch(orderRepositoryProvider).list(page: 1, channel: channel);
+    final result = await ref
+        .watch(orderRepositoryProvider)
+        .list(page: 1, channel: channel);
 
     _hasMore = result.hasMore;
 
@@ -41,7 +42,9 @@ class OrdersController extends AsyncNotifier<List<OrderSummary>> {
     _loadingMore = true;
 
     try {
-      final result = await ref.read(orderRepositoryProvider).list(
+      final result = await ref
+          .read(orderRepositoryProvider)
+          .list(
             page: _page + 1,
             channel: ref.read(orderFilterProvider).channel,
           );
@@ -58,7 +61,9 @@ class OrdersController extends AsyncNotifier<List<OrderSummary>> {
 }
 
 final ordersProvider =
-    AsyncNotifierProvider<OrdersController, List<OrderSummary>>(OrdersController.new);
+    AsyncNotifierProvider<OrdersController, List<OrderSummary>>(
+      OrdersController.new,
+    );
 
 class OrdersScreen extends ConsumerStatefulWidget {
   const OrdersScreen({super.key});
@@ -167,10 +172,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
                   // Two more rows of bones: the list grows into them rather
                   // than pushing a spinner along in front of it.
-                  return const SkeletonList(
-                    rows: 2,
-                    padding: EdgeInsets.zero,
-                  );
+                  return const SkeletonList(rows: 2, padding: EdgeInsets.zero);
                 }
 
                 return _OrderRow(order: list[i]);
@@ -202,9 +204,7 @@ class _OrderRow extends StatelessWidget {
 
     return InkWell(
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => OrderDetailScreen(orderId: order.id),
-        ),
+        MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),

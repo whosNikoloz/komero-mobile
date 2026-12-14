@@ -11,6 +11,7 @@ import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
 import '../../widgets/skeleton.dart';
 import 'stats_range.dart';
+import '../../widgets/select.dart';
 
 /// Everything on this screen is read over the shared period, so each provider
 /// watches the range and nothing has to be invalidated by hand when it moves.
@@ -210,7 +211,10 @@ class _OverviewTab extends ConsumerWidget {
                 SectionTitle(l.visitsOverTime),
                 Panel(
                   padding: const EdgeInsets.fromLTRB(6, 18, 14, 6),
-                  child: SizedBox(height: 150, child: _VisitsChart(days: b.days)),
+                  child: SizedBox(
+                    height: 150,
+                    child: _VisitsChart(days: b.days),
+                  ),
                 ),
                 const SizedBox(height: 18),
               ],
@@ -297,12 +301,14 @@ class _StatGrid extends StatelessWidget {
     ];
 
     Widget row(Iterable<(String, String, bool)> items) => Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (label, value, warn) in items)
-              Expanded(child: _Cell(label: label, value: value, warn: warn)),
-          ],
-        );
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (label, value, warn) in items)
+          Expanded(
+            child: _Cell(label: label, value: value, warn: warn),
+          ),
+      ],
+    );
 
     return Panel(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -361,7 +367,11 @@ class _Cell extends StatelessWidget {
 /// Public, and shared with Home: the funnel reads the same in both places and
 /// two copies of it would be two things to keep agreeing.
 class FunnelBars extends StatelessWidget {
-  const FunnelBars({super.key, required this.behavior, this.showDropOff = true});
+  const FunnelBars({
+    super.key,
+    required this.behavior,
+    this.showDropOff = true,
+  });
 
   final BehaviorOverview behavior;
   final bool showDropOff;
@@ -465,7 +475,8 @@ class _VisitsChart extends StatelessWidget {
         maxY: maxY == 0 ? 1 : maxY * 1.2,
         gridData: FlGridData(
           drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(color: c.border, strokeWidth: 1),
+          getDrawingHorizontalLine: (_) =>
+              FlLine(color: c.border, strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
@@ -561,7 +572,10 @@ class _ContactChannels extends StatelessWidget {
 
     if (entries.isEmpty) {
       return _Rows([
-        _Row(label: context.l.contactClicks, value: '${behavior.contactClicks}'),
+        _Row(
+          label: context.l.contactClicks,
+          value: '${behavior.contactClicks}',
+        ),
       ]);
     }
 
@@ -594,7 +608,8 @@ class _Sources extends ConsumerWidget {
           _Row(
             label: r.source.isEmpty ? l.sourceDirect : r.source,
             value: compactNumber(r.sessions, locale: tag),
-            sub: '${r.conversionRate.toStringAsFixed(1)}% · ${compactNumber(r.purchases, locale: tag)}',
+            sub:
+                '${r.conversionRate.toStringAsFixed(1)}% · ${compactNumber(r.purchases, locale: tag)}',
           ),
       ]),
     );
@@ -635,45 +650,34 @@ class _Products extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
     final l = context.l;
     final tag = context.localeTag;
     final sort = ref.watch(productSortProvider);
 
     String sortLabel(BehaviorSort s) => switch (s) {
-          BehaviorSort.views => l.sortMostViewed,
-          BehaviorSort.cart => l.sortMostAddedToCart,
-          BehaviorSort.wishlists => l.sortMostWishlisted,
-          BehaviorSort.contacts => l.sortMostContacted,
-          BehaviorSort.checkouts => l.sortMostCheckouts,
-          BehaviorSort.sold => l.sortBestSelling,
-          BehaviorSort.lowCartRate => l.sortLowestCartRate,
-          BehaviorSort.abandoned => l.sortMostAbandoned,
-        };
+      BehaviorSort.views => l.sortMostViewed,
+      BehaviorSort.cart => l.sortMostAddedToCart,
+      BehaviorSort.wishlists => l.sortMostWishlisted,
+      BehaviorSort.contacts => l.sortMostContacted,
+      BehaviorSort.checkouts => l.sortMostCheckouts,
+      BehaviorSort.sold => l.sortBestSelling,
+      BehaviorSort.lowCartRate => l.sortLowestCartRate,
+      BehaviorSort.abandoned => l.sortMostAbandoned,
+    };
 
     return _Section(
       title: l.productInterest,
-      trailing: PopupMenuButton<BehaviorSort>(
-        initialValue: sort,
-        onSelected: (s) => ref.read(productSortProvider.notifier).state = s,
-        itemBuilder: (_) => [
+      trailing: SelectPill<BehaviorSort>(
+        title: l.productInterest,
+        icon: Icons.sort_rounded,
+        // Every sort is a real choice here, none of them "unfiltered".
+        active: false,
+        value: sort,
+        options: [
           for (final s in BehaviorSort.values)
-            PopupMenuItem(value: s, child: Text(sortLabel(s))),
+            SelectOption(value: s, label: sortLabel(s)),
         ],
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              sortLabel(sort),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: c.primary,
-              ),
-            ),
-            Icon(Icons.arrow_drop_down, size: 18, color: c.primary),
-          ],
-        ),
+        onChanged: (s) => ref.read(productSortProvider.notifier).state = s,
       ),
       value: ref.watch(productBehaviorProvider),
       onRetry: () => ref.invalidate(productBehaviorProvider),
@@ -684,7 +688,8 @@ class _Products extends ConsumerWidget {
             label: p.name,
             value: compactNumber(p.views, locale: tag),
             valueSub: l.viewsLabel,
-            sub: '${l.cartAdds}: ${compactNumber(p.cartAdds, locale: tag)}'
+            sub:
+                '${l.cartAdds}: ${compactNumber(p.cartAdds, locale: tag)}'
                 '${p.cartRate == null ? '' : ' · ${p.cartRate!.toStringAsFixed(0)}%'}'
                 ' · ${l.sold}: ${compactNumber(p.unitsSold, locale: tag)}',
           ),
@@ -702,13 +707,13 @@ class _Abandoned extends ConsumerWidget {
     final tag = context.localeTag;
 
     String step(String wire) => switch (wire.toLowerCase()) {
-          'opened' => l.stepOpened,
-          'contact' => l.stepContact,
-          'shipping' => l.stepShipping,
-          'payment' => l.stepPayment,
-          'submitted' => l.stepSubmitted,
-          _ => wire,
-        };
+      'opened' => l.stepOpened,
+      'contact' => l.stepContact,
+      'shipping' => l.stepShipping,
+      'payment' => l.stepPayment,
+      'submitted' => l.stepSubmitted,
+      _ => wire,
+    };
 
     return _Section(
       title: l.abandonedCheckouts,
@@ -720,7 +725,8 @@ class _Abandoned extends ConsumerWidget {
           _Row(
             label: a.customerName ?? a.maskedEmail ?? l.guestShopper,
             value: money(a.value, locale: tag),
-            sub: '${step(a.stepReached)} · ${shortDate(a.lastActivityAt, locale: tag)}',
+            sub:
+                '${step(a.stepReached)} · ${shortDate(a.lastActivityAt, locale: tag)}',
           ),
       ]),
     );
@@ -749,7 +755,8 @@ class _Section<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final empty = value.value != null &&
+    final empty =
+        value.value != null &&
         (isEmpty?.call(value.value as T) ??
             (value.value is List && (value.value as List).isEmpty));
 
@@ -763,7 +770,8 @@ class _Section<T> extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: value.when(
             skipLoadingOnReload: true,
-            loading: () => const SkeletonList(rows: 3, padding: EdgeInsets.zero),
+            loading: () =>
+                const SkeletonList(rows: 3, padding: EdgeInsets.zero),
             error: (e, _) => Padding(
               padding: const EdgeInsets.all(12),
               child: ErrorState(error: e, onRetry: onRetry),
@@ -904,14 +912,14 @@ class _AiTab extends ConsumerWidget {
     final report = ref.watch(aiUsageProvider);
 
     String featureLabel(String wire) => switch (wire.toLowerCase()) {
-          'chat' => l.aiFeatureChat,
-          'search' => l.aiFeatureSearch,
-          'highlights' => l.aiFeatureHighlights,
-          'recommendations' => l.aiFeatureRecommendations,
-          'compare' => l.aiFeatureCompare,
-          'cart_recovery' => l.aiFeatureCartRecovery,
-          _ => wire,
-        };
+      'chat' => l.aiFeatureChat,
+      'search' => l.aiFeatureSearch,
+      'highlights' => l.aiFeatureHighlights,
+      'recommendations' => l.aiFeatureRecommendations,
+      'compare' => l.aiFeatureCompare,
+      'cart_recovery' => l.aiFeatureCartRecovery,
+      _ => wire,
+    };
 
     return _Tab(
       onRefresh: () async {
@@ -1009,7 +1017,8 @@ class _AiTab extends ConsumerWidget {
                         label: featureLabel(f.feature),
                         value: compactNumber(f.uses, locale: tag),
                         valueSub: l.aiUses,
-                        sub: '${l.sessions}: ${compactNumber(f.sessions, locale: tag)}'
+                        sub:
+                            '${l.sessions}: ${compactNumber(f.sessions, locale: tag)}'
                             ' · ${f.conversionRate.toStringAsFixed(0)}%'
                             '${f.failures > 0 ? ' · ${l.aiFailures}: ${f.failures}' : ''}',
                         subIsWarning: f.failures > 0,
@@ -1070,8 +1079,10 @@ class _AiTab extends ConsumerWidget {
                     ),
                     _Row(
                       label: l.aiRecoveryContinued,
-                      value:
-                          compactNumber(r.cartRecovery.continued, locale: tag),
+                      value: compactNumber(
+                        r.cartRecovery.continued,
+                        locale: tag,
+                      ),
                     ),
                     _Row(
                       label: l.aiRecoveryOrders,

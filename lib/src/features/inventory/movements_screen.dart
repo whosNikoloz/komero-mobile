@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -12,6 +11,7 @@ import 'inventory_screen.dart'
     show InventorySection, inventorySwitcher, selectedLocationProvider;
 import 'location_chip.dart';
 import 'paged_list.dart';
+import '../../widgets/select.dart';
 
 /// The reasons worth a filter chip on a phone. The rest of the enum still
 /// arrives and still gets a label — this is the short list an operator asks
@@ -114,124 +114,29 @@ class _MovementsScreenState extends ConsumerState<MovementsScreen> {
   }
 }
 
-/// The reason filter: the same pill as the branch picker, with the chosen
-/// reason written in it, and every reason the ledger can carry behind it.
+/// The reason filter: the shared [SelectPill], with the chosen reason
+/// written in it and every reason the ledger can carry behind it.
 class _ReasonPicker extends StatelessWidget {
   const _ReasonPicker({required this.reason, required this.onPick});
 
   final StockMovementReason? reason;
   final ValueChanged<StockMovementReason?> onPick;
 
-  /// Stands for "every reason": a [PopupMenuButton] reports a null result as
-  /// a dismissed menu, so the row would otherwise do nothing when tapped.
-  static const _all = '__all__';
-
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     final l = context.l;
-    final active = reason != null;
 
-    return PopupMenuButton<String>(
-      tooltip: l.reasonFilter,
-      color: c.card,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: c.border),
-      ),
-      position: PopupMenuPosition.under,
-      constraints: const BoxConstraints(minWidth: 220),
-      onSelected: (value) {
-        HapticFeedback.selectionClick();
-        onPick(
-          value == _all
-              ? null
-              : StockMovementReason.values.firstWhere((r) => r.wire == value),
-        );
-      },
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: _all,
-          height: 42,
-          child: _ReasonRow(label: l.allReasons, selected: reason == null),
-        ),
+    return SelectPill<StockMovementReason?>(
+      title: l.reasonFilter,
+      icon: Icons.filter_list_rounded,
+      value: reason,
+      expand: true,
+      options: [
+        SelectOption(value: null, label: l.allReasons),
         for (final value in _filterReasons)
-          PopupMenuItem(
-            value: value.wire,
-            height: 42,
-            child: _ReasonRow(
-              label: l.movementReasonLabel(value),
-              selected: reason == value,
-            ),
-          ),
+          SelectOption(value: value, label: l.movementReasonLabel(value)),
       ],
-      child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: active ? c.primary.withValues(alpha: 0.10) : c.surfaceHover,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: active ? c.primary : c.border),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.filter_list_rounded,
-              size: 15,
-              color: active ? c.primary : c.textSecondary,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                active ? l.movementReasonLabel(reason!) : l.allReasons,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: active ? c.primary : c.textSecondary,
-                ),
-              ),
-            ),
-            Icon(
-              Icons.expand_more,
-              size: 15,
-              color: active ? c.primary : c.textMuted,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ReasonRow extends StatelessWidget {
-  const _ReasonRow({required this.label, required this.selected});
-
-  final String label;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? c.primary : c.text,
-            ),
-          ),
-        ),
-        if (selected) Icon(Icons.check, size: 15, color: c.primary),
-      ],
+      onChanged: onPick,
     );
   }
 }
@@ -252,7 +157,8 @@ class _MovementRow extends StatelessWidget {
     final delta = movement.quantityDelta != 0
         ? movement.quantityDelta
         : movement.reservedDelta;
-    final reservedOnly = movement.quantityDelta == 0 && movement.reservedDelta != 0;
+    final reservedOnly =
+        movement.quantityDelta == 0 && movement.reservedDelta != 0;
     final colour = delta > 0 ? c.success : (delta < 0 ? c.error : c.textMuted);
 
     final detail = [
@@ -292,13 +198,21 @@ class _MovementRow extends StatelessWidget {
                         ].join('  ·  '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, height: 1.25, color: c.textMuted),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.25,
+                    color: c.textMuted,
+                  ),
                 ),
                 if (showProduct) ...[
                   const SizedBox(height: 2),
                   Text(
                     shortDate(movement.at),
-                    style: TextStyle(fontSize: 11, height: 1.25, color: c.textDisabled),
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.25,
+                      color: c.textDisabled,
+                    ),
                   ),
                 ],
               ],

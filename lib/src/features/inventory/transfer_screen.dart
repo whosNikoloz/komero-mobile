@@ -10,6 +10,7 @@ import '../../models/product.dart';
 import '../../widgets/common.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sheet.dart';
+import '../../widgets/select.dart';
 import 'inventory_screen.dart'
     show locationsProvider, reloadStock, selectedLocationProvider;
 
@@ -23,6 +24,19 @@ class TransferScreen extends ConsumerStatefulWidget {
 }
 
 class _TransferScreenState extends ConsumerState<TransferScreen> {
+  static List<SelectOption<String>> _locationOptions(
+    List<StockLocation> locations,
+  ) => [
+    for (final loc in locations)
+      SelectOption(
+        value: loc.id,
+        label: loc.name,
+        icon: loc.kind == StockLocationKind.store
+            ? Icons.storefront_outlined
+            : Icons.warehouse_outlined,
+      ),
+  ];
+
   final _note = TextEditingController();
   final _lines = <({Product product, int quantity})>[];
 
@@ -73,7 +87,9 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
     setState(() => _busy = true);
 
     try {
-      await ref.read(locationRepositoryProvider).transfer(
+      await ref
+          .read(locationRepositoryProvider)
+          .transfer(
             StockTransferRequest(
               fromLocationId: _from!,
               toLocationId: _to!,
@@ -121,23 +137,17 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: [
-              DropdownButtonFormField<String>(
-                initialValue: _from,
-                decoration: InputDecoration(labelText: l.transferFrom),
-                items: [
-                  for (final loc in locations)
-                    DropdownMenuItem(value: loc.id, child: Text(loc.name)),
-                ],
+              SelectField<String>(
+                label: l.transferFrom,
+                value: _from,
+                options: _locationOptions(locations),
                 onChanged: (v) => setState(() => _from = v),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _to,
-                decoration: InputDecoration(labelText: l.transferTo),
-                items: [
-                  for (final loc in locations)
-                    DropdownMenuItem(value: loc.id, child: Text(loc.name)),
-                ],
+              SelectField<String>(
+                label: l.transferTo,
+                value: _to,
+                options: _locationOptions(locations),
                 onChanged: (v) => setState(() => _to = v),
               ),
               const SizedBox(height: 24),
@@ -185,10 +195,12 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                               IconButton(
                                 onPressed: _lines[i].quantity <= 1
                                     ? null
-                                    : () => setState(() => _lines[i] = (
+                                    : () => setState(
+                                        () => _lines[i] = (
                                           product: _lines[i].product,
                                           quantity: _lines[i].quantity - 1,
-                                        )),
+                                        ),
+                                      ),
                                 icon: const Icon(Icons.remove, size: 18),
                               ),
                               Text(
@@ -200,15 +212,22 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                                 ),
                               ),
                               IconButton(
-                                onPressed: () => setState(() => _lines[i] = (
-                                      product: _lines[i].product,
-                                      quantity: _lines[i].quantity + 1,
-                                    )),
+                                onPressed: () => setState(
+                                  () => _lines[i] = (
+                                    product: _lines[i].product,
+                                    quantity: _lines[i].quantity + 1,
+                                  ),
+                                ),
                                 icon: const Icon(Icons.add, size: 18),
                               ),
                               IconButton(
-                                onPressed: () => setState(() => _lines.removeAt(i)),
-                                icon: Icon(Icons.close, size: 18, color: c.error),
+                                onPressed: () =>
+                                    setState(() => _lines.removeAt(i)),
+                                icon: Icon(
+                                  Icons.close,
+                                  size: 18,
+                                  color: c.error,
+                                ),
                               ),
                             ],
                           ),
@@ -275,7 +294,9 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
     setState(() => _busy = true);
 
     try {
-      final found = await ref.read(productRepositoryProvider).search(term.trim());
+      final found = await ref
+          .read(productRepositoryProvider)
+          .search(term.trim());
 
       if (mounted) setState(() => _results = found);
     } on ApiException {
@@ -291,47 +312,50 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
 
     return SizedBox(
       height: MediaQuery.of(context).size.height * 0.6,
-        child: Column(
-          children: [
-            TextField(
-              controller: _query,
-              autofocus: true,
-              onChanged: _search,
-              decoration: InputDecoration(
-                hintText: l.search,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _busy
-                    ? const Padding(
-                        padding: EdgeInsets.all(14),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : null,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: _results.isEmpty
-                  ? EmptyState(message: l.noResults, icon: Icons.search)
-                  : ListView.separated(
-                      itemCount: _results.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (_, i) => ListTile(
-                        leading: EntityThumb(path: _results[i].coverImage, size: 40),
-                        title: Text(
-                          _results[i].name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: _results[i].sku == null
-                            ? null
-                            : Text(_results[i].sku!),
-                        onTap: () => Navigator.pop(context, _results[i]),
+      child: Column(
+        children: [
+          TextField(
+            controller: _query,
+            autofocus: true,
+            onChanged: _search,
+            decoration: InputDecoration(
+              hintText: l.search,
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _busy
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
+                    )
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: _results.isEmpty
+                ? EmptyState(message: l.noResults, icon: Icons.search)
+                : ListView.separated(
+                    itemCount: _results.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (_, i) => ListTile(
+                      leading: EntityThumb(
+                        path: _results[i].coverImage,
+                        size: 40,
+                      ),
+                      title: Text(
+                        _results[i].name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: _results[i].sku == null
+                          ? null
+                          : Text(_results[i].sku!),
+                      onTap: () => Navigator.pop(context, _results[i]),
                     ),
+                  ),
           ),
         ],
       ),
