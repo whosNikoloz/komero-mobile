@@ -71,7 +71,10 @@ class KomeroApi {
           // Only when the caller has not named one: a write replayed out of
           // the offline queue carries the store it was made for, which may no
           // longer be the store on screen.
-          if (domain != null) {
+          //
+          // `MAIN: 1` is a platform-level call (sign-in, the account's store
+          // list) — it has no tenant, and sending both headers answers 500.
+          if (domain != null && options.headers['MAIN'] != '1') {
             options.headers.putIfAbsent('X-Client-Domain', () => domain);
           }
           // Same rule as the domain: a caller that named its own token wins.

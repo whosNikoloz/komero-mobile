@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/net/api_client.dart';
+import '../core/session.dart';
 import '../models/inventory.dart';
 import '../models/me.dart';
 import '../models/order.dart';
@@ -15,9 +16,11 @@ class AuthRepository {
 
   final KomeroApi _api;
 
-  /// `POST /User/login` — the unified operator + customer login. The store is
-  /// resolved from `X-Client-Domain`, so the domain must be set on the session
-  /// before this call.
+  /// `POST /User/login` — the unified operator + customer login, sent at
+  /// platform level (`MAIN: 1`, no store header) exactly as the web hub sends
+  /// it. The JWT it answers with is tenant-agnostic, so the store is not an
+  /// input here: [myStores] asks which stores the account can open, and the
+  /// operator never has to know their own domain.
   Future<({String token, String email, String role})> login({
     required String email,
     required String password,
@@ -25,6 +28,7 @@ class AuthRepository {
     final res = await _api.post<Map<String, dynamic>>(
       'User/login',
       body: {'email': email, 'password': password},
+      headers: KomeroApi.mainHeader(1),
     );
 
     final token = res['token'];
@@ -53,8 +57,50 @@ class AuthRepository {
   Stream<Me> meLive() =>
       _api.cached<Map<String, dynamic>>('User/me').map(Me.fromJson);
 
+  /// `GET /Tenant` — the stores this account can open. The backend scopes the
+  /// list to the bearer's own tenants, so it is both the store picker's source
+  /// and the membership check: an empty list means there is nothing to sign
+  /// into.
+  ///
+  /// [token] is for the login screen, which has a token that is not on the
+  /// session yet.
+  Future<List<StoreRow>> myStores({String? token}) async {
+    final res = await _api.get<List<dynamic>>(
+      'Tenant',
+      headers: {
+        ...KomeroApi.mainHeader(1),
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+    );
+
+    return res
+        .whereType<Map<String, dynamic>>()
+        .map(StoreRow.fromJson)
+        .where((s) => s.domain.isNotEmpty)
+        .toList();
+  }
+
   Future<void> forgotPassword(String email) =>
       _api.post<void>('User/forgot-password', body: {'email': email});
+}
+
+/// One row of `GET /Tenant`.
+class StoreRow {
+  const StoreRow({required this.name, required this.domain, required this.isActive});
+
+  final String name;
+
+  /// Bare host, normalized the way the session stores it.
+  final String domain;
+  final bool isActive;
+
+  String get displayName => name.isEmpty ? domain : name;
+
+  factory StoreRow.fromJson(Map<String, dynamic> json) => StoreRow(
+    name: '${json['name'] ?? ''}',
+    domain: SessionController.normalizeDomain('${json['domain'] ?? ''}'),
+    isActive: json['isActive'] != false,
+  );
 }
 
 final authRepositoryProvider = Provider(

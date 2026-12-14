@@ -72,16 +72,6 @@ class LRu extends L {
   String get loginSubtitle => 'Заказы, склад и товары — с телефона';
 
   @override
-  String get storeDomain => 'Адрес магазина';
-
-  @override
-  String get storeDomainHint => 'mystore.ge';
-
-  @override
-  String get storeDomainHelp =>
-      'Домен, на котором работает ваш магазин. По нему Komero определяет, какой магазин открыть.';
-
-  @override
   String get email => 'Эл. почта';
 
   @override
@@ -97,14 +87,28 @@ class LRu extends L {
   String get signOut => 'Выйти';
 
   @override
+  String get pairScanAction => 'Сканировать QR из админ-панели';
+
+  @override
+  String get pairTitle => 'Сканируйте для входа';
+
+  @override
+  String get pairSubtitle =>
+      'В админ-панели магазина откройте Settings → Komero app и наведите камеру на код.';
+
+  @override
+  String get pairNotASignInCode => 'Это не код входа Komero';
+
+  @override
+  String get pairCodeExpired =>
+      'Срок кода истёк — покажите новый в админ-панели';
+
+  @override
   String get forgotPassword => 'Забыли пароль?';
 
   @override
   String get resetLinkSent =>
       'Проверьте почту — мы отправили ссылку для сброса';
-
-  @override
-  String get enterStoreDomain => 'Укажите адрес магазина';
 
   @override
   String get enterEmail => 'Укажите эл. почту';
@@ -119,7 +123,7 @@ class LRu extends L {
   String get storeNotFound => 'По этому адресу магазин не найден';
 
   @override
-  String get notAMember => 'У этого аккаунта нет доступа к магазину';
+  String get notAMember => 'У этого аккаунта пока нет магазинов';
 
   @override
   String get navHome => 'Главная';

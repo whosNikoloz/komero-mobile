@@ -74,16 +74,6 @@ class LKa extends L {
       'მართეთ შეკვეთები, მარაგი და პროდუქტები ნებისმიერი ადგილიდან';
 
   @override
-  String get storeDomain => 'მაღაზიის მისამართი';
-
-  @override
-  String get storeDomainHint => 'mystore.ge';
-
-  @override
-  String get storeDomainHelp =>
-      'დომენი, რომელზეც თქვენი მაღაზია მუშაობს. ის განსაზღვრავს რომელი მაღაზია გაიხსნას.';
-
-  @override
   String get email => 'ელფოსტა';
 
   @override
@@ -99,13 +89,27 @@ class LKa extends L {
   String get signOut => 'გასვლა';
 
   @override
+  String get pairScanAction => 'QR-ის სკანირება ადმინ პანელიდან';
+
+  @override
+  String get pairTitle => 'დაასკანერეთ შესასვლელად';
+
+  @override
+  String get pairSubtitle =>
+      'მაღაზიის ადმინ პანელში გახსენით Settings → Komero app და დაამიზნეთ კამერა კოდზე.';
+
+  @override
+  String get pairNotASignInCode => 'ეს Komero-ს შესვლის კოდი არ არის';
+
+  @override
+  String get pairCodeExpired =>
+      'კოდს ვადა გაუვიდა — ადმინ პანელში ახალი გამოიტანეთ';
+
+  @override
   String get forgotPassword => 'დაგავიწყდათ პაროლი?';
 
   @override
   String get resetLinkSent => 'შეამოწმეთ ელფოსტა პაროლის აღდგენის ბმულისთვის';
-
-  @override
-  String get enterStoreDomain => 'შეიყვანეთ მაღაზიის მისამართი';
 
   @override
   String get enterEmail => 'შეიყვანეთ ელფოსტა';
@@ -120,7 +124,7 @@ class LKa extends L {
   String get storeNotFound => 'ამ მისამართზე მაღაზია ვერ მოიძებნა';
 
   @override
-  String get notAMember => 'ამ ანგარიშს ამ მაღაზიის მართვის უფლება არ აქვს';
+  String get notAMember => 'ამ ანგარიშს ჯერ მაღაზია არ აქვს';
 
   @override
   String get navHome => 'მთავარი';

@@ -72,16 +72,6 @@ class LEn extends L {
   String get loginSubtitle => 'Manage orders, stock and products on the go';
 
   @override
-  String get storeDomain => 'Store address';
-
-  @override
-  String get storeDomainHint => 'mystore.ge';
-
-  @override
-  String get storeDomainHelp =>
-      'The domain your store runs on. It tells Komero which store to open.';
-
-  @override
   String get email => 'Email';
 
   @override
@@ -97,13 +87,27 @@ class LEn extends L {
   String get signOut => 'Sign out';
 
   @override
+  String get pairScanAction => 'Scan QR from the admin panel';
+
+  @override
+  String get pairTitle => 'Scan to sign in';
+
+  @override
+  String get pairSubtitle =>
+      'In the store\'s admin panel open Settings → Komero app, then point the camera at the code.';
+
+  @override
+  String get pairNotASignInCode => 'That is not a Komero sign-in code';
+
+  @override
+  String get pairCodeExpired =>
+      'That code has expired — show a new one in the admin panel';
+
+  @override
   String get forgotPassword => 'Forgot password?';
 
   @override
   String get resetLinkSent => 'Check your email for a reset link';
-
-  @override
-  String get enterStoreDomain => 'Enter your store address';
 
   @override
   String get enterEmail => 'Enter your email';
@@ -118,7 +122,7 @@ class LEn extends L {
   String get storeNotFound => 'No store found at that address';
 
   @override
-  String get notAMember => 'This account cannot manage that store';
+  String get notAMember => 'This account has no stores yet';
 
   @override
   String get navHome => 'Home';

@@ -225,24 +225,6 @@ abstract class L {
   /// **'Manage orders, stock and products on the go'**
   String get loginSubtitle;
 
-  /// No description provided for @storeDomain.
-  ///
-  /// In en, this message translates to:
-  /// **'Store address'**
-  String get storeDomain;
-
-  /// No description provided for @storeDomainHint.
-  ///
-  /// In en, this message translates to:
-  /// **'mystore.ge'**
-  String get storeDomainHint;
-
-  /// No description provided for @storeDomainHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'The domain your store runs on. It tells Komero which store to open.'**
-  String get storeDomainHelp;
-
   /// No description provided for @email.
   ///
   /// In en, this message translates to:
@@ -273,6 +255,36 @@ abstract class L {
   /// **'Sign out'**
   String get signOut;
 
+  /// No description provided for @pairScanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR from the admin panel'**
+  String get pairScanAction;
+
+  /// No description provided for @pairTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to sign in'**
+  String get pairTitle;
+
+  /// No description provided for @pairSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'In the store\'s admin panel open Settings → Komero app, then point the camera at the code.'**
+  String get pairSubtitle;
+
+  /// No description provided for @pairNotASignInCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a Komero sign-in code'**
+  String get pairNotASignInCode;
+
+  /// No description provided for @pairCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired — show a new one in the admin panel'**
+  String get pairCodeExpired;
+
   /// No description provided for @forgotPassword.
   ///
   /// In en, this message translates to:
@@ -284,12 +296,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Check your email for a reset link'**
   String get resetLinkSent;
-
-  /// No description provided for @enterStoreDomain.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your store address'**
-  String get enterStoreDomain;
 
   /// No description provided for @enterEmail.
   ///
@@ -318,7 +324,7 @@ abstract class L {
   /// No description provided for @notAMember.
   ///
   /// In en, this message translates to:
-  /// **'This account cannot manage that store'**
+  /// **'This account has no stores yet'**
   String get notAMember;
 
   /// No description provided for @navHome.

@@ -560,18 +560,37 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// Moving the session to another store this operator has signed into here.
+/// Every store on the account, with the stores signed into on this device as
+/// the fallback for when the list cannot be fetched.
+Future<List<String>> _switchableDomains(
+  WidgetRef ref,
+  SessionController session,
+) async {
+  try {
+    final stores = await ref.read(authRepositoryProvider).myStores();
+
+    if (stores.isNotEmpty) return [for (final s in stores) s.domain];
+  } on ApiException {
+    // Offline, or the route is unavailable — the device's own history still
+    // lets the operator move between the stores they actually use.
+  }
+
+  return session.knownDomains();
+}
+
+/// Moving the session to another store this account can open.
 ///
-/// The check is the point: the token works for every store the account is a
-/// member of and for none of the others, and the only way to know which is
-/// which is to ask. So the switch is applied, `User/me` is called against the
-/// new store, and the old one is put back if it answers no — rather than
-/// leaving the operator inside a store whose every screen will error.
+/// The list comes from `GET /Tenant`, the same source the sign-in screen
+/// picks from, so it covers every store the account is a member of rather
+/// than only the ones signed into on this device — those are the offline
+/// fallback. The check after the switch is still the point: `User/me` is
+/// called against the new store and the old one put back if it answers no,
+/// rather than leaving the operator inside a store whose every screen errors.
 Future<void> showStoreSwitcher(BuildContext context, WidgetRef ref) async {
   final l = context.l;
   final session = ref.read(sessionProvider.notifier);
   final current = ref.read(sessionProvider).domain;
-  final known = await session.knownDomains();
+  final known = await _switchableDomains(ref, session);
 
   if (!context.mounted) return;
 

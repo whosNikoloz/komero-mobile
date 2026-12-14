@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,17 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/net/api_client.dart';
 import '../../core/session.dart';
 import '../../core/theme/tokens.dart';
-import '../../data/branding.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../widgets/branding.dart';
 import '../../widgets/language_picker.dart';
+import '../../widgets/sheet.dart';
+import 'pair_scan_screen.dart';
 
-/// Two things are needed to sign in, because they are two separate parts of the
-/// Komero auth contract: the credentials identify the operator, and the store
-/// address picks which store to open. The backend resolves the tenant from the
-/// `X-Client-Domain` header, so there is no store list to choose from — the
-/// operator types their own address once and it is remembered.
+/// Email and password, nothing else — the same contract the web hub signs in
+/// with. `POST /User/login` is a platform-level call (`MAIN: 1`), the JWT it
+/// returns is tenant-agnostic, and `GET /Tenant` then says which stores the
+/// account can open. So the operator never types their own store address:
+/// one store opens straight away, several are offered as a list.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -27,7 +26,6 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _form = GlobalKey<FormState>();
-  final _domain = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
 
@@ -36,28 +34,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _remember = true;
   String? _error;
 
-  /// The domain whose branding is currently being shown. Set on a debounce so
-  /// the config is not refetched on every keystroke.
-  String? _previewDomain;
-  Timer? _previewDebounce;
-
   @override
   void initState() {
     super.initState();
 
     // Pre-fill from the last session so a signed-out operator only retypes the
     // password.
-    final session = ref.read(sessionProvider);
-
-    _domain.text = session.domain ?? '';
-    _email.text = session.email ?? '';
-
-    // A returning operator sees their store's logo immediately.
-    if (_domain.text.isNotEmpty) {
-      _previewDomain = SessionController.normalizeDomain(_domain.text);
-    }
-
-    _domain.addListener(_schedulePreview);
+    _email.text = ref.read(sessionProvider).email ?? '';
 
     _restorePassword();
   }
@@ -72,24 +55,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _password.text = saved);
   }
 
-  /// Look up the store's branding once typing settles. A miss is silent — the
-  /// address may simply be half-typed.
-  void _schedulePreview() {
-    _previewDebounce?.cancel();
-    _previewDebounce = Timer(const Duration(milliseconds: 600), () {
-      final host = SessionController.normalizeDomain(_domain.text);
-
-      if (!mounted || host == _previewDomain) return;
-
-      setState(() => _previewDomain = host.contains('.') ? host : null);
-    });
-  }
-
   @override
   void dispose() {
-    _previewDebounce?.cancel();
-    _domain.removeListener(_schedulePreview);
-    _domain.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -104,38 +71,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     final l = context.l;
-    final domain = SessionController.normalizeDomain(_domain.text);
     // Read across the awaits below, so a screen that goes away mid-submit
     // cannot turn into "Using ref when a widget has been unmounted".
     final session = ref.read(sessionProvider.notifier);
     final auth = ref.read(authRepositoryProvider);
 
     try {
-      // The domain must be on the session before login: the login request
-      // itself is tenant-scoped by the X-Client-Domain header.
-      await session.setDomain(domain);
-
       final result = await auth.login(
         email: _email.text.trim(),
         password: _password.text,
       );
 
-      // A token that cannot read /User/me for this store is not a usable
-      // session — checked BEFORE it reaches the session, with the token
-      // passed by hand. The moment a token lands on the session, main.dart
-      // swaps the root to the shell and this screen is gone; validating
-      // after that meant a failed check signed out from a screen that no
-      // longer existed, which put the operator back on the welcome page
-      // with no message, and let the second attempt through.
-      final me = await auth.me(
-        headers: {'Authorization': 'Bearer ${result.token}'},
-      );
+      // Asked with the token passed by hand, BEFORE it reaches the session:
+      // the moment a token lands on the session, main.dart swaps the root to
+      // the shell and this screen is gone, so a failure after that signed out
+      // from a screen that no longer existed and left the operator back on
+      // the welcome page with no message.
+      final stores = await auth.myStores(token: result.token);
 
-      if (me.tenant == null && !me.isPlatformAdmin) {
+      if (stores.isEmpty) {
         if (mounted) setState(() => _error = l.notAMember);
 
         return;
       }
+
+      final domain = stores.length == 1
+          ? stores.single.domain
+          : await _pickStore(stores);
+
+      // Backed out of the list: not an error, just no store chosen.
+      if (domain == null) return;
 
       await session.signIn(
         token: result.token,
@@ -145,20 +110,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       await session.setRememberedPassword(_remember ? _password.text : null);
     } on ApiException catch (e) {
-      await session.signOut();
-
       if (!mounted) return;
 
       setState(() {
         _error = switch (e) {
           _ when e.status == 401 => l.invalidCredentials,
-          _ when e.isTenantUnresolved || e.status == 404 => l.storeNotFound,
+          _ when e.status == 404 => l.notAMember,
           _ => e.message,
         };
       });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Which store to open, when the account has more than one. Returns null if
+  /// the operator dismissed the sheet.
+  Future<String?> _pickStore(List<StoreRow> stores) async {
+    if (!mounted) return null;
+
+    return showKomeroSheet<String>(
+      context,
+      title: context.l.switchStore,
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final store in stores)
+            ListTile(
+              leading: Icon(
+                Icons.storefront_rounded,
+                color: context.c.textMuted,
+              ),
+              title: Text(store.displayName),
+              subtitle: Text(store.domain),
+              onTap: () => Navigator.of(sheetContext).pop(store.domain),
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _forgotPassword() async {
@@ -238,27 +227,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: TextStyle(fontSize: 14, color: c.textMuted),
                     ),
                     const SizedBox(height: 28),
-                    TextFormField(
-                      controller: _domain,
-                      autocorrect: false,
-                      keyboardType: TextInputType.url,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: l.storeDomain,
-                        hintText: l.storeDomainHint,
-                        helperText: l.storeDomainHelp,
-                        helperMaxLines: 2,
-                        prefixIcon: const Icon(Icons.storefront_outlined),
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? l.enterStoreDomain
-                          : null,
-                    ),
-                    if (_previewDomain != null) ...[
-                      const SizedBox(height: 12),
-                      _StorePreview(domain: _previewDomain!),
-                    ],
-                    const SizedBox(height: 16),
                     TextFormField(
                       controller: _email,
                       autocorrect: false,
@@ -352,6 +320,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onPressed: _busy ? null : _forgotPassword,
                       child: Text(l.forgotPassword),
                     ),
+                    const SizedBox(height: 8),
+                    // The whole point of the QR is not typing a password on a
+                    // phone, so the way to it has to be on the form itself.
+                    PairScanButton(enabled: !_busy),
                     const SizedBox(height: 24),
                     const KomeroByline(),
                   ],
@@ -359,65 +331,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Confirms the operator is about to sign into the store they meant, by
-/// showing that store's own logo and name as soon as the address resolves.
-class _StorePreview extends ConsumerWidget {
-  const _StorePreview({required this.domain});
-
-  final String domain;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final branding = ref.watch(brandingForDomainProvider(domain));
-
-    return branding.when(
-      // Nothing while it loads or fails: a half-typed address is the common
-      // case, and an error box there would be noise, not information.
-      loading: () => const SizedBox.shrink(),
-      error: (_, _) => const SizedBox.shrink(),
-      data: (store) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: c.border),
-        ),
-        child: Row(
-          children: [
-            StoreLogo(branding: store, size: 38),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    store.displayName.isEmpty ? domain : store.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: c.text,
-                    ),
-                  ),
-                  Text(
-                    domain,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: c.textMuted),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.check_circle, size: 18, color: c.success),
-          ],
         ),
       ),
     );
