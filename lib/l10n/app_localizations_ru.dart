@@ -104,6 +104,9 @@ class LRu extends L {
       'Срок кода истёк — покажите новый в админ-панели';
 
   @override
+  String get pairSigningIn => 'Выполняется вход…';
+
+  @override
   String get forgotPassword => 'Забыли пароль?';
 
   @override
@@ -1599,6 +1602,16 @@ class LRu extends L {
 
   @override
   String get unlock => 'Разблокировать';
+
+  @override
+  String get unlocking => 'Проверка…';
+
+  @override
+  String get lockNoWayIn => 'На этом телефоне нет ни Face ID, ни PIN-кода.';
+
+  @override
+  String get lockSignOutExplain =>
+      'Блокировка снимается вместе с сессией. Войдёте снова по паролю или QR-коду.';
 
   @override
   String get pinCreate => 'Создайте PIN-код';

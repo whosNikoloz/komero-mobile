@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +23,21 @@ import '../settings/settings_screen.dart';
 /// the body rather than sitting in a slot of its own, so nothing reserves this
 /// space for a screen — each one adds it as bottom padding.
 const kNavClearance = 90.0;
+
+/// The same clearance, but measured rather than assumed.
+///
+/// [kNavClearance] only covers the nav pill. The offline banner sits in the
+/// same slot above it and appears whenever a write is waiting for a signal, and
+/// on those days a constant is short by the height of that banner — which is
+/// how the Komero byline at the end of Settings ended up under the nav again
+/// after the constant was already raised once for it.
+///
+/// `extendBody` makes the Scaffold report the real height of everything in that
+/// slot as the body's bottom padding, so asking is both cheaper and correct.
+/// Floored at [kNavClearance] so a context that never saw it cannot come out
+/// worse than the constant.
+double navClearanceOf(BuildContext context) =>
+    math.max(kNavClearance, MediaQuery.paddingOf(context).bottom + 16);
 
 /// Which tab is on screen. A provider rather than local state so Home's task
 /// rows can send the operator to Orders or Inventory — a dashboard that only

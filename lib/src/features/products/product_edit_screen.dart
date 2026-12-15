@@ -729,9 +729,15 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   buildDefaultDragHandles: !(_busy || translating),
                   itemCount: existingImages.length,
                   onReorderStart: (_) => HapticFeedback.mediumImpact(),
-                  onReorderItem: (from, to) {
+                  onReorder: (from, to) {
                     setState(() {
+                      // `to` is the slot as it stood BEFORE the drag was lifted
+                      // out, so dragging right lands one place too far without
+                      // this — the documented contract of onReorder.
+                      if (to > from) to -= 1;
+
                       final moved = _images.removeAt(from);
+
                       _images.insert(to, moved);
                       _orderChanged = true;
                     });

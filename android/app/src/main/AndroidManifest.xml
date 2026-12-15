@@ -34,6 +34,34 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+
+            <!-- The sign-in QR in a store's admin panel is an https link on
+                 komero.ge. `autoVerify` makes Android check
+                 https://www.komero.ge/.well-known/assetlinks.json against this
+                 app's signing certificate at install time; once it matches, the
+                 phone's own camera opens this app on that link with no chooser
+                 dialog and no browser. The second path covers the marketing
+                 site's locale prefix (/ka/pair), which a browser redirect adds
+                 and which someone may then share. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="www.komero.ge"/>
+                <data android:scheme="https" android:host="komero.ge"/>
+                <data android:pathPrefix="/pair"/>
+                <data android:pathPattern="/..*/pair.*"/>
+            </intent-filter>
+
+            <!-- The private scheme the /pair web page falls back to when the OS
+                 did not intercept the link itself, and what older admin panels
+                 put in the QR. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="komero" android:host="pair"/>
+            </intent-filter>
         </activity>
         <!-- Read by the system when it draws an FCM push on its own — app
              killed or backgrounded, no Dart running. Without these it falls

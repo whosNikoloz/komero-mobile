@@ -285,6 +285,12 @@ abstract class L {
   /// **'That code has expired — show a new one in the admin panel'**
   String get pairCodeExpired;
 
+  /// No description provided for @pairSigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get pairSigningIn;
+
   /// No description provided for @forgotPassword.
   ///
   /// In en, this message translates to:
@@ -2918,6 +2924,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Unlock'**
   String get unlock;
+
+  /// No description provided for @unlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get unlocking;
+
+  /// No description provided for @lockNoWayIn.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no Face ID and no PIN.'**
+  String get lockNoWayIn;
+
+  /// No description provided for @lockSignOutExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'The lock comes off with the session. You sign in again with your password or a QR code.'**
+  String get lockSignOutExplain;
 
   /// No description provided for @pinCreate.
   ///

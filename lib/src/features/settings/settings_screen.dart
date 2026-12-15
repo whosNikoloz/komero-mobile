@@ -23,7 +23,7 @@ import 'delivery_screen.dart';
 import 'integrations_screen.dart';
 import 'staff_screen.dart';
 import '../../widgets/branding.dart';
-import '../shell/app_shell.dart' show kNavClearance;
+import '../shell/app_shell.dart' show navClearanceOf;
 import '../../widgets/language_picker.dart';
 import '../../widgets/theme_picker.dart';
 import '../../widgets/sheet.dart';
@@ -45,15 +45,10 @@ class SettingsScreen extends ConsumerWidget {
     return AppScaffold(
       title: l.settings,
       body: ListView(
-        // The floating nav sits above the home indicator, so the clearance has
-        // to include that inset too — without it the byline at the very end
-        // scrolled to a stop behind the nav on every Face ID iPhone.
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          kNavClearance + MediaQuery.viewPaddingOf(context).bottom,
-        ),
+        // Measured, not assumed: the nav pill, the home indicator under it, and
+        // the offline banner when there is one. The byline is the last thing on
+        // this page, so anything the clearance misses lands on top of it.
+        padding: EdgeInsets.fromLTRB(16, 16, 16, navClearanceOf(context)),
         children: [
           // Who you are and which store you are in, as one card: the store
           // row on top, the operator's details under it. The page opens on

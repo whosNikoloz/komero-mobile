@@ -104,6 +104,9 @@ class LEn extends L {
       'That code has expired — show a new one in the admin panel';
 
   @override
+  String get pairSigningIn => 'Signing in…';
+
+  @override
   String get forgotPassword => 'Forgot password?';
 
   @override
@@ -1584,6 +1587,16 @@ class LEn extends L {
 
   @override
   String get unlock => 'Unlock';
+
+  @override
+  String get unlocking => 'Checking…';
+
+  @override
+  String get lockNoWayIn => 'This phone has no Face ID and no PIN.';
+
+  @override
+  String get lockSignOutExplain =>
+      'The lock comes off with the session. You sign in again with your password or a QR code.';
 
   @override
   String get pinCreate => 'Create a PIN';

@@ -37,6 +37,10 @@ dependencies:
   shared_preferences: ^2.5.5
   intl: any
   mobile_scanner: ^7.4.2
+  # The sign-in QR is an https link the phone's own camera can open: iOS and
+  # Android hand it to this app as a Universal Link / App Link, and this is what
+  # delivers it to Dart, cold start and warm resume alike.
+  app_links: ^7.0.0
   image_picker: ^1.2.3
   fl_chart: ^1.2.0
   flutter_local_notifications: ^22.3.2

@@ -499,33 +499,40 @@ class _Handoff extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _ChannelButton(
-                  icon: Icons.mail_rounded,
-                  label: l.supportEmail,
-                  onTap: onEmail,
-                  primary: true,
+          // Stretch so the card whose label needs two lines does not stand
+          // taller than the two beside it; IntrinsicHeight because stretch
+          // needs a bounded cross axis and this Column gives it none. Three
+          // children, so the measuring pass costs nothing worth counting.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _ChannelButton(
+                    icon: Icons.mail_rounded,
+                    label: l.supportEmail,
+                    onTap: onEmail,
+                    primary: true,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ChannelButton(
-                  icon: Icons.call_rounded,
-                  label: l.supportCall,
-                  onTap: onCall,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ChannelButton(
+                    icon: Icons.call_rounded,
+                    label: l.supportCall,
+                    onTap: onCall,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ChannelButton(
-                  icon: Icons.menu_book_rounded,
-                  label: l.supportHelpCentre,
-                  onTap: onHelpCentre,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ChannelButton(
+                    icon: Icons.menu_book_rounded,
+                    label: l.supportHelpCentre,
+                    onTap: onHelpCentre,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -578,15 +585,21 @@ class _ChannelButton extends StatelessWidget {
           border: Border.all(color: primary ? c.primary : c.border),
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, size: 18, color: ink),
             const SizedBox(height: 5),
+            // "Help centre" is "დახმარების ცენტრი" in Georgian, which does
+            // not fit a third of a phone on one line. Two centred lines,
+            // rather than an ellipsis that leaves "დახმარები…".
             Text(
               label,
-              maxLines: 1,
+              maxLines: 2,
+              textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11.5,
+                height: 1.2,
                 fontWeight: FontWeight.w600,
                 color: ink,
               ),
@@ -642,18 +655,42 @@ class _QuickReplies extends StatelessWidget {
                   ),
                 ),
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final t in topics)
-                    _ReplyChip(
-                      label: t.label(l),
-                      icon: t.icon,
-                      accent: t == _Topic.human,
-                      onTap: () => onPick(t),
-                    ),
-                ],
+              // Laid out by how much room there is, not by how wide each
+              // label happens to be. Sizing themselves, the chips took their
+              // full intrinsic width — and a Georgian topic
+              // ("გადახდები და ჩარიცხვები") is wider than half a phone, so
+              // every chip claimed a row of its own and the picker became a
+              // stack of full-width bars.
+              LayoutBuilder(
+                builder: (context, box) {
+                  const spacing = 8.0;
+                  // Enough for the icon and a long topic over two lines.
+                  const minChipWidth = 148.0;
+
+                  final columns =
+                      ((box.maxWidth + spacing) / (minChipWidth + spacing))
+                          .floor()
+                          .clamp(1, 3);
+                  final chipWidth =
+                      (box.maxWidth - spacing * (columns - 1)) / columns;
+
+                  return Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      for (final t in topics)
+                        SizedBox(
+                          width: chipWidth,
+                          child: _ReplyChip(
+                            label: t.label(l),
+                            icon: t.icon,
+                            accent: t == _Topic.human,
+                            onTap: () => onPick(t),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -691,7 +728,11 @@ class _ReplyChip extends StatelessWidget {
       },
       borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+        // One height for every chip, so a run does not step up and down with
+        // whichever label needed a second line.
+        constraints: const BoxConstraints(minHeight: 50),
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
           color: accent ? c.primary.withValues(alpha: 0.10) : c.surface,
           borderRadius: BorderRadius.circular(999),
@@ -702,16 +743,18 @@ class _ReplyChip extends StatelessWidget {
           children: [
             Icon(icon, size: 15, color: ink),
             const SizedBox(width: 7),
-            // Georgian runs long — "ოპერატორთან დაკავშირება" is wider than a
-            // phone once the icon and padding are on it, and a chip that
-            // overflows its row paints a striped bar across the sheet.
+            // The width comes down from the picker, so the label wraps inside
+            // the chip instead of pushing it wider. Two lines, because a
+            // Georgian topic needs them at phone width — an ellipsis here
+            // would hide which topic this is, which is all the chip says.
             Flexible(
               child: Text(
                 label,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 13,
+                  height: 1.25,
                   fontWeight: FontWeight.w600,
                   color: ink,
                 ),

@@ -64,6 +64,22 @@ const maxPull = pullThreshold * 1.5;
   return (pull: 0, bouncing: false, release: false, open: false);
 }
 
+/// The store's own URL, marked as being opened by the app.
+///
+/// The storefront reads `komero_app` once and remembers it for the WebView
+/// (commerce `lib/app-embed.ts`), which takes the cookie banner, the chat
+/// bubble and any promo popup off the preview and keeps the merchant's own look
+/// at their shop out of their analytics. Without it the preview opens on a
+/// full-screen consent sheet with a chat bubble over the product — which is
+/// everything except the thing being previewed.
+Uri appPreviewUri(String url) {
+  final uri = Uri.parse(url);
+
+  return uri.replace(
+    queryParameters: {...uri.queryParameters, 'komero_app': '1'},
+  );
+}
+
 class _PullToPreviewState extends State<PullToPreview> {
   double _pull = 0;
   bool _opening = false;
@@ -82,7 +98,7 @@ class _PullToPreviewState extends State<PullToPreview> {
 
     _web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..loadRequest(Uri.parse(widget.url));
+      ..loadRequest(appPreviewUri(widget.url));
   }
 
   bool _onNotification(ScrollNotification n) {

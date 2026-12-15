@@ -21,17 +21,26 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
+      // A Wrap rather than a Row: the trailing slot carries a hint, and a
+      // Georgian one ("დააჭირე პარამეტრებისთვის · დაიჭირე გადასატანად") is most
+      // of a phone's width on its own. In a Row it took its full intrinsic
+      // width and squeezed the title into two broken lines while still running
+      // off the right edge. Here it simply drops onto its own line when the two
+      // will not share one, and wraps instead of overflowing if it is long
+      // enough to need to.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 4,
         children: [
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
-                color: context.c.textSecondary,
-              ),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+              color: context.c.textSecondary,
             ),
           ),
           ?trailing,

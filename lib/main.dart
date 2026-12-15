@@ -15,12 +15,19 @@ import 'src/core/prefs.dart';
 import 'src/core/session.dart';
 import 'src/core/theme/app_theme.dart';
 import 'src/features/auth/lock_screen.dart';
+import 'src/features/auth/pair_link.dart';
 import 'src/features/auth/welcome_screen.dart';
 import 'src/features/shell/app_shell.dart';
 import 'src/widgets/branding.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Decode the mark before the first frame. The splash and the lock screen are
+  // both just that mark on the background colour, so until it lands they are a
+  // blank white (or navy) screen — which is exactly what the wait for Face ID
+  // used to look like.
+  const AssetImage('assets/brand/komero-logo.png').resolve(ImageConfiguration.empty);
 
   // Whatever an operator wrote without a signal, still waiting from last
   // time. Read before the first frame so the banner is right immediately.
@@ -140,14 +147,22 @@ class KomeroApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: _Gate(
-        child: switch (session) {
-          // Hold the splash until secure storage has been read, so a signed-in
-          // operator never sees the login screen flash past on a cold start.
-          Session(restored: false) => const _Splash(),
-          Session(isAuthenticated: true) => const AppShell(),
-          _ => const WelcomeScreen(),
-        },
+      // Outside the gate, so a sign-in link that arrives while the app is
+      // locked is held rather than lost; inside it, PairSignInOverlay is what
+      // actually spends the code, which keeps that behind the lock.
+      home: PairLinkListener(
+        child: _Gate(
+          child: PairSignInOverlay(
+            child: switch (session) {
+              // Hold the splash until secure storage has been read, so a
+              // signed-in operator never sees the login screen flash past on a
+              // cold start.
+              Session(restored: false) => const _Splash(),
+              Session(isAuthenticated: true) => const AppShell(),
+              _ => const WelcomeScreen(),
+            },
+          ),
+        ),
       ),
     );
   }

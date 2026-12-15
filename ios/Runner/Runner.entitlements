@@ -4,5 +4,14 @@
 <dict>
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Lets iOS treat https://www.komero.ge/pair… as this app: it fetches
+	     /.well-known/apple-app-site-association from each host and, if this
+	     bundle is listed there, hands the scanned sign-in link straight to the
+	     app instead of opening Safari. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:www.komero.ge</string>
+		<string>applinks:komero.ge</string>
+	</array>
 </dict>
 </plist>

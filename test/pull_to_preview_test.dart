@@ -6,6 +6,25 @@ import 'package:komero_mobile/src/widgets/pull_to_preview.dart';
 /// got this wrong twice: it reports no overscroll, and its lift-off is only
 /// visible as a notification carrying no drag details.
 void main() {
+  group('app preview URL', () {
+    test('marks the store page as opened by the app', () {
+      final uri = appPreviewUri('https://wonder.ge/product/vase');
+
+      // The storefront reads this once and remembers it for the WebView, which
+      // is what keeps the consent sheet, the chat bubble and the popups off a
+      // preview opened to look at one product.
+      expect(uri.queryParameters['komero_app'], '1');
+      expect(uri.path, '/product/vase');
+    });
+
+    test('keeps whatever the link already carried', () {
+      final uri = appPreviewUri('https://wonder.ge/product/vase?variant=7');
+
+      expect(uri.queryParameters['variant'], '7');
+      expect(uri.queryParameters['komero_app'], '1');
+    });
+  });
+
   testWidgets('pull gesture', (tester) async {
     // Scroll notifications demand a real BuildContext, hence the pumped widget.
     late BuildContext ctx;

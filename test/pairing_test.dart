@@ -22,6 +22,22 @@ void main() {
     );
   });
 
+  test('reads the https link a phone camera scans, code in the fragment', () {
+    // What the admin panel mints now: any camera app can open it, and the OS
+    // hands it to this app rather than to a browser.
+    final pairing = PairingCode.parse('https://www.komero.ge/pair#h=wonder.ge&c=abc123');
+
+    expect(pairing?.host, 'wonder.ge');
+    expect(pairing?.code, 'abc123');
+    expect(pairing?.claimUrl, 'https://wonder.ge/api/admin/mobile-pair/claim');
+
+    // The locale prefix a browser redirect adds, and which someone may share on.
+    expect(
+      PairingCode.parse('https://komero.ge/ka/pair#h=wonder.ge&c=abc123')?.code,
+      'abc123',
+    );
+  });
+
   test('is not fooled by another QR', () {
     // A product barcode, a URL, a half-formed code: all must read as "not ours"
     // rather than as a store to send a code to.
@@ -32,6 +48,14 @@ void main() {
       'komero://pair?c=abc123',
       'komero://other?h=wonder.ge&c=abc123',
       'https://evil.com/pair?h=wonder.ge&c=abc123',
+      // Same shape as a real link, on a host that is not Komero's: the link is
+      // what decides where this app posts a code and takes a session from.
+      'https://evil.com/pair#h=wonder.ge&c=abc123',
+      // Komero's host, but not the pairing page.
+      'https://www.komero.ge/pricing#h=wonder.ge&c=abc123',
+      'https://www.komero.ge/pair#h=wonder.ge',
+      // A store host that is not a host.
+      'https://www.komero.ge/pair#h=wonder.ge/../evil.com&c=abc123',
       '',
     ]) {
       expect(PairingCode.parse(raw), isNull, reason: raw);

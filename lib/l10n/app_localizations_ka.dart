@@ -106,6 +106,9 @@ class LKa extends L {
       'კოდს ვადა გაუვიდა — ადმინ პანელში ახალი გამოიტანეთ';
 
   @override
+  String get pairSigningIn => 'მიმდინარეობს ავტორიზაცია…';
+
+  @override
   String get forgotPassword => 'დაგავიწყდათ პაროლი?';
 
   @override
@@ -1586,6 +1589,16 @@ class LKa extends L {
 
   @override
   String get unlock => 'განბლოკვა';
+
+  @override
+  String get unlocking => 'მოწმდება…';
+
+  @override
+  String get lockNoWayIn => 'ამ ტელეფონზე არც Face ID არის და არც PIN.';
+
+  @override
+  String get lockSignOutExplain =>
+      'ბლოკი სესიასთან ერთად მოიხსნება. ხელახლა პაროლით ან QR-კოდით შეხვალთ.';
 
   @override
   String get pinCreate => 'შექმენი PIN კოდი';

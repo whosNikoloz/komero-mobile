@@ -55,6 +55,22 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- The private scheme, for the /pair web page's fallback button and for
+	     QR codes minted by an older admin panel. Universal Links above are the
+	     normal path; this is the one that works without them. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>ge.komero.mobile</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>komero</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>

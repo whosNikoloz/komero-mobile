@@ -4,11 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/net/api_client.dart';
-import '../../core/session.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/pairing.dart';
-import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
+import 'pair_link.dart';
 
 /// Signing in by pointing the camera at the QR in the store's admin panel
 /// (Settings → Komero app), instead of typing an email and password on a phone.
@@ -59,36 +58,22 @@ class _PairScanScreenState extends ConsumerState<PairScanScreen> {
       _error = null;
     });
 
-    final session = ref.read(sessionProvider.notifier);
-    final auth = ref.read(authRepositoryProvider);
-
     try {
-      final claimed = await claimPairing(pairing);
-
-      // Asked with the token and store passed by hand, before either reaches
-      // the session: the moment a token lands there, main.dart swaps the root
-      // and this screen is gone, so a failed check afterwards would sign out
-      // from a screen that no longer exists. Same reason as the typed sign-in.
-      final me = await auth.me(
-        headers: {
-          'Authorization': 'Bearer ${claimed.token}',
-          'X-Client-Domain': claimed.domain,
-        },
+      // The same claim → verify → keep sequence a link scanned with the phone's
+      // own camera takes (pair_link.dart), so the two cannot drift. The camera
+      // is stopped between the check and the session, because the moment a
+      // token lands there main.dart swaps the root and this screen is gone.
+      final outcome = await signInWithPairing(
+        ref,
+        pairing,
+        onVerified: _controller.stop,
       );
 
-      if (me.tenant == null && !me.isPlatformAdmin) {
+      if (outcome == PairSignInOutcome.notAMember) {
         if (mounted) setState(() => _error = l.notAMember);
 
         return;
       }
-
-      await _controller.stop();
-
-      await session.signIn(
-        token: claimed.token,
-        domain: claimed.domain,
-        email: me.email,
-      );
     } on ApiException catch (e) {
       if (!mounted) return;
 
