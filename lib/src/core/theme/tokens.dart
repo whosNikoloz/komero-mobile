@@ -66,8 +66,8 @@ class KomeroColors extends ThemeExtension<KomeroColors> {
 
   /// A loading placeholder's bar, and the light that sweeps across it. Their
   /// relationship is what no other pair of slots can supply: the sheen must
-  /// read as lighter than the bone, and on navy that is a different direction
-  /// along the scale than it is on white.
+  /// read as lighter than the bone, and on a dark ground that is a different
+  /// direction along the scale than it is on white.
   final Color skeletonBase;
   final Color skeletonSheen;
 
@@ -102,35 +102,37 @@ class KomeroColors extends ThemeExtension<KomeroColors> {
     skeletonSheen: Color(0xFFFFFFFF),
   );
 
-  /// Dark palette — the landing ships light-only, so this is its counterpart
-  /// built from the same scale: navy-950/900/800 as the surface ramp, and the
-  /// primary lifted to brand-400 because brand-600 fails contrast on navy.
+  /// Dark palette — Apple's system dark colours rather than a navy tint of
+  /// the light scale. The surface ramp is neutral (#000 → #1C1C1E → #2C2C2E)
+  /// so nothing reads as "dark blue", and the action colour is systemBlue
+  /// dark (#0A84FF), which keeps the periwinkle/pink cast out of buttons,
+  /// chips, tabs and the nav bar.
   static const dark = KomeroColors(
-    primary: Color(0xFF7D91FF), // brand-400
-    primaryHover: Color(0xFFA4B6FF), // brand-300
-    primaryForeground: Color(0xFF0F1A4D), // brand-950
-    secondary: Color(0xFF1E293B), // navy-800
-    accent: Color(0xFFA4B6FF), // brand-300
-    background: Color(0xFF020617), // navy-950
-    surface: Color(0xFF0F172A), // navy-900
-    surfaceHover: Color(0xFF1E293B), // navy-800
-    card: Color(0xFF0F172A), // navy-900
+    primary: Color(0xFF0A84FF), // systemBlue (dark)
+    primaryHover: Color(0xFF409CFF), // systemBlue, lifted
+    primaryForeground: Color(0xFFFFFFFF),
+    secondary: Color(0xFF0E2A47), // systemBlue sunk into the surface ramp
+    accent: Color(0xFF409CFF),
+    background: Color(0xFF000000), // systemBackground
+    surface: Color(0xFF000000),
+    surfaceHover: Color(0xFF2C2C2E), // tertiarySystemBackground
+    card: Color(0xFF1C1C1E), // secondarySystemBackground
     overlay: Color(0xFF000000),
     onOverlay: Color(0xFFFFFFFF),
-    text: Color(0xFFF0F4FF), // brand-50
-    textSecondary: Color(0xFFCBD5E1),
-    textMuted: Color(0xFF94A3B8),
-    textDisabled: Color(0xFF475569),
-    border: Color(0xFF1E293B), // navy-800
-    borderStrong: Color(0xFF334155),
-    inputBackground: Color(0xFF0F172A),
-    focusRing: Color(0xFFA4B6FF), // brand-300
-    success: Color(0xFF34D399),
-    warning: Color(0xFFFBBF24),
-    error: Color(0xFFF87171),
-    info: Color(0xFF7D91FF),
-    skeletonBase: Color(0xFF1E293B), // navy-800
-    skeletonSheen: Color(0xFF334155),
+    text: Color(0xFFFFFFFF), // label
+    textSecondary: Color(0xFFAEAEB2), // systemGray2
+    textMuted: Color(0xFF8E8E93), // systemGray
+    textDisabled: Color(0xFF48484A), // systemGray5
+    border: Color(0xFF2C2C2E), // hairline on cards
+    borderStrong: Color(0xFF48484A), // separator
+    inputBackground: Color(0xFF2C2C2E), // a step above card, so it reads inset
+    focusRing: Color(0xFF0A84FF),
+    success: Color(0xFF30D158), // systemGreen (dark)
+    warning: Color(0xFFFF9F0A), // systemOrange (dark)
+    error: Color(0xFFFF453A), // systemRed (dark)
+    info: Color(0xFF64D2FF), // systemCyan (dark)
+    skeletonBase: Color(0xFF1C1C1E),
+    skeletonSheen: Color(0xFF2C2C2E),
   );
 
   @override
