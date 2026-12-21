@@ -990,5 +990,8 @@
   "serverProblem": "The server could not answer. Try again in a moment.",
   "sessionExpired": "Your session ended. Sign in again.",
   "lowStockShort": "Low",
-  "reasonFilter": "Reason"
+  "reasonFilter": "Reason",
+  "excelExport": "Excel",
+  "excelPickTemplate": "Download with template",
+  "excelPreparing": "Big file: it's being prepared"
 }

@@ -6,11 +6,13 @@ import '../../core/net/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
+import '../../models/excel.dart';
 import '../../models/inventory.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/skeleton.dart';
 import 'count_scan_screen.dart';
+import 'excel_button.dart';
 import 'location_chip.dart' show FilterBar;
 import 'inventory_screen.dart' show locationsProvider, reloadStock;
 
@@ -265,6 +267,10 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
               onPressed: _scan,
               icon: const Icon(Icons.qr_code_scanner),
             ),
+          InventoryExcelButton(
+            entity: InventoryExcel.counts,
+            request: () => {'documentId': widget.countId},
+          ),
         ],
       ),
       body: Column(

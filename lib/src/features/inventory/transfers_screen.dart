@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
+import '../../models/excel.dart';
 import '../../models/inventory.dart';
 import '../../models/me.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
+import 'excel_button.dart';
 import 'inventory_screen.dart'
     show InventorySection, inventorySwitcher, selectedLocationProvider;
 import 'location_chip.dart';
@@ -216,6 +218,14 @@ class _TransferRowState extends State<_TransferRow> {
             ],
             if (_open) ...[
               const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: InventoryExcelButton(
+                  dense: true,
+                  entity: InventoryExcel.transfers,
+                  request: () => {'documentId': t.id},
+                ),
+              ),
               for (final line in t.lines)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),

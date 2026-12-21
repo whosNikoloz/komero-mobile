@@ -792,5 +792,8 @@
   "serverProblem": "სერვერმა ვერ უპასუხა. სცადე ცოტა ხანში.",
   "sessionExpired": "სესია დასრულდა. შედი თავიდან.",
   "lowStockShort": "მცირე",
-  "reasonFilter": "მიზეზი"
+  "reasonFilter": "მიზეზი",
+  "excelExport": "Excel",
+  "excelPickTemplate": "ჩამოტვირთვა შაბლონით",
+  "excelPreparing": "დიდი ფაილი: მზადდება"
 }

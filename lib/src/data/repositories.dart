@@ -1,8 +1,12 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/net/api_client.dart';
 import '../core/session.dart';
+import '../models/excel.dart';
 import '../models/inventory.dart';
 import '../models/me.dart';
 import '../models/order.dart';
@@ -1395,6 +1399,111 @@ class InventoryRepository {
   );
 
   Future<void> deleteCount(String id) => _api.delete<void>('$_counts/$id');
+
+  // ------------------------------------------------------- Excel export
+
+  static const _excelTemplates = 'api/admin/excel-templates';
+  static const _excelJobs = 'api/admin/excel-jobs';
+
+  /// The column layouts one list can be written with: the backend's built-in
+  /// ones plus the store's own. [lang] names the built-in ones.
+  Future<List<ExcelTemplate>> excelTemplates(
+    InventoryExcel entity,
+    String lang,
+  ) async =>
+      (await _api.get<List<dynamic>>(
+        _excelTemplates,
+        query: {'entity': entity.name, 'lang': lang},
+      ))
+          .map(
+            (e) => ExcelTemplate.fromJson((e as Map).cast<String, dynamic>()),
+          )
+          .toList();
+
+  /// The list or document as an Excel file. [request] is the document
+  /// (`documentId`) or the filters the screen is showing, plus the
+  /// `templateId` to write it with.
+  ///
+  /// A small file comes back as bytes; a big list answers 202 with a job that
+  /// prepares it, which [excelJob] follows and [excelJobFile] collects.
+  Future<ExcelOutcome> exportExcel(
+    InventoryExcel entity,
+    Map<String, dynamic> request,
+  ) => _file(
+    'POST',
+    'api/admin/inventory-excel/${entity.name}',
+    body: request,
+    fallbackName: '${entity.name}.xlsx',
+  );
+
+  Future<ExcelJob> excelJob(String id) async =>
+      ExcelJob.fromJson(await _api.get<Map<String, dynamic>>('$_excelJobs/$id'));
+
+  /// A finished job's file. The server keeps it a day.
+  Future<ExcelOutcome> excelJobFile(ExcelJob job) => _file(
+    'GET',
+    '$_excelJobs/${job.id}/download',
+    fallbackName: job.fileName,
+  );
+
+  /// A request whose answer is a file rather than JSON.
+  ///
+  /// Dio directly, because both the bytes and the name in
+  /// `Content-Disposition` matter — and an error still arrives as JSON, in
+  /// those same bytes.
+  Future<ExcelOutcome> _file(
+    String method,
+    String path, {
+    required String fallbackName,
+    Object? body,
+  }) async {
+    final Response<List<int>> res;
+
+    try {
+      res = await _api.dio.request<List<int>>(
+        path,
+        data: body,
+        options: Options(method: method, responseType: ResponseType.bytes),
+      );
+    } on DioException catch (e) {
+      throw ApiException(0, e.message ?? 'Network error');
+    }
+
+    final status = res.statusCode ?? 0;
+    final bytes = res.data ?? const <int>[];
+    final text = bytes.isEmpty ? null : _asJson(bytes);
+
+    if (status < 200 || status >= 300) {
+      throw ApiException(
+        status,
+        (text?['message'] ?? text?['error'] ?? 'Request failed ($status)')
+            .toString(),
+        errorCode: (text?['errorCode'] ?? text?['code'])?.toString(),
+      );
+    }
+
+    // Too big to answer with: the server queued it instead.
+    if (status == 202 && text != null) {
+      return ExcelJobStarted(ExcelJob.fromJson(text));
+    }
+
+    return ExcelFile(
+      Uint8List.fromList(bytes),
+      excelFileName(res.headers.value('content-disposition'), fallbackName),
+    );
+  }
+
+  /// The body as JSON, or null when it is the file itself.
+  static Map<String, dynamic>? _asJson(List<int> bytes) {
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+
+      return decoded is Map ? decoded.cast<String, dynamic>() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
 }
 
 final inventoryRepositoryProvider = Provider(

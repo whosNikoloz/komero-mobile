@@ -2042,4 +2042,13 @@ class LEn extends L {
 
   @override
   String get reasonFilter => 'Reason';
+
+  @override
+  String get excelExport => 'Excel';
+
+  @override
+  String get excelPickTemplate => 'Download with template';
+
+  @override
+  String get excelPreparing => 'Big file: it\'s being prepared';
 }

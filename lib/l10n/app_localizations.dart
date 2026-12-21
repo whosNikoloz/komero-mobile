@@ -3740,6 +3740,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Reason'**
   String get reasonFilter;
+
+  /// No description provided for @excelExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel'**
+  String get excelExport;
+
+  /// No description provided for @excelPickTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download with template'**
+  String get excelPickTemplate;
+
+  /// No description provided for @excelPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Big file: it\'s being prepared'**
+  String get excelPreparing;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

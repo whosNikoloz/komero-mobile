@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
+import '../../models/excel.dart';
 import '../../models/inventory.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
 import 'inventory_screen.dart'
     show InventorySection, inventorySwitcher, selectedLocationProvider;
+import 'excel_button.dart';
 import 'location_chip.dart';
 import 'paged_list.dart';
 import '../../widgets/select.dart';
@@ -59,6 +61,17 @@ class _MovementsScreenState extends ConsumerState<MovementsScreen> {
           ? null
           : (titleContext) =>
                 inventorySwitcher(titleContext, InventorySection.movements),
+      actions: [
+        InventoryExcelButton(
+          entity: InventoryExcel.movements,
+          request: () => {
+            'productId': widget.productId,
+            'locationId': locationId,
+            'reason': _reason?.wire,
+          },
+        ),
+        const SizedBox(width: 4),
+      ],
       body: Column(
         children: [
           const SizedBox(height: 8),

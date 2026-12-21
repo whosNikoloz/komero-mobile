@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
+import '../../models/excel.dart';
 import '../../models/inventory.dart';
 import '../../models/me.dart';
 import '../../widgets/app_scaffold.dart';
@@ -15,6 +16,7 @@ import '../../widgets/common.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'branches_screen.dart';
 import 'counts_screen.dart';
+import 'excel_button.dart';
 import 'location_chip.dart';
 import 'movements_screen.dart';
 import 'paged_list.dart';
@@ -276,6 +278,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             ).push(MaterialPageRoute(builder: (_) => const CountsScreen()));
           },
           icon: const Icon(Icons.fact_check_outlined),
+        ),
+        InventoryExcelButton(
+          entity: InventoryExcel.stock,
+          request: () => {
+            if (query.isNotEmpty) 'search': query,
+            'locationId': locationId,
+            'status': filter.status.wire,
+            if (filter == StockFilter.low)
+              'threshold': InventoryRepository.lowStockThreshold,
+          },
         ),
         IconButton(
           tooltip: l.transferStock,

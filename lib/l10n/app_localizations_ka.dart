@@ -2042,4 +2042,13 @@ class LKa extends L {
 
   @override
   String get reasonFilter => 'მიზეზი';
+
+  @override
+  String get excelExport => 'Excel';
+
+  @override
+  String get excelPickTemplate => 'ჩამოტვირთვა შაბლონით';
+
+  @override
+  String get excelPreparing => 'დიდი ფაილი: მზადდება';
 }

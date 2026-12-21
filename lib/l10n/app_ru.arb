@@ -792,5 +792,8 @@
   "serverProblem": "Сервер не ответил. Попробуйте чуть позже.",
   "sessionExpired": "Сессия завершена. Войдите снова.",
   "lowStockShort": "Мало",
-  "reasonFilter": "Причина"
+  "reasonFilter": "Причина",
+  "excelExport": "Excel",
+  "excelPickTemplate": "Скачать по шаблону",
+  "excelPreparing": "Большой файл: готовится"
 }

@@ -2059,4 +2059,13 @@ class LRu extends L {
 
   @override
   String get reasonFilter => 'Причина';
+
+  @override
+  String get excelExport => 'Excel';
+
+  @override
+  String get excelPickTemplate => 'Скачать по шаблону';
+
+  @override
+  String get excelPreparing => 'Большой файл: готовится';
 }
