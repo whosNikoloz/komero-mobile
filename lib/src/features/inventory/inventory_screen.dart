@@ -250,8 +250,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final locationId = ref.watch(selectedLocationProvider);
     final reload = ref.watch(stockReloadProvider);
     final repo = ref.watch(inventoryRepositoryProvider);
-    final locations =
-        ref.watch(locationsProvider).value ?? const <StockLocation>[];
     final canManage = ref.watch(meProvider).value?.can(Perm.products) ?? false;
 
     return AppScaffold(
@@ -346,7 +344,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ),
               itemBuilder: (context, row) => _StockRow(
                 row: row,
-                locations: locations,
                 locationId: locationId,
                 canManage: canManage,
               ),
@@ -362,24 +359,20 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 /// sit on the left; the number on the right, coloured only when the number is
 /// the problem.
 ///
-/// With a branch picked the row is about that branch. With none picked it is
-/// the pooled total, and the line underneath names the branches that actually
-/// hold it — "where is this" answered without a tap.
+/// With a branch picked the row is about that branch, with none picked it is
+/// the pooled total. The branch names are deliberately not on the line: shops
+/// name their branches with long codes, so they only ever truncated — the
+/// per-branch split is a tap away in the stock sheet.
 class _StockRow extends StatelessWidget {
   const _StockRow({
     required this.row,
-    required this.locations,
     required this.locationId,
     required this.canManage,
   });
 
   final StockOverviewRow row;
-  final List<StockLocation> locations;
   final String? locationId;
   final bool canManage;
-
-  String _nameOf(String id) =>
-      locations.where((loc) => loc.id == id).firstOrNull?.name ?? '';
 
   @override
   Widget build(BuildContext context) {
@@ -394,15 +387,9 @@ class _StockRow extends StatelessWidget {
     final isLow = !isOut && available <= InventoryRepository.lowStockThreshold;
     final colour = isOut ? c.error : (isLow ? c.warning : c.text);
 
-    // Where it is: the picked branch, or the branches that hold it. Reserved
-    // is only worth saying when something is actually promised away.
-    final where = cell != null
-        ? _nameOf(locationId!)
-        : row.stockedAt.map((held) => _nameOf(held.locationId)).join(', ');
-
+    // Reserved is only worth saying when something is actually promised away.
     final detail = [
       if ((row.sku ?? '').isNotEmpty) row.sku!,
-      if (where.isNotEmpty) where,
       if (reserved > 0) '${l.reserved} $reserved',
     ].join('  ·  ');
 

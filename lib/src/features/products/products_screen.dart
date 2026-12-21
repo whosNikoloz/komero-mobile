@@ -511,8 +511,6 @@ class _ProductRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = context.l;
-    final tag = context.localeTag;
-    final onSale = product.discountPrice != null && product.discountPrice! > 0;
 
     final inactive = !product.isActive;
     final out = product.status == StockStatus.outOfStock;
@@ -568,37 +566,15 @@ class _ProductRow extends ConsumerWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(
-                          money(
-                            onSale ? product.discountPrice! : product.price,
-                            locale: tag,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            height: 1.2,
-                            color: c.text,
-                          ),
+                        child: ProductPriceText(
+                          // The price is what a row is scanned for, so on the
+                          // list it outsizes the SKU beside it rather than
+                          // sharing its weight.
+                          price: product.price,
+                          discountPrice: product.discountPrice,
+                          fontSize: 14,
                         ),
                       ),
-                      if (onSale) ...[
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            money(product.price, locale: tag),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              height: 1.2,
-                              color: c.textMuted,
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                        ),
-                      ],
                       if (product.sku != null) ...[
                         Text(
                           '  ·  ',

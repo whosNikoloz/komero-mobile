@@ -804,3 +804,72 @@ class SegmentedSwitch extends StatelessWidget {
     );
   }
 }
+
+/// A product's price, with a discount told apart at a glance: the sale price
+/// bigger, bolder and in the error red, its original struck through beside it.
+/// Everywhere a product price is printed uses this, so "is it discounted"
+/// reads the same on the list, in search and on a scan.
+class ProductPriceText extends StatelessWidget {
+  const ProductPriceText({
+    super.key,
+    required this.price,
+    this.discountPrice,
+    this.fontSize = 12,
+    this.color,
+  });
+
+  final num price;
+  final num? discountPrice;
+
+  /// Size of the plain price; a sale price is drawn 2pt larger.
+  final double fontSize;
+
+  /// Plain-price colour, for a muted subtitle line. The sale price ignores it.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final tag = context.localeTag;
+    final onSale = discountPrice != null && discountPrice! > 0;
+
+    final shown = Text(
+      money(onSale ? discountPrice! : price, locale: tag),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: onSale ? fontSize + 2 : fontSize,
+        fontWeight: onSale ? FontWeight.w700 : FontWeight.w600,
+        height: 1.2,
+        color: onSale ? c.error : (color ?? c.text),
+      ),
+    );
+
+    if (!onSale) return shown;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: shown),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            money(price, locale: tag),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              // The old price has to stay readable to be worth printing, so
+              // it trails the sale price by a step, not by a whole size.
+              fontSize: fontSize - 1,
+              fontWeight: FontWeight.w500,
+              height: 1.2,
+              color: c.textSecondary,
+              decoration: TextDecoration.lineThrough,
+              decorationColor: c.textMuted,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

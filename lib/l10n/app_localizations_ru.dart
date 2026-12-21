@@ -1521,6 +1521,18 @@ class LRu extends L {
   }
 
   @override
+  String get rangeDay => '1 день';
+
+  @override
+  String get rangeWeek => '1 неделя';
+
+  @override
+  String get rangeMonth => '1 месяц';
+
+  @override
+  String get rangeYear => '1 год';
+
+  @override
   String get support => 'Поддержка';
 
   @override

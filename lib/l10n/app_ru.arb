@@ -597,6 +597,10 @@
     }
   },
   "rangeDaysShort": "{count} дн.",
+  "rangeDay": "1 день",
+  "rangeWeek": "1 неделя",
+  "rangeMonth": "1 месяц",
+  "rangeYear": "1 год",
   "support": "Поддержка",
   "supportTitle": "Поддержка Komero",
   "supportHours": "Пн-Пт, 09:00-18:00",

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n_ext.dart';
 import '../../widgets/common.dart';
+import 'range_picker_sheet.dart';
 
 /// The period every analytics number on Home and in Behaviour is read over.
 ///
@@ -111,20 +112,10 @@ class RangeChips extends ConsumerWidget {
     final isCustom = range.preset == RangePreset.custom;
 
     Future<void> pickCustom() async {
-      final now = DateTime.now();
-      final picked = await showDateRangePicker(
-        context: context,
-        firstDate: DateTime(now.year - 3),
-        lastDate: now,
-        initialDateRange: DateTimeRange(start: range.from, end: range.to),
-      );
-
+      final picked = await showStatsRangeSheet(context, range);
       if (picked == null) return;
 
-      ref.read(statsRangeProvider.notifier).state = StatsRange.custom(
-        picked.start,
-        picked.end,
-      );
+      ref.read(statsRangeProvider.notifier).state = picked;
     }
 
     return Column(

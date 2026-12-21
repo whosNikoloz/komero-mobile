@@ -36,6 +36,7 @@ Future<void> showProductStockSheet(
   required bool canManage,
   String? sku,
   num? price,
+  num? discountPrice,
   String? image,
   int packQuantity = 1,
 }) {
@@ -55,6 +56,7 @@ Future<void> showProductStockSheet(
       canManage: canManage,
       sku: sku,
       price: price,
+      discountPrice: discountPrice,
       image: image,
       packQuantity: packQuantity,
     ),
@@ -87,6 +89,7 @@ class _ProductStockSheet extends ConsumerStatefulWidget {
     required this.canManage,
     required this.sku,
     required this.price,
+    required this.discountPrice,
     required this.image,
     required this.packQuantity,
   });
@@ -96,6 +99,7 @@ class _ProductStockSheet extends ConsumerStatefulWidget {
   final bool canManage;
   final String? sku;
   final num? price;
+  final num? discountPrice;
   final String? image;
 
   /// One scan of this code stands for this many units — the adjust sheet
@@ -325,16 +329,44 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      [
-                        if ((widget.sku ?? '').isNotEmpty) widget.sku!,
-                        if (widget.price case final value?) money(value),
-                        if (widget.packQuantity > 1)
-                          l.packQuantityNote(widget.packQuantity),
-                      ].join('  ·  '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                    Builder(
+                      builder: (_) {
+                        final rest = [
+                          if ((widget.sku ?? '').isNotEmpty) widget.sku!,
+                          if (widget.packQuantity > 1)
+                            l.packQuantityNote(widget.packQuantity),
+                        ].join('  ·  ');
+                        final style = TextStyle(
+                          fontSize: 11.5,
+                          color: c.textMuted,
+                        );
+
+                        return Row(
+                          children: [
+                            if (widget.price case final value?) ...[
+                              Flexible(
+                                child: ProductPriceText(
+                                  price: value,
+                                  discountPrice: widget.discountPrice,
+                                  fontSize: 11.5,
+                                  color: c.textMuted,
+                                ),
+                              ),
+                              if (rest.isNotEmpty)
+                                Text('  ·  ', style: style),
+                            ],
+                            if (rest.isNotEmpty)
+                              Flexible(
+                                child: Text(
+                                  rest,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: style,
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),

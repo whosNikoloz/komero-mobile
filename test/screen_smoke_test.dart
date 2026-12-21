@@ -214,7 +214,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('inventory list renders with pictures and branch names', (tester) async {
+  testWidgets('inventory list renders with pictures and SKUs', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
@@ -278,10 +278,11 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
     expect(tester.takeException(), isNull);
-    // Every row has a picture slot, and says which branch holds the units.
+    // Every row has a picture slot and its SKU. Branch names are deliberately
+    // not on the line — they only ever truncated.
     expect(find.byType(EntityThumb), findsNWidgets(2));
     expect(find.textContaining('KER-001'), findsOneWidget);
-    expect(find.textContaining('Main warehouse'), findsWidgets);
+    expect(find.textContaining('Main warehouse'), findsNothing);
   });
 
   testWidgets('settings renders', (tester) async {

@@ -133,7 +133,8 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       productName: found.name,
       canManage: ref.read(meProvider).value?.can(Perm.products) ?? false,
       sku: found.sku,
-      price: found.discountPrice ?? found.price,
+      price: found.price,
+      discountPrice: found.discountPrice,
       image: found.coverImage,
       packQuantity: found.packQuantity,
     );

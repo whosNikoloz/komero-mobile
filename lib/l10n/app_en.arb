@@ -686,6 +686,10 @@
     }
   },
   "rangeDaysShort": "{count}d",
+  "rangeDay": "1 day",
+  "rangeWeek": "1 week",
+  "rangeMonth": "1 month",
+  "rangeYear": "1 year",
   "support": "Support",
   "supportTitle": "Komero support",
   "supportHours": "Mon-Fri, 09:00-18:00",

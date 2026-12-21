@@ -2775,6 +2775,30 @@ abstract class L {
   /// **'{count}d'**
   String rangeDaysShort(int count);
 
+  /// No description provided for @rangeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day'**
+  String get rangeDay;
+
+  /// No description provided for @rangeWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'1 week'**
+  String get rangeWeek;
+
+  /// No description provided for @rangeMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get rangeMonth;
+
+  /// No description provided for @rangeYear.
+  ///
+  /// In en, this message translates to:
+  /// **'1 year'**
+  String get rangeYear;
+
   /// No description provided for @support.
   ///
   /// In en, this message translates to:

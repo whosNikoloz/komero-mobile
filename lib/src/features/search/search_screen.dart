@@ -495,15 +495,13 @@ class _Results extends StatelessWidget {
           _Hit(
             leading: EntityThumb(path: p.coverImage, size: 40),
             title: p.name,
-            subtitle: [
-              money(
-                p.discountPrice != null && p.discountPrice! > 0
-                    ? p.discountPrice!
-                    : p.price,
-                locale: context.localeTag,
-              ),
-              if (p.sku?.isNotEmpty == true) p.sku!,
-            ].join(' • '),
+            subtitleLeading: ProductPriceText(
+              price: p.price,
+              discountPrice: p.discountPrice,
+              fontSize: 12.5,
+              color: c.textMuted,
+            ),
+            subtitle: p.sku?.isNotEmpty == true ? p.sku! : null,
             onTap: () {
               onOpen();
               Navigator.of(context).push(
@@ -622,12 +620,17 @@ class _Hit extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.subtitleLeading,
     this.trailing,
   });
 
   final Widget leading;
   final String title;
   final String? subtitle;
+
+  /// Drawn at the head of the subtitle line, for the bits a plain string
+  /// cannot carry — a sale price in its own colour.
+  final Widget? subtitleLeading;
   final Widget? trailing;
   final VoidCallback onTap;
 
@@ -661,13 +664,35 @@ class _Hit extends StatelessWidget {
                       color: c.text,
                     ),
                   ),
-                  if (subtitle?.isNotEmpty == true) ...[
+                  if (subtitleLeading != null ||
+                      subtitle?.isNotEmpty == true) ...[
                     const SizedBox(height: 3),
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                    Row(
+                      children: [
+                        if (subtitleLeading != null)
+                          Flexible(child: subtitleLeading!),
+                        if (subtitleLeading != null &&
+                            subtitle?.isNotEmpty == true)
+                          Text(
+                            '  •  ',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: c.textDisabled,
+                            ),
+                          ),
+                        if (subtitle?.isNotEmpty == true)
+                          Flexible(
+                            child: Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: c.textMuted,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ],

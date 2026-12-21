@@ -1508,6 +1508,18 @@ class LEn extends L {
   }
 
   @override
+  String get rangeDay => '1 day';
+
+  @override
+  String get rangeWeek => '1 week';
+
+  @override
+  String get rangeMonth => '1 month';
+
+  @override
+  String get rangeYear => '1 year';
+
+  @override
   String get support => 'Support';
 
   @override

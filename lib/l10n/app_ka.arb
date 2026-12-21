@@ -597,6 +597,10 @@
     }
   },
   "rangeDaysShort": "{count} დღე",
+  "rangeDay": "1 დღე",
+  "rangeWeek": "1 კვირა",
+  "rangeMonth": "1 თვე",
+  "rangeYear": "1 წელი",
   "support": "მხარდაჭერა",
   "supportTitle": "Komero მხარდაჭერა",
   "supportHours": "ორშ-პარ, 09:00-18:00",

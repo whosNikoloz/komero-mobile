@@ -1509,6 +1509,18 @@ class LKa extends L {
   }
 
   @override
+  String get rangeDay => '1 დღე';
+
+  @override
+  String get rangeWeek => '1 კვირა';
+
+  @override
+  String get rangeMonth => '1 თვე';
+
+  @override
+  String get rangeYear => '1 წელი';
+
+  @override
   String get support => 'მხარდაჭერა';
 
   @override
