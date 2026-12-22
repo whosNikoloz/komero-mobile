@@ -19,6 +19,9 @@ import '../products/product_edit_screen.dart';
 import '../shell/app_shell.dart' show navIndexProvider;
 import '../store/content_screens.dart';
 import '../store/promotions_screen.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
+import '../dashboard/dashboard_screen.dart' show meProvider;
 
 /// What the search box currently holds, debounced by the field itself.
 final searchQueryProvider = StateProvider.autoDispose((_) => '');
@@ -41,7 +44,11 @@ final _ordersPoolProvider = FutureProvider.autoDispose(
 final _productHitsProvider = FutureProvider.autoDispose((ref) async {
   final q = ref.watch(searchQueryProvider).trim();
 
-  if (q.isEmpty) return const <Product>[];
+  final me = ref.watch(meProvider).value;
+
+  if (q.isEmpty || !(me?.can(Perm.productsView) ?? false)) {
+    return const <Product>[];
+  }
 
   return ref.watch(productRepositoryProvider).search(q, pageSize: 20);
 });
@@ -49,7 +56,11 @@ final _productHitsProvider = FutureProvider.autoDispose((ref) async {
 final _orderHitsProvider = FutureProvider.autoDispose((ref) async {
   final q = ref.watch(searchQueryProvider).trim().toLowerCase();
 
-  if (q.isEmpty) return const <OrderSummary>[];
+  final me = ref.watch(meProvider).value;
+
+  if (q.isEmpty || !(me?.can(Perm.ordersView) ?? false)) {
+    return const <OrderSummary>[];
+  }
 
   final page = await ref.watch(_ordersPoolProvider.future);
 
@@ -725,21 +736,28 @@ List<_Destination> _destinations(BuildContext context, WidgetRef ref) {
   }
 
   return [
+    if (ref.allowed(Perm.analyticsView))
     (icon: Icons.insights_outlined, label: l.navHome, go: () => tab(0)),
+    if (ref.allowed(Perm.ordersView))
     (icon: Icons.receipt_long_outlined, label: l.navOrders, go: () => tab(1)),
+    if (ref.allowed(Perm.inventoryView))
     (icon: Icons.inventory_2_outlined, label: l.navInventory, go: () => tab(2)),
+    if (ref.allowed(Perm.productsView))
     (icon: Icons.sell_outlined, label: l.navProducts, go: () => tab(3)),
     (icon: Icons.settings_outlined, label: l.navSettings, go: () => tab(4)),
+    if (ref.allowed(Perm.promotionsView))
     (
       icon: Icons.local_offer_outlined,
       label: l.promotions,
       go: () => push(const PromotionsScreen()),
     ),
+    if (ref.allowed(Perm.blogView))
     (
       icon: Icons.article_outlined,
       label: l.blog,
       go: () => push(const BlogScreen()),
     ),
+    if (ref.allowed(Perm.faqsView))
     (
       icon: Icons.help_outline,
       label: l.faqs,

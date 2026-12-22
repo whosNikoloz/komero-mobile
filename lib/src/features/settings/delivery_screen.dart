@@ -9,6 +9,8 @@ import '../../widgets/app_scaffold.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 final shippingZonesProvider = FutureProvider<List<ShippingZone>>(
   (ref) => ref.watch(shippingRepositoryProvider).zones(),
@@ -108,6 +110,7 @@ class _ZoneCardState extends ConsumerState<_ZoneCard> {
     final l = context.l;
     final tag = context.localeTag;
     final zone = widget.zone;
+    final mayManage = ref.allowed(Perm.shippingManage);
 
     return Panel(
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
@@ -151,9 +154,12 @@ class _ZoneCardState extends ConsumerState<_ZoneCard> {
               else
                 Switch(
                   value: zone.isActive,
-                  onChanged: (on) => _run(
-                    (repo) => repo.setZoneActive(zone: zone, isActive: on),
-                  ),
+                  onChanged: !mayManage
+                      ? null
+                      : (on) => _run(
+                          (repo) =>
+                              repo.setZoneActive(zone: zone, isActive: on),
+                        ),
                 ),
             ],
           ),
@@ -181,7 +187,7 @@ class _ZoneCardState extends ConsumerState<_ZoneCard> {
             for (final rule in zone.rules)
               _RuleRow(
                 rule: rule,
-                busy: _busy,
+                busy: _busy || !mayManage,
                 onEdit: () => _editRule(rule),
                 onToggle: (on) =>
                     _run((repo) => repo.saveRule(rule: rule, isActive: on)),

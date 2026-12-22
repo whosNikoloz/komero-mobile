@@ -17,6 +17,8 @@ import '../orders/orders_screen.dart';
 import '../products/products_screen.dart';
 import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 /// What a tab's scroll view leaves below its last row to clear the floating
 /// nav: the pill, the padding around it, and a little air. The nav floats over
@@ -95,12 +97,21 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final index = ref.watch(navIndexProvider);
+    // The tabs the operator may open; all of them until the session is known,
+    // so the bar does not fill in piece by piece. Settings is everyone's.
+    final known = ref.watch(meProvider).value != null;
+    final open = [
+      for (final keys in _tabPermissions)
+        !known || keys.isEmpty || keys.any(ref.allowed),
+    ];
+    final asked = ref.watch(navIndexProvider);
+    final index = open[asked] ? asked : open.indexOf(true);
 
     // Starting these here, once, keeps the alert wiring alive for the whole
     // signed-in session regardless of which tab is on screen.
-    ref.watch(orderAlertsProvider);
-    ref.watch(lowStockAlertProvider);
+    // Only for who may see what they announce.
+    if (ref.allowed(Perm.ordersView)) ref.watch(orderAlertsProvider);
+    if (ref.allowed(Perm.inventoryView)) ref.watch(lowStockAlertProvider);
 
     // Tapping an order notification opens that order. The shell is the lowest
     // widget that is always mounted while signed in, so it owns this rather
@@ -139,6 +150,7 @@ class _AppShellState extends ConsumerState<AppShell>
           _PendingBar(onSend: _flushQueue),
           _FloatingNav(
             index: index,
+            open: open,
             onSelect: (i) {
               if (i == index) return;
 
@@ -288,6 +300,21 @@ class _LazyTabsState extends State<_LazyTabs> {
   }
 }
 
+/// What opens each tab, any of the keys. Products is also the way into
+/// categories, brands and variant groups.
+const _tabPermissions = <List<String>>[
+  [Perm.analyticsView],
+  [Perm.ordersView],
+  [Perm.inventoryView],
+  [
+    Perm.productsView,
+    'categories.view',
+    'brands.view',
+    'groups.view',
+  ],
+  [],
+];
+
 typedef _NavItem = ({IconData icon, IconData selected, String label});
 
 /// Three detached groups rather than one bar: a round action on each side and
@@ -301,12 +328,16 @@ typedef _NavItem = ({IconData icon, IconData selected, String label});
 class _FloatingNav extends StatelessWidget {
   const _FloatingNav({
     required this.index,
+    required this.open,
     required this.onSelect,
     required this.onSearch,
     required this.items,
   });
 
   final int index;
+
+  /// Which of [items] the operator may open; the others are left out.
+  final List<bool> open;
   final ValueChanged<int> onSelect;
   final VoidCallback onSearch;
   final List<_NavItem> items;
@@ -340,7 +371,7 @@ class _FloatingNav extends StatelessWidget {
                 child: Row(
                   children: [
                     for (final (i, item) in items.indexed)
-                      if (i != _accountIndex)
+                      if (i != _accountIndex && open[i])
                         Expanded(
                           child: _NavButton(
                             item: item,

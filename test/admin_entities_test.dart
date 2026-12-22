@@ -27,12 +27,11 @@ void main() {
   });
 
   group('Operator', () {
-    test('an owner reads as full access however empty its permissions', () {
+    test('an owner needs no template', () {
       final op = Operator.fromJson({
         'userId': 'u1',
         'email': 'owner@komero.ge',
         'role': 'Owner',
-        'permissions': [],
       });
 
       expect(op.isOwner, isTrue);
@@ -40,20 +39,22 @@ void main() {
       expect(op.displayName, 'owner@komero.ge');
     });
 
-    test('a member keeps its keys and its username', () {
+    test('a member keeps its template and its username', () {
       final op = Operator.fromJson({
         'userId': 'u2',
         'email': 'staff@komero.ge',
         'username': 'Nika',
         'isActive': false,
         'role': 'Member',
-        'permissions': ['orders.manage', 'products.manage'],
+        'permissionTemplateId': 't1',
+        'permissionTemplateName': 'Seller',
       });
 
       expect(op.isOwner, isFalse);
       expect(op.isActive, isFalse);
       expect(op.displayName, 'Nika');
-      expect(op.permissions, hasLength(2));
+      expect(op.templateId, 't1');
+      expect(op.templateName, 'Seller');
     });
   });
 

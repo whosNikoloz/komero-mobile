@@ -9,7 +9,6 @@ import '../../l10n_ext.dart';
 import '../../models/inventory.dart';
 import '../../models/me.dart';
 import '../../widgets/common.dart';
-import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'inventory_screen.dart' show reloadStock;
 import 'product_stock_sheet.dart';
 import 'stock_adjust_sheet.dart';
@@ -131,7 +130,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       context,
       productId: found.productId,
       productName: found.name,
-      canManage: ref.read(meProvider).value?.can(Perm.products) ?? false,
       sku: found.sku,
       price: found.price,
       discountPrice: found.discountPrice,

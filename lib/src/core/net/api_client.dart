@@ -44,6 +44,10 @@ class WriteQueued extends ApiException {
   WriteQueued() : super(0, 'queued');
 }
 
+/// Tells the API this is the app, so it checks the App list of the operator's
+/// permission template and not the web admin's.
+const kAppHeader = {'X-Komero-Client': 'app'};
+
 /// The two headers every Komero admin request needs:
 ///   `Authorization: Bearer <jwt>`    — who you are   (POST /User/login)
 ///   `X-Client-Domain: <store host>`  — which store   (resolves the tenant DB)
@@ -59,7 +63,7 @@ class KomeroApi {
             receiveTimeout: const Duration(seconds: 30),
             // We own error mapping, so never let Dio throw on status alone.
             validateStatus: (_) => true,
-            headers: {'Accept': 'application/json'},
+            headers: {'Accept': 'application/json', ...kAppHeader},
           ),
         ) {
     dio.interceptors.add(

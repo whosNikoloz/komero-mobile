@@ -364,8 +364,11 @@ final customerRepositoryProvider =
 
 // ─── Operators (staff and permissions) ───────────────────────────────────────
 
-/// `GET User/operators` — who else can sign in to this store. An Owner has
-/// every permission implicitly, which is why [permissions] is empty on one.
+/// A permission template, made on the web (Users → Permissions). The app only
+/// gives one to an operator.
+typedef PermissionTemplate = ({String id, String name});
+
+/// `GET User/operators` — who else can sign in to this store.
 class Operator {
   Operator({
     required this.userId,
@@ -373,7 +376,8 @@ class Operator {
     required this.username,
     required this.isActive,
     required this.role,
-    required this.permissions,
+    this.templateId,
+    this.templateName,
   });
 
   factory Operator.fromJson(Map j) => Operator(
@@ -382,9 +386,8 @@ class Operator {
         username: (j['username'] as String?)?.trim(),
         isActive: j['isActive'] != false,
         role: '${j['role'] ?? 'Member'}',
-        permissions: ((j['permissions'] ?? const []) as List)
-            .map((e) => '$e')
-            .toList(),
+        templateId: j['permissionTemplateId'] as String?,
+        templateName: j['permissionTemplateName'] as String?,
       );
 
   final String userId;
@@ -394,7 +397,10 @@ class Operator {
 
   /// `Owner` or `Member`.
   final String role;
-  final List<String> permissions;
+
+  /// Null = full access.
+  final String? templateId;
+  final String? templateName;
 
   bool get isOwner => role == 'Owner';
 
@@ -413,21 +419,29 @@ class OperatorRepository {
     return res.map((e) => Operator.fromJson(e as Map)).toList();
   }
 
-  /// The permission keys this backend knows about. Fetched rather than
-  /// hardcoded: a phone that lists a stale vocabulary silently drops whatever
-  /// the store was actually granted.
-  Future<List<String>> permissionCatalog() async {
-    final res = await _api.get<List<dynamic>>('User/operators/permissions');
+  Future<List<PermissionTemplate>> templates() async {
+    final res = await _api.get<List<dynamic>>('User/permission-templates');
 
-    return res.map((e) => '$e').toList();
+    return [
+      for (final t in res.cast<Map>())
+        (id: '${t['id']}', name: '${t['name'] ?? ''}'),
+    ];
   }
+
+  /// A null [templateId] on a member is full access, said out loud: the API
+  /// refuses a member with neither.
+  static Map<String, dynamic> _access(bool asOwner, String? templateId) => {
+        'asOwner': asOwner,
+        'permissionTemplateId': asOwner ? null : templateId,
+        'fullAccess': !asOwner && templateId == null,
+      };
 
   Future<void> add({
     required String email,
     required String password,
     String? username,
     required bool asOwner,
-    required List<String> permissions,
+    required String? templateId,
   }) =>
       _api.post<dynamic>(
         'User/operators',
@@ -435,22 +449,18 @@ class OperatorRepository {
           'email': email,
           'password': password,
           'username': ?username,
-          'asOwner': asOwner,
-          'permissions': asOwner ? const <String>[] : permissions,
+          ..._access(asOwner, templateId),
         },
       );
 
-  Future<void> setPermissions({
+  Future<void> setAccess({
     required String userId,
     required bool asOwner,
-    required List<String> permissions,
+    required String? templateId,
   }) =>
       _api.put<dynamic>(
-        'User/operators/$userId/permissions',
-        body: {
-          'asOwner': asOwner,
-          'permissions': asOwner ? const <String>[] : permissions,
-        },
+        'User/operators/$userId/role',
+        body: _access(asOwner, templateId),
       );
 
   Future<void> setActive({required String userId, required bool isActive}) =>

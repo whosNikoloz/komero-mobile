@@ -380,15 +380,6 @@ class OrderRepository {
     ),
   );
 
-  Future<void> cancel({
-    required String orderId,
-    required String userId,
-    required String reason,
-  }) => _api.post<void>(
-    'Order/cancel-order-$orderId',
-    query: {'userId': userId, 'reason': reason},
-  );
-
   /// The backend answers some order routes in PascalCase. Only the top level
   /// and the known nested lists need normalising for our parsers.
   static Map<String, dynamic> _camel(Map<String, dynamic> src) {

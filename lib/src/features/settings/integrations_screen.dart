@@ -10,6 +10,8 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/select.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 final integrationsProvider = FutureProvider<List<IntegrationStatus>>(
   (ref) => ref.watch(integrationRepositoryProvider).statuses(),
@@ -225,7 +227,7 @@ class _IntegrationTileState extends ConsumerState<_IntegrationTile> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          else
+          else if (ref.allowed(Perm.integrationsManage))
             MoreMenuButton(
               title: item.name.isEmpty ? null : item.name,
               icon: Icons.more_vert,

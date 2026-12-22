@@ -19,6 +19,7 @@ import 'catalog_screen.dart';
 import 'product_bulk_bar.dart';
 import 'product_edit_screen.dart';
 import 'product_filter_sheet.dart';
+import '../auth/access.dart';
 
 // autoDispose: the filter holds the previous store's category and brand ids,
 // which mean nothing in the next one. See the note in main.dart.
@@ -216,7 +217,7 @@ class ProductsScreen extends ConsumerWidget {
     // snap back to page one.
     final page = ref.watch(productPageProvider);
     final filter = ref.watch(productFilterProvider);
-    final canManage = ref.watch(meProvider).value?.can(Perm.products) ?? false;
+    final canCreate = ref.allowed(Perm.productsCreate);
     final selection = ref.watch(productSelectionProvider);
     // Selection mode is simply "something is ticked" — there is no mode to
     // enter and leave, the way the web admin's checkbox column has none
@@ -252,7 +253,7 @@ class ProductsScreen extends ConsumerWidget {
               );
             },
           ),
-        if (canManage && !selecting)
+        if (canCreate && !selecting)
           IconButton(
             tooltip: l.addProduct,
             onPressed: () {
@@ -319,7 +320,7 @@ class ProductsScreen extends ConsumerWidget {
                         return EmptyState(
                           message: l.noResults,
                           icon: Icons.inventory_2_outlined,
-                          action: canManage && !isSearching
+                          action: canCreate && !isSearching
                               ? FilledButton.icon(
                                   onPressed: () => Navigator.of(context).push(
                                     MaterialPageRoute(
@@ -367,7 +368,7 @@ class ProductsScreen extends ConsumerWidget {
 
                           return _ProductRow(
                             product: list[i],
-                            enabled: canManage,
+                            canSelect: ref.allowed(Perm.productsBulk),
                             selecting: selecting,
                             selected: selection.containsKey(list[i].id),
                           );
@@ -521,13 +522,13 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
 class _ProductRow extends ConsumerWidget {
   const _ProductRow({
     required this.product,
-    required this.enabled,
+    required this.canSelect,
     required this.selecting,
     required this.selected,
   });
 
   final Product product;
-  final bool enabled;
+  final bool canSelect;
 
   /// True while any product is ticked: a plain tap then adds to the
   /// selection instead of opening the product.
@@ -543,9 +544,7 @@ class _ProductRow extends ConsumerWidget {
     final out = product.status == StockStatus.outOfStock;
 
     return InkWell(
-      onTap: !enabled
-          ? null
-          : selecting
+      onTap: selecting
           ? () => ref.toggleProduct(product)
           : () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -554,7 +553,7 @@ class _ProductRow extends ConsumerWidget {
             ),
       // A long press starts a selection, the way it does in a photo gallery —
       // no mode to switch into first.
-      onLongPress: enabled
+      onLongPress: canSelect
           ? () {
               HapticFeedback.selectionClick();
               ref.toggleProduct(product);
@@ -778,6 +777,7 @@ class _FilterAction extends ConsumerWidget {
 Future<void> showCatalogSwitcher(BuildContext titleContext) async {
   final l = titleContext.l;
   final c = titleContext.c;
+  final me = ProviderScope.containerOf(titleContext).read(meProvider).value;
   final box = titleContext.findRenderObject() as RenderBox?;
   final overlay =
       Navigator.of(titleContext).overlay!.context.findRenderObject()
@@ -817,6 +817,7 @@ Future<void> showCatalogSwitcher(BuildContext titleContext) async {
         ),
       ),
       for (final kind in CatalogKind.values)
+        if (me?.can(Perm.catalog(kind.name, 'view')) ?? false)
         PopupMenuItem(
           value: kind,
           height: 44,

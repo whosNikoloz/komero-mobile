@@ -11,6 +11,8 @@ import '../../widgets/common.dart';
 import '../../widgets/editor.dart';
 import '../../widgets/translations_sheet.dart';
 import '../../widgets/sheet.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 /// The parts of the catalog that are lists of names: categories, brands and
 /// variant groups. They differ only in which endpoints they call, so they are
@@ -150,7 +152,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     return AppScaffold(
       title: kind.title(l),
       actions: [
-        if (kind.isEditable || kind == CatalogKind.groups)
+        if (ref.allowed(Perm.catalog(kind.name, 'create')))
           IconButton(
             tooltip: l.addNew,
             onPressed: () => _edit(),
@@ -238,7 +240,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                             color: c.text,
                           ),
                         ),
-                        trailing: kind.isEditable
+                        trailing:
+                            kind.isEditable &&
+                                ref.allowed(Perm.catalog(kind.name, 'delete'))
                             ? IconButton(
                                 tooltip: l.delete,
                                 onPressed: () => _delete(item),
@@ -249,7 +253,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                 ),
                               )
                             : null,
-                        onTap: kind.isEditable
+                        onTap:
+                            kind.isEditable &&
+                                ref.allowed(Perm.catalog(kind.name, 'edit'))
                             ? () => _edit(existing: item)
                             : null,
                       );

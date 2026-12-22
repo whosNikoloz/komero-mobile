@@ -10,6 +10,8 @@ import '../../widgets/common.dart';
 import '../../widgets/editor.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/select.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 // ─── Blog ────────────────────────────────────────────────────────────────────
 
@@ -31,6 +33,7 @@ class BlogScreen extends ConsumerWidget {
     return AppScaffold(
       title: l.blog,
       actions: [
+        if (ref.allowed(Perm.blogCreate))
         IconButton(
           tooltip: l.addNew,
           onPressed: () => _edit(context, ref),
@@ -82,7 +85,9 @@ class BlogScreen extends ConsumerWidget {
                     ),
                   ),
                   trailing: _PostActions(post: post),
-                  onTap: () => _edit(context, ref, existing: post),
+                  onTap: ref.allowed(Perm.blogEdit)
+                      ? () => _edit(context, ref, existing: post)
+                      : null,
                 );
               },
             );
@@ -150,12 +155,13 @@ class _PostActionsState extends ConsumerState<_PostActions> {
     return MoreMenuButton(
       title: widget.post.title,
       actions: [
-        if (!widget.post.isPublished)
+        if (!widget.post.isPublished && ref.allowed(Perm.blogPublish))
           MenuAction(
             label: l.publish,
             icon: Icons.public_rounded,
             onSelected: () => _run((repo) => repo.publish(widget.post.id)),
           ),
+        if (ref.allowed(Perm.blogDelete))
         MenuAction(
           label: l.delete,
           icon: Icons.delete_outline,
@@ -308,6 +314,7 @@ class FaqsScreen extends ConsumerWidget {
     return AppScaffold(
       title: l.faqs,
       actions: [
+        if (ref.allowed(Perm.faqsCreate))
         IconButton(
           tooltip: l.addNew,
           onPressed: () => _edit(context, ref),
@@ -355,7 +362,9 @@ class FaqsScreen extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: c.textMuted),
                   ),
-                  trailing: IconButton(
+                  trailing: !ref.allowed(Perm.faqsDelete)
+                      ? null
+                      : IconButton(
                     tooltip: l.delete,
                     onPressed: () async {
                       final messenger = ScaffoldMessenger.of(context);
@@ -373,7 +382,9 @@ class FaqsScreen extends ConsumerWidget {
                       color: c.textMuted,
                     ),
                   ),
-                  onTap: () => _edit(context, ref, existing: faq),
+                  onTap: ref.allowed(Perm.faqsEdit)
+                      ? () => _edit(context, ref, existing: faq)
+                      : null,
                 );
               },
             );

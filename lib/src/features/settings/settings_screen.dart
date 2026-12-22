@@ -28,6 +28,8 @@ import '../../widgets/language_picker.dart';
 import '../../widgets/theme_picker.dart';
 import '../../widgets/sheet.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -79,12 +81,19 @@ class SettingsScreen extends ConsumerWidget {
                 ),
             ],
           ),
+          if ([
+            Perm.promotionsView,
+            Perm.blogView,
+            Perm.mediaView,
+            Perm.faqsView,
+          ].any(ref.allowed)) ...[
           _GroupHeader(l.storeContent),
           _Group(
             children: [
               // The parts of the web admin an operator adds to rather than
               // configures. The catalog itself lives behind the Products
               // title; these have no tab of their own.
+              if (ref.allowed(Perm.promotionsView))
               _Row(
                 icon: Icons.local_offer_rounded,
                 label: l.promotions,
@@ -92,6 +101,7 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const PromotionsScreen()),
                 ),
               ),
+              if (ref.allowed(Perm.blogView))
               _Row(
                 icon: Icons.article_rounded,
                 label: l.blog,
@@ -99,6 +109,7 @@ class SettingsScreen extends ConsumerWidget {
                   context,
                 ).push(MaterialPageRoute(builder: (_) => const BlogScreen())),
               ),
+              if (ref.allowed(Perm.mediaView))
               _Row(
                 icon: Icons.perm_media_rounded,
                 label: l.media,
@@ -106,6 +117,7 @@ class SettingsScreen extends ConsumerWidget {
                   context,
                 ).push(MaterialPageRoute(builder: (_) => const MediaScreen())),
               ),
+              if (ref.allowed(Perm.faqsView))
               _Row(
                 icon: Icons.help_rounded,
                 label: l.faqs,
@@ -115,12 +127,20 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
+          ],
+          if ([
+            Perm.customersView,
+            Perm.usersView,
+            Perm.shippingView,
+            Perm.integrationsView,
+          ].any(ref.allowed)) ...[
           _GroupHeader(l.storeSetup),
           _Group(
             children: [
               // The configuration an operator does change away from the desk:
               // who may sign in, what delivery costs, and whether a provider
               // is still answering.
+              if (ref.allowed(Perm.customersView))
               _Row(
                 icon: Icons.people_rounded,
                 label: l.customers,
@@ -128,6 +148,7 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const CustomersScreen()),
                 ),
               ),
+              if (ref.allowed(Perm.usersView))
               _Row(
                 icon: Icons.badge_rounded,
                 label: l.staff,
@@ -135,6 +156,7 @@ class SettingsScreen extends ConsumerWidget {
                   context,
                 ).push(MaterialPageRoute(builder: (_) => const StaffScreen())),
               ),
+              if (ref.allowed(Perm.shippingView))
               _Row(
                 icon: Icons.local_shipping_rounded,
                 label: l.deliveryZones,
@@ -142,6 +164,7 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const DeliveryScreen()),
                 ),
               ),
+              if (ref.allowed(Perm.integrationsView))
               _Row(
                 icon: Icons.extension_rounded,
                 label: l.integrations,
@@ -151,6 +174,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
+          ],
           _GroupHeader(l.appearance),
           _Group(
             children: [

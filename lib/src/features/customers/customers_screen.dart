@@ -12,8 +12,8 @@ import '../../models/order.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
-import '../dashboard/dashboard_screen.dart' show meProvider;
 import '../orders/order_detail_screen.dart';
+import '../auth/access.dart';
 
 /// How many customers the list has asked for. `api/Customer` is paged and has
 /// no search parameter, so "load more" raises this rather than stitching pages
@@ -47,7 +47,7 @@ class CustomersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
     final c = context.c;
-    final canView = ref.watch(meProvider).value?.can(Perm.customers) ?? false;
+    final canView = ref.allowed(Perm.customersView);
     final query = ref.watch(customerSearchProvider).trim().toLowerCase();
     final customers = ref.watch(customersProvider);
 

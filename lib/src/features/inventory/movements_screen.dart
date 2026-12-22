@@ -14,6 +14,8 @@ import 'excel_button.dart';
 import 'location_chip.dart';
 import 'paged_list.dart';
 import '../../widgets/select.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 /// The reasons worth a filter chip on a phone. The rest of the enum still
 /// arrives and still gets a label — this is the short list an operator asks
@@ -62,6 +64,7 @@ class _MovementsScreenState extends ConsumerState<MovementsScreen> {
           : (titleContext) =>
                 inventorySwitcher(titleContext, InventorySection.movements),
       actions: [
+        if (ref.allowed(Perm.inventoryExport))
         InventoryExcelButton(
           entity: InventoryExcel.movements,
           request: () => {

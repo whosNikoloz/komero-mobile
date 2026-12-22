@@ -512,8 +512,8 @@ void main() {
       ProviderScope(
         overrides: [
           meProvider.overrideWith((ref) => Stream.value(_me)),
-          permissionCatalogProvider.overrideWith(
-            (ref) async => ['orders.manage', 'products.manage'],
+          permissionTemplatesProvider.overrideWith(
+            (ref) async => [(id: 't1', name: 'Seller')],
           ),
           operatorsProvider.overrideWith(
             (ref) async => [
@@ -521,7 +521,6 @@ void main() {
                 'userId': 'u1',
                 'email': 'owner@komero.ge',
                 'role': 'Owner',
-                'permissions': [],
               }),
               Operator.fromJson({
                 'userId': 'u2',
@@ -529,7 +528,8 @@ void main() {
                 'username': 'ოპერატორი',
                 'role': 'Member',
                 'isActive': false,
-                'permissions': ['orders.manage'],
+                'permissionTemplateId': 't1',
+                'permissionTemplateName': 'Seller',
               }),
             ],
           ),

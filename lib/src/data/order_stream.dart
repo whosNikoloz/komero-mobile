@@ -44,7 +44,7 @@ class OrderStream {
         cancelToken: _cancel,
         options: Options(
           responseType: ResponseType.stream,
-          headers: {'Accept': 'text/event-stream'},
+          headers: {'Accept': 'text/event-stream', ...kAppHeader},
           receiveTimeout: Duration.zero, // a stream never "finishes receiving"
         ),
       );

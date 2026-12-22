@@ -16,9 +16,9 @@ import '../../widgets/common.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/delivery_map.dart';
 import '../../widgets/sheet.dart';
-import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'orders_screen.dart' show ordersProvider;
 import '../../widgets/select.dart';
+import '../auth/access.dart';
 
 final orderDetailProvider = FutureProvider.family<OrderDetail, String>(
   (ref, id) => ref.watch(orderRepositoryProvider).byId(id),
@@ -56,7 +56,12 @@ class _OrderBody extends ConsumerWidget {
     final c = context.c;
     final l = context.l;
     final tag = context.localeTag;
-    final canManage = ref.watch(meProvider).value?.can(Perm.orders) ?? false;
+    final canManage = [
+      Perm.ordersStatus,
+      Perm.ordersCancel,
+      Perm.ordersRefund,
+      Perm.ordersInvoice,
+    ].any(ref.allowed);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -618,14 +623,16 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
 
     if (reason == null || reason.isEmpty) return;
 
-    final me = ref.read(meProvider).value;
-
-    if (me == null) return;
-
+    // A status change, like the web admin: `cancel-order` is the shopper's own
+    // endpoint and refuses anyone else.
     await _run(
       () => ref
           .read(orderRepositoryProvider)
-          .cancel(orderId: widget.order.id, userId: me.userId, reason: reason),
+          .updateStatus(
+            orderId: widget.order.id,
+            status: OrderStatus.cancelled,
+            description: reason,
+          ),
       l.orderCancelled,
     );
   }
@@ -635,13 +642,17 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     final l = context.l;
     final status = widget.order.status;
 
+    final mayStatus = ref.allowed(Perm.ordersStatus);
+    final mayRefund = ref.allowed(Perm.ordersRefund);
+
     final canFulfil =
         status == OrderStatus.paid || status == OrderStatus.processing;
     final canDeliver = status == OrderStatus.shipped;
     final canCancel =
-        status == OrderStatus.pending ||
-        status == OrderStatus.paid ||
-        status == OrderStatus.processing;
+        ref.allowed(Perm.ordersCancel) &&
+        (status == OrderStatus.pending ||
+            status == OrderStatus.paid ||
+            status == OrderStatus.processing);
     // A manual "mark as refunded" is only offered when the payment cannot be
     // sent back through its gateway — two refund buttons would be a trap.
     final canRefundOnline = RefundResult.canRefund(
@@ -658,6 +669,7 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     // buttons made the page end in a ladder where the real decision was no
     // easier to find than printing an invoice.
     final (IconData, String, VoidCallback)? primary = switch (status) {
+      _ when !mayStatus => null,
       OrderStatus.pending => (
         Icons.inventory_2_outlined,
         l.statusProcessing,
@@ -690,13 +702,13 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
         ActionGroup(
           busy: _busy,
           children: [
-            if (canRefundOnline)
+            if (canRefundOnline && mayRefund)
               ActionTile(
                 icon: Icons.currency_exchange_rounded,
                 label: l.refundPayment,
                 onTap: _busy ? null : _refundOnline,
               ),
-            if (canRefund)
+            if (canRefund && mayRefund)
               ActionTile(
                 icon: Icons.currency_exchange_rounded,
                 label: l.markRefunded,
@@ -716,16 +728,18 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
                         if (ok) await _setStatus(OrderStatus.refunded);
                       },
               ),
-            ActionTile(
-              icon: Icons.receipt_long_rounded,
-              label: l.invoice,
-              onTap: _busy ? null : _invoice,
-            ),
-            ActionTile(
-              icon: Icons.edit_rounded,
-              label: l.updateStatus,
-              onTap: _busy ? null : () => _edit(title: l.updateStatus),
-            ),
+            if (ref.allowed(Perm.ordersInvoice))
+              ActionTile(
+                icon: Icons.receipt_long_rounded,
+                label: l.invoice,
+                onTap: _busy ? null : _invoice,
+              ),
+            if (mayStatus)
+              ActionTile(
+                icon: Icons.edit_rounded,
+                label: l.updateStatus,
+                onTap: _busy ? null : () => _edit(title: l.updateStatus),
+              ),
             if (canCancel)
               ActionTile(
                 icon: Icons.close_rounded,
@@ -814,6 +828,12 @@ class _StatusFields extends StatelessWidget {
             value: draft.status,
             options: [
               for (final s in OrderStatus.values)
+                if (s == draft.status ||
+                    ref.allowedNow(switch (s) {
+                      OrderStatus.cancelled => Perm.ordersCancel,
+                      OrderStatus.refunded => Perm.ordersRefund,
+                      _ => Perm.ordersStatus,
+                    }))
                 SelectOption(value: s, label: l.orderStatusLabel(s)),
             ],
             onChanged: (v) => draft.status = v,

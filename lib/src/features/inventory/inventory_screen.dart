@@ -23,6 +23,7 @@ import 'paged_list.dart';
 import 'product_stock_sheet.dart';
 import 'scanner_screen.dart';
 import 'transfers_screen.dart';
+import '../auth/access.dart';
 
 enum StockFilter {
   all(StockStatusFilter.all),
@@ -84,6 +85,14 @@ enum InventorySection {
     InventorySection.branches => l.invBranches,
   };
 
+  String get permission => switch (this) {
+    InventorySection.balances => Perm.inventoryView,
+    InventorySection.movements => Perm.inventoryMovements,
+    InventorySection.transfers => Perm.inventoryTransfer,
+    InventorySection.counts => Perm.inventoryCount,
+    InventorySection.branches => Perm.inventoryLocations,
+  };
+
   IconData get icon => switch (this) {
     InventorySection.balances => Icons.inventory_2_outlined,
     InventorySection.movements => Icons.history,
@@ -104,6 +113,7 @@ Future<void> inventorySwitcher(
 ) async {
   final l = titleContext.l;
   final c = titleContext.c;
+  final me = ProviderScope.containerOf(titleContext).read(meProvider).value;
   final box = titleContext.findRenderObject() as RenderBox?;
   final overlay =
       Navigator.of(titleContext).overlay!.context.findRenderObject()
@@ -133,6 +143,7 @@ Future<void> inventorySwitcher(
     constraints: const BoxConstraints(minWidth: 220),
     items: [
       for (final section in InventorySection.values)
+        if (me?.can(section.permission) ?? false)
         PopupMenuItem(
           value: section,
           enabled: section != current,
@@ -250,7 +261,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final locationId = ref.watch(selectedLocationProvider);
     final reload = ref.watch(stockReloadProvider);
     final repo = ref.watch(inventoryRepositoryProvider);
-    final canManage = ref.watch(meProvider).value?.can(Perm.products) ?? false;
 
     return AppScaffold(
       title: l.inventory,
@@ -267,6 +277,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           },
           icon: const Icon(Icons.qr_code_scanner),
         ),
+        if (ref.allowed(Perm.inventoryCount))
         IconButton(
           tooltip: l.invCounts,
           onPressed: () {
@@ -277,6 +288,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           },
           icon: const Icon(Icons.fact_check_outlined),
         ),
+        if (ref.allowed(Perm.inventoryExport))
         InventoryExcelButton(
           entity: InventoryExcel.stock,
           request: () => {
@@ -287,6 +299,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               'threshold': InventoryRepository.lowStockThreshold,
           },
         ),
+        if (ref.allowed(Perm.inventoryTransfer))
         IconButton(
           tooltip: l.transferStock,
           onPressed: () {
@@ -345,7 +358,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               itemBuilder: (context, row) => _StockRow(
                 row: row,
                 locationId: locationId,
-                canManage: canManage,
               ),
             ),
           ),
@@ -367,12 +379,10 @@ class _StockRow extends StatelessWidget {
   const _StockRow({
     required this.row,
     required this.locationId,
-    required this.canManage,
   });
 
   final StockOverviewRow row;
   final String? locationId;
-  final bool canManage;
 
   @override
   Widget build(BuildContext context) {
@@ -401,7 +411,6 @@ class _StockRow extends StatelessWidget {
         context,
         productId: row.productId,
         productName: row.name,
-        canManage: canManage,
         sku: row.sku,
         image: row.image,
       ),

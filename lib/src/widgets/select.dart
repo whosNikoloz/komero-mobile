@@ -438,14 +438,14 @@ class MoreMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (actions.isEmpty) return const SizedBox.shrink();
+
     final c = context.c;
 
     return IconButton(
       icon: Icon(icon, color: c.textMuted),
       tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-      onPressed: actions.isEmpty
-          ? null
-          : () async {
+      onPressed: () async {
               final picked = await showKomeroSheet<MenuAction>(
                 context,
                 title:

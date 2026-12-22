@@ -21,6 +21,7 @@ import '../shell/app_shell.dart' show kNavClearance, navIndexProvider;
 import 'behavior_screen.dart';
 import 'sales_export.dart';
 import 'stats_range.dart';
+import '../auth/access.dart';
 
 // Cached-then-fresh (see KomeroApi.cached): each of these paints the last
 // answer in the first frame and replaces it when the network lands, so opening
@@ -84,7 +85,7 @@ class DashboardScreen extends ConsumerWidget {
         child: AsyncView(
           value: me,
           onRetry: () => ref.invalidate(meProvider),
-          data: (me) => me.can(Perm.analytics)
+          data: (me) => me.can(Perm.analyticsView)
               ? const _DashboardBody()
               : EmptyState(
                   message: l.permissionDenied,
@@ -124,7 +125,9 @@ class _LivePillState extends ConsumerState<_LivePill>
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final active = ref.watch(behaviorProvider).value?.activeNow;
+    final active = ref.allowed(Perm.behaviorView)
+        ? ref.watch(behaviorProvider).value?.activeNow
+        : null;
 
     // Someone who has asked the OS to stop animations gets a steady dot, not a
     // breathing one. It also keeps the repeat out of widget tests, where a
@@ -193,7 +196,9 @@ class _DashboardBody extends ConsumerWidget {
     final tag = context.localeTag;
     final summary = ref.watch(summaryProvider);
     final dashboard = ref.watch(dashboardProvider);
-    final behavior = ref.watch(behaviorProvider);
+    final behavior = ref.allowed(Perm.behaviorView)
+        ? ref.watch(behaviorProvider)
+        : const AsyncValue<BehaviorOverview>.loading();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, kNavClearance),
@@ -610,11 +615,14 @@ class _TaskList extends ConsumerWidget {
     final c = context.c;
     final l = context.l;
 
-    final out = stats.inventory.outOfStockCount.toInt();
-    final low = stats.inventory.lowStockCount.toInt();
+    // A task is a way to its tab, so it shows only to who may open that.
+    final stock = ref.allowed(Perm.inventoryView);
+    final out = stock ? stats.inventory.outOfStockCount.toInt() : 0;
+    final low = stock ? stats.inventory.lowStockCount.toInt() : 0;
 
+    final orders = ref.allowed(Perm.ordersView);
     final open = stats.orders.statusBreakdown
-        .where((s) => _openStatuses.contains(s.status.toLowerCase()))
+        .where((s) => orders && _openStatuses.contains(s.status.toLowerCase()))
         .fold<num>(0, (sum, s) => sum + s.count)
         .toInt();
 

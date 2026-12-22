@@ -15,6 +15,8 @@ import 'count_scan_screen.dart';
 import 'excel_button.dart';
 import 'location_chip.dart' show FilterBar;
 import 'inventory_screen.dart' show locationsProvider, reloadStock;
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 enum _LineFilter { all, uncounted, differences }
 
@@ -267,6 +269,7 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
               onPressed: _scan,
               icon: const Icon(Icons.qr_code_scanner),
             ),
+          if (ref.allowed(Perm.inventoryExport))
           InventoryExcelButton(
             entity: InventoryExcel.counts,
             request: () => {'documentId': widget.countId},

@@ -11,6 +11,8 @@ import '../../l10n_ext.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 /// The store's media library, a page at a time.
 ///
@@ -164,6 +166,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
             label: Text(l.copyLink),
           ),
         ),
+        if (ref.allowedNow(Perm.mediaDelete))
         Builder(
           builder: (context) => OutlinedButton.icon(
             onPressed: () => Navigator.of(context).pop('delete'),
@@ -216,6 +219,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
     return AppScaffold(
       title: l.media,
       actions: [
+        if (ref.allowed(Perm.mediaUpload)) ...[
         IconButton(
           tooltip: l.takePhoto,
           onPressed: _uploading ? null : () => _upload(fromCamera: true),
@@ -232,6 +236,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
                 )
               : const Icon(Icons.add_photo_alternate_outlined),
         ),
+        ],
         const SizedBox(width: 4),
       ],
       body: Column(
@@ -251,7 +256,9 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
                     return EmptyState(
                       message: l.noResults,
                       icon: Icons.perm_media_outlined,
-                      action: FilledButton.icon(
+                      action: !ref.allowed(Perm.mediaUpload)
+                          ? null
+                          : FilledButton.icon(
                         onPressed: () => _upload(fromCamera: false),
                         icon: const Icon(Icons.add, size: 18),
                         label: Text(l.upload),

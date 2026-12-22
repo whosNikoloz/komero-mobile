@@ -16,7 +16,6 @@ import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/skeleton.dart';
 import '../shell/app_shell.dart' show kNavClearance;
-import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'count_detail_screen.dart';
 import 'inventory_screen.dart'
     show
@@ -26,6 +25,7 @@ import 'inventory_screen.dart'
         selectedLocationProvider;
 import 'location_chip.dart';
 import '../../widgets/select.dart';
+import '../auth/access.dart';
 
 /// Counts (აღწერა): the sheets, open and applied.
 ///
@@ -178,7 +178,7 @@ class _CountsScreenState extends ConsumerState<CountsScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final canManage = ref.watch(meProvider).value?.can(Perm.products) ?? false;
+    final canManage = ref.allowed(Perm.inventoryCount);
 
     // The branch filter is shared state, so the list reloads when another
     // screen changes it rather than showing another branch's sheets.

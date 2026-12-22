@@ -9,6 +9,8 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/select.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 final promotionsProvider = FutureProvider<List<Promotion>>(
   (ref) => ref.watch(promotionRepositoryProvider).list(),
@@ -29,6 +31,7 @@ class PromotionsScreen extends ConsumerWidget {
     return AppScaffold(
       title: l.promotions,
       actions: [
+        if (ref.allowed(Perm.promotionsCreate))
         IconButton(
           tooltip: l.addNew,
           onPressed: () => _create(context, ref),
@@ -160,18 +163,19 @@ class _PromotionTileState extends ConsumerState<_PromotionTile> {
           : MoreMenuButton(
               title: p.name,
               actions: [
-                if (p.status.canPause)
+                if (p.status.canPause && ref.allowed(Perm.promotionsEdit))
                   MenuAction(
                     label: l.pause,
                     icon: Icons.pause_circle_outline,
                     onSelected: () => _run((repo) => repo.pause(p.id)),
                   ),
-                if (p.status.canResume)
+                if (p.status.canResume && ref.allowed(Perm.promotionsEdit))
                   MenuAction(
                     label: l.activate,
                     icon: Icons.play_circle_outline,
                     onSelected: () => _run((repo) => repo.activate(p.id)),
                   ),
+                if (ref.allowed(Perm.promotionsDelete))
                 MenuAction(
                   label: l.archive,
                   icon: Icons.archive_outlined,

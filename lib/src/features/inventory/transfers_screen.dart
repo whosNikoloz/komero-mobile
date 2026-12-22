@@ -10,13 +10,13 @@ import '../../models/inventory.dart';
 import '../../models/me.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
-import '../dashboard/dashboard_screen.dart' show meProvider;
 import 'excel_button.dart';
 import 'inventory_screen.dart'
     show InventorySection, inventorySwitcher, selectedLocationProvider;
 import 'location_chip.dart';
 import 'paged_list.dart';
 import 'transfer_screen.dart';
+import '../auth/access.dart';
 
 /// Moves between branches: what has already gone where, and the button that
 /// sends the next one.
@@ -43,7 +43,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     final l = context.l;
     final locationId = ref.watch(selectedLocationProvider);
     final repo = ref.watch(inventoryRepositoryProvider);
-    final canManage = ref.watch(meProvider).value?.can(Perm.products) ?? false;
+    final canManage = ref.allowed(Perm.inventoryTransfer);
 
     return AppScaffold(
       title: l.invTransfers,

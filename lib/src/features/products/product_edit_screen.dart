@@ -23,6 +23,8 @@ import '../../widgets/rich_editor.dart';
 import '../../widgets/sheet.dart';
 import 'products_screen.dart' show productListProvider, stockPhotoCoversProvider;
 import '../../widgets/select.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 final _productProvider = FutureProvider.family<Product, String>(
   (ref, id) => ref.watch(productRepositoryProvider).byId(id),
@@ -870,6 +872,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final l = context.l;
     final c = context.c;
     final translating = _locale != null;
+    // Without these the form is a read-only look at the product.
+    final maySave = ref.allowed(
+      _isNew ? Perm.productsCreate : Perm.productsEdit,
+    );
+    final mayPhotos = ref.allowed(Perm.productsPhotos);
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final brands = ref.watch(brandsProvider).value ?? const [];
     final existingImages = _images;
@@ -894,7 +901,8 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          TextButton(onPressed: _busy ? null : _save, child: Text(l.save)),
+          if (maySave)
+            TextButton(onPressed: _busy ? null : _save, child: Text(l.save)),
         ],
       ),
       // Over-pull the form to see the product live on the storefront.
@@ -948,7 +956,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                       key: ValueKey('img-${image.id}'),
                       padding: const EdgeInsets.only(left: 8),
                       child: GestureDetector(
-                        onTap: _busy || translating
+                        onTap: _busy || translating || !mayPhotos
                             ? null
                             : () => _photoOptions(image),
                         child: Stack(
@@ -1035,7 +1043,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                       // past what is already there.
                       const SizedBox(width: 8),
                       _AddPhotoTile(
-                        onTap: _busy || translating ? null : _choosePhotoSource,
+                        onTap: _busy || translating || !mayPhotos || !maySave
+                            ? null
+                            : _choosePhotoSource,
                       ),
                     ],
                   ),
@@ -1066,6 +1076,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                           onTap:
                               _busy ||
                                   translating ||
+                                  !mayPhotos ||
                                   _stockPhotoBusy ||
                                   stockPhotos.length >=
                                       StockPhoto.maxPerProduct
@@ -1077,7 +1088,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                       final photo = stockPhotos[n];
 
                       return GestureDetector(
-                        onTap: _stockPhotoBusy
+                        onTap: _stockPhotoBusy || !mayPhotos
                             ? null
                             : () => _stockPhotoOptions(photo),
                         child: Stack(
@@ -1449,6 +1460,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (maySave)
               FilledButton(
                 onPressed: _busy ? null : _save,
                 child: _busy

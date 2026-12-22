@@ -11,21 +11,21 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/sheet.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
 import '../../widgets/select.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
 
 final operatorsProvider = FutureProvider<List<Operator>>(
   (ref) => ref.watch(operatorRepositoryProvider).list(),
 );
 
-/// The permission keys this backend knows about. Fetched once per visit: the
-/// catalog is what the checkbox list is built from, so a hardcoded copy here
-/// would quietly hide any permission added on the server.
-final permissionCatalogProvider = FutureProvider<List<String>>(
-  (ref) => ref.watch(operatorRepositoryProvider).permissionCatalog(),
+/// The store's permission templates. They are made and changed on the web; the
+/// app only gives one to an operator.
+final permissionTemplatesProvider = FutureProvider<List<PermissionTemplate>>(
+  (ref) => ref.watch(operatorRepositoryProvider).templates(),
 );
 
-/// Who else can sign in to this store, and what each of them may do. Owner-only
-/// — the backend refuses it for a Member, and offering the screen to someone
-/// who will be refused is worse than hiding it.
+/// Who else can sign in to this store, and what each of them may do. The
+/// backend refuses giving more than the operator holds themselves.
 class StaffScreen extends ConsumerWidget {
   const StaffScreen({super.key});
 
@@ -33,19 +33,17 @@ class StaffScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
     final c = context.c;
-    final me = ref.watch(meProvider).value;
-    final canManage =
-        me?.isPlatformAdmin == true || me?.tenant?.role == 'Owner';
-    final operators = ref.watch(operatorsProvider);
+    final canView = ref.allowed(Perm.usersView);
 
-    if (!canManage) {
+
+    if (!canView) {
       return AppScaffold(
         title: l.staff,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
-              l.ownerOnly,
+              l.permissionDenied,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: c.textMuted),
             ),
@@ -54,9 +52,12 @@ class StaffScreen extends ConsumerWidget {
       );
     }
 
+    final operators = ref.watch(operatorsProvider);
+
     return AppScaffold(
       title: l.staff,
       actions: [
+        if (ref.allowed(Perm.usersManage))
         IconButton(
           tooltip: l.addNew,
           onPressed: () => _edit(context, ref, null),
@@ -144,9 +145,8 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
     final l = context.l;
     final op = widget.operator;
 
-    final sub = op.isOwner
-        ? l.fullAccess
-        : l.permissionCount(op.permissions.length);
+    final sub = op.isOwner ? l.fullAccess : op.templateName ?? l.fullAccess;
+    final canManage = ref.allowed(Perm.usersManage);
 
     return ListTile(
       contentPadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
@@ -187,6 +187,8 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
               height: 20,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
+          : !canManage
+          ? null
           : MoreMenuButton(
               title: op.email,
               icon: Icons.more_vert,
@@ -226,14 +228,13 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
                 ),
               ],
             ),
-      onTap: () => _edit(context, ref, op),
+      onTap: canManage ? () => _edit(context, ref, op) : null,
     );
   }
 }
 
-/// Invite or re-permission one operator. Owner is a switch rather than a
-/// permission: the backend treats it as "everything", and showing 30 ticked
-/// boxes that cannot be unticked would be a lie.
+/// Invite one operator, or change what they may do. Owner is a switch rather
+/// than a template: the backend treats it as "everything".
 class _OperatorForm extends ConsumerStatefulWidget {
   const _OperatorForm({required this.existing});
 
@@ -249,7 +250,12 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
   final _password = TextEditingController();
 
   late bool _asOwner = widget.existing?.isOwner ?? false;
-  late final Set<String> _selected = {...?widget.existing?.permissions};
+  /// A template id, [_full], or '' while nothing is chosen for a new operator.
+  late String _access = widget.existing == null
+      ? ''
+      : widget.existing!.templateId ?? _full;
+
+  static const _full = 'full';
 
   bool _busy = false;
 
@@ -287,13 +293,13 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
               ? null
               : _username.text.trim(),
           asOwner: _asOwner,
-          permissions: _selected.toList(),
+          templateId: _access == _full ? null : _access,
         );
       } else {
-        await repo.setPermissions(
+        await repo.setAccess(
           userId: widget.existing!.userId,
           asOwner: _asOwner,
-          permissions: _selected.toList(),
+          templateId: _access == _full ? null : _access,
         );
       }
 
@@ -310,10 +316,12 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
   Widget build(BuildContext context) {
     final l = context.l;
     final c = context.c;
-    final catalog = ref.watch(permissionCatalogProvider);
-    final canSave = _isNew
-        ? _email.text.trim().contains('@') && _password.text.length >= 6
-        : true;
+    final templates = ref.watch(permissionTemplatesProvider);
+    final me = ref.watch(meProvider).value;
+    final canSave =
+        (_asOwner || _access.isNotEmpty) &&
+        (!_isNew ||
+            _email.text.trim().contains('@') && _password.text.length >= 6);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -364,52 +372,28 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
             l.ownerMeansEverything,
             style: TextStyle(fontSize: 11.5, color: c.textMuted),
           ),
-          onChanged: _busy ? null : (v) => setState(() => _asOwner = v),
+          onChanged: _busy || !(me?.canMakeOwner ?? false)
+              ? null
+              : (v) => setState(() => _asOwner = v),
         ),
         if (!_asOwner) ...[
           const SizedBox(height: 8),
-          Text(
-            l.permissions,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: c.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          catalog.when(
+          templates.when(
             loading: () =>
-                const SkeletonList(rows: 4, padding: EdgeInsets.zero),
+                const SkeletonList(rows: 1, padding: EdgeInsets.zero),
             error: (e, _) => ErrorState(
               error: e,
-              onRetry: () => ref.invalidate(permissionCatalogProvider),
+              onRetry: () => ref.invalidate(permissionTemplatesProvider),
             ),
-            data: (keys) => Column(
-              children: [
-                for (final key in keys)
-                  CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    value: _selected.contains(key),
-                    title: Text(
-                      _label(key),
-                      style: TextStyle(fontSize: 13, color: c.text),
-                    ),
-                    subtitle: Text(
-                      key,
-                      style: TextStyle(fontSize: 10.5, color: c.textMuted),
-                    ),
-                    onChanged: _busy
-                        ? null
-                        : (on) => setState(() {
-                            if (on == true) {
-                              _selected.add(key);
-                            } else {
-                              _selected.remove(key);
-                            }
-                          }),
-                  ),
+            data: (items) => SelectField<String>(
+              label: l.permissions,
+              value: _access,
+              options: [
+                SelectOption(value: _full, label: l.fullAccess),
+                for (final t in items)
+                  SelectOption(value: t.id, label: t.name),
               ],
+              onChanged: _busy ? null : (v) => setState(() => _access = v),
             ),
           ),
         ],
@@ -432,14 +416,4 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
     );
   }
 
-  /// `orders.manage` reads as "Orders · manage". The keys are the backend's
-  /// vocabulary and are not translated — a made-up label per key would go
-  /// stale the moment the server grows one.
-  static String _label(String key) {
-    final parts = key.split('.');
-    final area = parts.first.replaceAll('_', ' ');
-    final head = area.isEmpty ? key : area[0].toUpperCase() + area.substring(1);
-
-    return parts.length < 2 ? head : '$head · ${parts[1]}';
-  }
 }

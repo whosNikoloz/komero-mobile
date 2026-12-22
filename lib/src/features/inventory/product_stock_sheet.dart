@@ -16,6 +16,9 @@ import '../../widgets/skeleton.dart';
 import '../products/product_edit_screen.dart';
 import 'movements_screen.dart';
 import 'stock_adjust_sheet.dart';
+import '../auth/access.dart';
+import '../../models/perm.dart';
+import '../dashboard/dashboard_screen.dart' show meProvider;
 
 /// What one product has, branch by branch — the mobile answer to the web
 /// stock table's row of columns, which does not fit on a phone.
@@ -39,7 +42,6 @@ Future<void> showProductStockSheet(
   BuildContext context, {
   required String productId,
   required String productName,
-  required bool canManage,
   String? sku,
   num? price,
   num? discountPrice,
@@ -51,7 +53,12 @@ Future<void> showProductStockSheet(
   // sheet's subtitle would print the name a second line above it.
   // With products permission the sheet draws the block too, so the photo
   // and the edit button are always one tap away.
-  final identified = sku != null || image != null || canManage;
+  final me = ProviderScope.containerOf(context).read(meProvider).value;
+  final identified =
+      sku != null ||
+      image != null ||
+      (me?.can(Perm.productsPhotos) ?? false) ||
+      (me?.can(Perm.productsEdit) ?? false);
 
   return showKomeroSheet<void>(
     context,
@@ -60,7 +67,6 @@ Future<void> showProductStockSheet(
     builder: (_) => _ProductStockSheet(
       productId: productId,
       productName: productName,
-      canManage: canManage,
       sku: sku,
       price: price,
       discountPrice: discountPrice,
@@ -94,7 +100,6 @@ class _ProductStockSheet extends ConsumerStatefulWidget {
   const _ProductStockSheet({
     required this.productId,
     required this.productName,
-    required this.canManage,
     required this.sku,
     required this.price,
     required this.discountPrice,
@@ -105,7 +110,6 @@ class _ProductStockSheet extends ConsumerStatefulWidget {
 
   final String productId;
   final String productName;
-  final bool canManage;
   final String? sku;
   final num? price;
   final num? discountPrice;
@@ -143,7 +147,7 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
 
     // Only with the permission the stock-photo routes require; without it the
     // request is a guaranteed 403.
-    if (_stockPhotos.isEmpty && widget.canManage) _loadStockPhotos();
+    if (_stockPhotos.isEmpty && ref.allowedNow(Perm.productsPhotos)) _loadStockPhotos();
   }
 
   Future<void> _loadStockPhotos() async {
@@ -339,6 +343,8 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
       });
 
     final total = rows.fold<int>(0, (sum, r) => sum + r.availableQuantity);
+    final mayPhotos = ref.allowed(Perm.productsPhotos);
+    final mayEdit = ref.allowed(Perm.productsEdit);
 
     // The web cover identifies the product; a shelf picture is the fallback,
     // never the cover itself.
@@ -349,12 +355,13 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
       children: [
         if (widget.sku != null ||
             widget.image != null ||
-            widget.canManage ||
+            mayPhotos ||
+            mayEdit ||
             _stockPhotos.isNotEmpty) ...[
           Row(
             children: [
               GestureDetector(
-                onTap: widget.canManage && !_uploading ? _addPhoto : null,
+                onTap: mayPhotos && !_uploading ? _addPhoto : null,
                 child: Stack(
                   children: [
                     // Stands in for a product with no web image, which is the
@@ -379,7 +386,7 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                           ),
                         ),
                       )
-                    else if (widget.canManage)
+                    else if (mayPhotos)
                       Positioned(
                         right: 3,
                         bottom: 3,
@@ -472,10 +479,11 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
               stockPhotos: _stockPhotos,
             ),
           ],
-          if (widget.canManage) ...[
+          if (mayPhotos || mayEdit) ...[
             const SizedBox(height: 12),
             Row(
               children: [
+                if (mayPhotos)
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _uploading ? null : _addPhoto,
@@ -483,7 +491,8 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                     label: Text(l.addPhoto),
                   ),
                 ),
-                const SizedBox(width: 10),
+                if (mayPhotos && mayEdit) const SizedBox(width: 10),
+                if (mayEdit)
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _edit,
@@ -521,7 +530,7 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
         for (final row in sorted)
           _BranchRow(
             row: row,
-            onAdjust: widget.canManage
+            onAdjust: ref.allowed(Perm.inventoryAdjust)
                 ? () async {
                     await showStockAdjustSheet(
                       context,
