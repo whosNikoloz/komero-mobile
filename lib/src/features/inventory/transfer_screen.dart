@@ -12,7 +12,11 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/select.dart';
 import 'inventory_screen.dart'
-    show locationsProvider, reloadStock, selectedLocationProvider;
+    show
+        locationsProvider,
+        reloadStock,
+        selectedLocationProvider,
+        transferDestinationsProvider;
 
 /// Move stock between warehouses and shops.
 /// `POST api/admin/stock-transfers` takes 1-500 lines, each quantity > 0.
@@ -117,6 +121,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
     final l = context.l;
     final c = context.c;
     final locations = ref.watch(locationsProvider);
+    final everywhere = ref.watch(transferDestinationsProvider).value;
 
     final ready = _from != null && _to != null && _lines.isNotEmpty && !_busy;
 
@@ -127,7 +132,8 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
         loading: const SkeletonForm(hasMedia: false, fields: 4),
         onRetry: () => ref.invalidate(locationsProvider),
         data: (locations) {
-          if (locations.length < 2) {
+          final destinations = everywhere ?? locations;
+          if (locations.isEmpty || destinations.length < 2) {
             return EmptyState(
               message: l.noResults,
               icon: Icons.warehouse_outlined,
@@ -147,7 +153,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
               SelectField<String>(
                 label: l.transferTo,
                 value: _to,
-                options: _locationOptions(locations),
+                options: _locationOptions(destinations),
                 onChanged: (v) => setState(() => _to = v),
               ),
               const SizedBox(height: 24),

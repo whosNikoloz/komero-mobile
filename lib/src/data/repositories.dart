@@ -524,6 +524,15 @@ class LocationRepository {
             .toList(),
       );
 
+  /// Where stock can be sent: every active location, names only. The list above
+  /// holds just the branches the user works with, but a transfer may go to any.
+  Future<List<StockLocation>> destinations() async =>
+      (await _api.get<List<dynamic>>('api/admin/stock-locations/names'))
+          .map((e) => (e as Map).cast<String, dynamic>())
+          .where((e) => e['isActive'] == true && e['holdsStock'] != false)
+          .map(StockLocation.fromJson)
+          .toList();
+
   Future<List<ProductLocationStock>> forProduct(String productId) async =>
       _parseProductStock(
         await _api.get<List<dynamic>>(

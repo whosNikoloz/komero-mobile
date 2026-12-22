@@ -53,6 +53,11 @@ final locationsProvider = StreamProvider(
   (ref) => ref.watch(locationRepositoryProvider).listLive(),
 );
 
+/// Where a transfer may go: every branch, also ones the user does not work with.
+final transferDestinationsProvider = FutureProvider.autoDispose(
+  (ref) => ref.watch(locationRepositoryProvider).destinations(),
+);
+
 /// Bumped by anything that writes a stock number — an adjustment, a scan, a
 /// transfer, an applied count, the offline queue draining. The balances list
 /// watches it and starts its paging again, which is what `invalidate` used to
