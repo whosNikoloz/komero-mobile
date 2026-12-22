@@ -3782,6 +3782,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Big file: it\'s being prepared'**
   String get excelPreparing;
+
+  /// No description provided for @stockPhotoBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get stockPhotoBadge;
+
+  /// No description provided for @stockPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock photos'**
+  String get stockPhotos;
+
+  /// No description provided for @stockPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock photo'**
+  String get stockPhoto;
+
+  /// No description provided for @shopPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop photo'**
+  String get shopPhoto;
+
+  /// No description provided for @stockPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff only — never shown in the shop'**
+  String get stockPhotoHint;
+
+  /// No description provided for @shopPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown in the online shop'**
+  String get shopPhotoHint;
+
+  /// No description provided for @stockPhotosStaffOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff only'**
+  String get stockPhotosStaffOnly;
+
+  /// No description provided for @showFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Show first'**
+  String get showFirst;
+
+  /// No description provided for @photoShownFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown first now'**
+  String get photoShownFirst;
+
+  /// No description provided for @deleteStockPhotoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this stock photo?'**
+  String get deleteStockPhotoConfirm;
+
+  /// No description provided for @stockPhotoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A product keeps at most {max} stock photos.'**
+  String stockPhotoLimit(int max);
+
+  /// No description provided for @viewPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'View photo'**
+  String get viewPhoto;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

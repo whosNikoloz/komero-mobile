@@ -136,6 +136,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       price: found.price,
       discountPrice: found.discountPrice,
       image: found.coverImage,
+      stockPhotos: found.stockPhotos,
       packQuantity: found.packQuantity,
     );
 

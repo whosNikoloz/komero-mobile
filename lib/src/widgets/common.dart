@@ -873,3 +873,178 @@ class ProductPriceText extends StatelessWidget {
     );
   }
 }
+
+/// What a photo is resized to before it is uploaded, the same as the web
+/// admin: at most this many pixels on the long side (a phone camera frame is
+/// 4-8 MB, and the upload is usually on mobile data).
+const kPhotoMaxSide = 1920.0;
+
+/// JPEG quality for that resize, landing around half a megabyte.
+const kPhotoQuality = 80;
+
+/// A product's pictures as one tappable strip: the web images first, then the
+/// staff-only stock photos, each of those badged so an operator can tell a
+/// shelf snapshot from what the shop shows.
+///
+/// Tapping any of them opens [showPhotoViewer] on that picture.
+class ProductPhotoStrip extends StatelessWidget {
+  const ProductPhotoStrip({
+    super.key,
+    this.shopImages = const [],
+    this.stockPhotos = const [],
+    this.size = 56,
+  });
+
+  final List<String> shopImages;
+  final List<String> stockPhotos;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final all = [...shopImages, ...stockPhotos];
+
+    if (all.isEmpty) return const SizedBox.shrink();
+
+    return SizedBox(
+      height: size,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: all.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, n) => GestureDetector(
+          onTap: () => showPhotoViewer(context, all, initialIndex: n),
+          child: Stack(
+            children: [
+              EntityThumb(path: all[n], size: size),
+              if (n >= shopImages.length)
+                Positioned(
+                  left: 3,
+                  bottom: 3,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.overlay.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      context.l.stockPhotoBadge,
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: c.onOverlay,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A picture at full size: swipe between them, pinch to zoom, tap to close.
+///
+/// Theme exception: the viewer is black in both themes. It is a photograph on
+/// screen, not an app surface, and the picture is what the operator came to
+/// look at.
+Future<void> showPhotoViewer(
+  BuildContext context,
+  List<String> paths, {
+  int initialIndex = 0,
+}) {
+  final urls = [for (final p in paths) ?absoluteImageUrl(p)];
+
+  if (urls.isEmpty) return Future.value();
+
+  return Navigator.of(context).push<void>(
+    PageRouteBuilder(
+      opaque: false,
+      barrierColor: Colors.black,
+      pageBuilder: (_, _, _) =>
+          _PhotoViewer(urls: urls, initialIndex: initialIndex.clamp(0, urls.length - 1)),
+    ),
+  );
+}
+
+class _PhotoViewer extends StatefulWidget {
+  const _PhotoViewer({required this.urls, required this.initialIndex});
+
+  final List<String> urls;
+  final int initialIndex;
+
+  @override
+  State<_PhotoViewer> createState() => _PhotoViewerState();
+}
+
+class _PhotoViewerState extends State<_PhotoViewer> {
+  late final _pages = PageController(initialPage: widget.initialIndex);
+  late int _index = widget.initialIndex;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: PageView.builder(
+              controller: _pages,
+              itemCount: widget.urls.length,
+              onPageChanged: (n) => setState(() => _index = n),
+              itemBuilder: (_, n) => InteractiveViewer(
+                minScale: 1,
+                maxScale: 5,
+                child: Center(
+                  child: CachedNetworkImage(
+                    imageUrl: widget.urls[n],
+                    fit: BoxFit.contain,
+                    errorWidget: (_, _, _) => const Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white54,
+                      size: 48,
+                    ),
+                    placeholder: (_, _) => const CircularProgressIndicator(
+                      color: Colors.white54,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.close, color: Colors.white),
+                ),
+                if (widget.urls.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: Text(
+                      '${_index + 1} / ${widget.urls.length}',
+                      style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

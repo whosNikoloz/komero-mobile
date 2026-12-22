@@ -178,6 +178,7 @@ class BarcodeLookup {
     this.coverImage,
     this.isActive,
     this.variant = const [],
+    this.stockPhotos = const [],
   });
 
   final String productId;
@@ -196,6 +197,11 @@ class BarcodeLookup {
   final bool? isActive;
   final List<String> variant;
 
+  /// Staff-only shelf/warehouse pictures of the product, first one first.
+  /// Absent on backends older than the stock-photo release, so it reads as
+  /// empty rather than as a missing field.
+  final List<String> stockPhotos;
+
   factory BarcodeLookup.fromJson(Map<String, dynamic> j) => BarcodeLookup(
         productId: '${j['productId']}',
         name: '${j['name'] ?? ''}',
@@ -209,6 +215,8 @@ class BarcodeLookup {
         isActive: j['isActive'] as bool?,
         variant:
             (j['variant'] as List?)?.map((e) => '$e').toList() ?? const [],
+        stockPhotos:
+            (j['stockPhotos'] as List?)?.map((e) => '$e').toList() ?? const [],
       );
 }
 

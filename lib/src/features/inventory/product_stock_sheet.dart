@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/net/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
@@ -25,6 +26,11 @@ import 'stock_adjust_sheet.dart';
 /// things an operator does next: change the number at one branch, or look at
 /// why it is what it is.
 ///
+/// [stockPhotos] are the staff-only shelf pictures a scan already carries; the
+/// sheet reads the product's own set when it was opened from a balances row
+/// instead. They are shown next to the web images, badged, and never reach the
+/// shop.
+///
 /// [sku], [price] and [image] are what a scan already knows about the product;
 /// they draw the identification line, so the operator can see they scanned the
 /// right box before reading any number. A balances row leaves them out — the
@@ -38,6 +44,7 @@ Future<void> showProductStockSheet(
   num? price,
   num? discountPrice,
   String? image,
+  List<String> stockPhotos = const [],
   int packQuantity = 1,
 }) {
   // A scan draws its own identification block (picture, name, SKU), so the
@@ -58,6 +65,7 @@ Future<void> showProductStockSheet(
       price: price,
       discountPrice: discountPrice,
       image: image,
+      stockPhotos: stockPhotos,
       packQuantity: packQuantity,
     ),
     actions: [
@@ -91,6 +99,7 @@ class _ProductStockSheet extends ConsumerStatefulWidget {
     required this.price,
     required this.discountPrice,
     required this.image,
+    required this.stockPhotos,
     required this.packQuantity,
   });
 
@@ -101,6 +110,9 @@ class _ProductStockSheet extends ConsumerStatefulWidget {
   final num? price;
   final num? discountPrice;
   final String? image;
+
+  /// Shelf pictures the scan already carried, if any.
+  final List<String> stockPhotos;
 
   /// One scan of this code stands for this many units — the adjust sheet
   /// opens with it so a case is not counted as a single.
@@ -117,22 +129,73 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
 
   /// The cover shown in the block; replaced by a photo added from here.
   late String? _image = widget.image;
+
+  /// Staff-only shelf pictures. The scan carries them; a balances row does
+  /// not, so the sheet asks for them itself — and re-reads them after an
+  /// upload, which answers with the product's whole set.
+  late List<String> _stockPhotos = [...widget.stockPhotos];
   bool _uploading = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+
+    // Only with the permission the stock-photo routes require; without it the
+    // request is a guaranteed 403.
+    if (_stockPhotos.isEmpty && widget.canManage) _loadStockPhotos();
   }
 
-  /// Camera or library, then straight up to the product — the scanned box is
-  /// in the operator's hand, which is the best moment to photograph it.
+  Future<void> _loadStockPhotos() async {
+    try {
+      final photos = await ref
+          .read(stockPhotoRepositoryProvider)
+          .forProduct(widget.productId);
+
+      if (mounted) {
+        setState(() => _stockPhotos = [for (final p in photos) p.url]);
+      }
+    } catch (_) {
+      // A missing shelf picture is not worth an error on a stock sheet.
+    }
+  }
+
+  /// A photo, straight up to the product — the scanned box is in the
+  /// operator's hand, which is the best moment to photograph it.
+  ///
+  /// Asks what the picture is for first. A snapshot taken in a warehouse is
+  /// almost always a shelf picture, so stock is offered first and the web shop
+  /// is the deliberate choice; that is what keeps warehouse photos out of the
+  /// storefront.
   Future<void> _addPhoto() async {
     final l = context.l;
 
-    final fromCamera = await showKomeroSheet<bool>(
+    final forStock = await showKomeroSheet<bool>(
       context,
       title: l.addPhoto,
+      builder: (sheetContext) => Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.inventory_2_outlined),
+            title: Text(l.stockPhoto),
+            subtitle: Text(l.stockPhotoHint),
+            onTap: () => Navigator.of(sheetContext).pop(true),
+          ),
+          ListTile(
+            leading: const Icon(Icons.storefront_outlined),
+            title: Text(l.shopPhoto),
+            subtitle: Text(l.shopPhotoHint),
+            onTap: () => Navigator.of(sheetContext).pop(false),
+          ),
+        ],
+      ),
+    );
+
+    if (forStock == null || !mounted) return;
+
+    final fromCamera = await showKomeroSheet<bool>(
+      context,
+      title: forStock ? l.stockPhoto : l.shopPhoto,
       builder: (sheetContext) => Column(
         children: [
           ListTile(
@@ -153,8 +216,9 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
 
     final picked = await ImagePicker().pickImage(
       source: fromCamera ? ImageSource.camera : ImageSource.gallery,
-      maxWidth: 2000,
-      imageQuality: 85,
+      maxWidth: kPhotoMaxSide,
+      maxHeight: kPhotoMaxSide,
+      imageQuality: kPhotoQuality,
     );
 
     if (picked == null || !mounted) return;
@@ -164,27 +228,43 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
     setState(() => _uploading = true);
 
     try {
-      final images = await ref
-          .read(productRepositoryProvider)
-          .uploadImages(
-            productId: widget.productId,
-            files: [
-              await MultipartFile.fromFile(picked.path, filename: picked.name),
-            ],
-            // Becomes the cover only when the product has none yet.
-            coverIndex: (_image ?? '').isEmpty ? 0 : null,
-          );
+      final file = await MultipartFile.fromFile(
+        picked.path,
+        filename: picked.name,
+      );
 
-      if (!mounted) return;
+      if (forStock) {
+        final photos = await ref
+            .read(stockPhotoRepositoryProvider)
+            .upload(productId: widget.productId, files: [file]);
 
-      final cover =
-          images.where((i) => i.isCover).firstOrNull ?? images.lastOrNull;
+        if (!mounted) return;
 
-      setState(() {
-        if ((_image ?? '').isEmpty && cover != null) _image = cover.imagePath;
-      });
+        setState(() => _stockPhotos = [for (final photo in photos) photo.url]);
+      } else {
+        final images = await ref
+            .read(productRepositoryProvider)
+            .uploadImages(
+              productId: widget.productId,
+              files: [file],
+              // Becomes the cover only when the product has none yet.
+              coverIndex: (_image ?? '').isEmpty ? 0 : null,
+            );
+
+        if (!mounted) return;
+
+        final cover =
+            images.where((i) => i.isCover).firstOrNull ?? images.lastOrNull;
+
+        setState(() {
+          if ((_image ?? '').isEmpty && cover != null) _image = cover.imagePath;
+        });
+      }
 
       messenger.showSnackBar(SnackBar(content: Text(l.photoAdded)));
+    } on ApiException catch (e) {
+      // The per-product cap comes back as a 400 with a message worth reading.
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l.somethingWentWrong)));
     } finally {
@@ -260,17 +340,26 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
 
     final total = rows.fold<int>(0, (sum, r) => sum + r.availableQuantity);
 
+    // The web cover identifies the product; a shelf picture is the fallback,
+    // never the cover itself.
+    final main = (_image ?? '').isNotEmpty ? _image : _stockPhotos.firstOrNull;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.sku != null || widget.image != null || widget.canManage) ...[
+        if (widget.sku != null ||
+            widget.image != null ||
+            widget.canManage ||
+            _stockPhotos.isNotEmpty) ...[
           Row(
             children: [
               GestureDetector(
                 onTap: widget.canManage && !_uploading ? _addPhoto : null,
                 child: Stack(
                   children: [
-                    EntityThumb(path: _image, size: 64),
+                    // Stands in for a product with no web image, which is the
+                    // normal case for something only the warehouse sees.
+                    EntityThumb(path: main, size: 64),
                     if (_uploading)
                       Positioned.fill(
                         child: Container(
@@ -301,7 +390,7 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
-                            (_image ?? '').isEmpty
+                            (main ?? '').isEmpty
                                 ? Icons.add_a_photo_outlined
                                 : Icons.add_rounded,
                             size: 13,
@@ -373,6 +462,16 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
               ),
             ],
           ),
+          // Every picture of this product, web first, then the shelf ones —
+          // tap one to see it at full size. One alone is already on screen as
+          // the thumbnail above.
+          if (((_image ?? '').isEmpty ? 0 : 1) + _stockPhotos.length > 1) ...[
+            const SizedBox(height: 12),
+            ProductPhotoStrip(
+              shopImages: [if ((_image ?? '').isNotEmpty) _image!],
+              stockPhotos: _stockPhotos,
+            ),
+          ],
           if (widget.canManage) ...[
             const SizedBox(height: 12),
             Row(

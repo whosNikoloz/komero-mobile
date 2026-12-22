@@ -2063,4 +2063,42 @@ class LEn extends L {
 
   @override
   String get excelPreparing => 'Big file: it\'s being prepared';
+
+  @override
+  String get stockPhotoBadge => 'Stock';
+
+  @override
+  String get stockPhotos => 'Stock photos';
+
+  @override
+  String get stockPhoto => 'Stock photo';
+
+  @override
+  String get shopPhoto => 'Shop photo';
+
+  @override
+  String get stockPhotoHint => 'Staff only — never shown in the shop';
+
+  @override
+  String get shopPhotoHint => 'Shown in the online shop';
+
+  @override
+  String get stockPhotosStaffOnly => 'Staff only';
+
+  @override
+  String get showFirst => 'Show first';
+
+  @override
+  String get photoShownFirst => 'Shown first now';
+
+  @override
+  String get deleteStockPhotoConfirm => 'Delete this stock photo?';
+
+  @override
+  String stockPhotoLimit(int max) {
+    return 'A product keeps at most $max stock photos.';
+  }
+
+  @override
+  String get viewPhoto => 'View photo';
 }

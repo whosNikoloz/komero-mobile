@@ -2080,4 +2080,43 @@ class LRu extends L {
 
   @override
   String get excelPreparing => 'Большой файл: готовится';
+
+  @override
+  String get stockPhotoBadge => 'Склад';
+
+  @override
+  String get stockPhotos => 'Фото со склада';
+
+  @override
+  String get stockPhoto => 'Фото со склада';
+
+  @override
+  String get shopPhoto => 'Фото для магазина';
+
+  @override
+  String get stockPhotoHint =>
+      'Только для персонала — в магазине не показывается';
+
+  @override
+  String get shopPhotoHint => 'Показывается в интернет-магазине';
+
+  @override
+  String get stockPhotosStaffOnly => 'Только для персонала';
+
+  @override
+  String get showFirst => 'Показывать первым';
+
+  @override
+  String get photoShownFirst => 'Теперь показывается первым';
+
+  @override
+  String get deleteStockPhotoConfirm => 'Удалить это фото со склада?';
+
+  @override
+  String stockPhotoLimit(int max) {
+    return 'У товара может быть не более $max фото со склада.';
+  }
+
+  @override
+  String get viewPhoto => 'Посмотреть фото';
 }

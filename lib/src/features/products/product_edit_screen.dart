@@ -21,7 +21,7 @@ import '../../widgets/pull_to_preview.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/rich_editor.dart';
 import '../../widgets/sheet.dart';
-import 'products_screen.dart' show productListProvider;
+import 'products_screen.dart' show productListProvider, stockPhotoCoversProvider;
 import '../../widgets/select.dart';
 
 final _productProvider = FutureProvider.family<Product, String>(
@@ -86,6 +86,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   final _deletedImageIds = <String>{};
   bool _deletingImage = false;
 
+  /// The product's staff-only shelf pictures. They are not part of the product
+  /// record, so every change here goes straight to the server and Save has
+  /// nothing to do with them. Null until they have been read.
+  List<StockPhoto>? _stockPhotos;
+  bool _stockPhotoBusy = false;
+
   /// Photos were dragged into a new order; it goes up with Save.
   bool _orderChanged = false;
 
@@ -134,6 +140,8 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final p = widget.existing;
 
     if (p == null) return;
+
+    _loadStockPhotos();
 
     _name.text = p.name;
     _sku.text = p.sku ?? '';
@@ -189,11 +197,16 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               source: ImageSource.camera,
               // Phone cameras produce 4-8MB frames; the storefront never shows
               // them larger than this and the upload is on mobile data.
-              maxWidth: 2000,
-              imageQuality: 85,
+              maxWidth: kPhotoMaxSide,
+              maxHeight: kPhotoMaxSide,
+              imageQuality: kPhotoQuality,
             ),
           ]
-        : await picker.pickMultiImage(maxWidth: 2000, imageQuality: 85);
+        : await picker.pickMultiImage(
+            maxWidth: kPhotoMaxSide,
+            maxHeight: kPhotoMaxSide,
+            imageQuality: kPhotoQuality,
+          );
 
     if (picked.isEmpty) return;
 
@@ -383,6 +396,189 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           _status = null;
         });
       }
+    }
+  }
+
+  // ───────────────────────────────────────────────── stock photos
+
+  Future<void> _loadStockPhotos() async {
+    final productId = widget.existing?.id;
+
+    if (productId == null) return;
+
+    try {
+      final photos = await ref
+          .read(stockPhotoRepositoryProvider)
+          .forProduct(productId);
+
+      if (mounted) setState(() => _stockPhotos = photos);
+    } catch (_) {
+      // The rest of the form is still editable without them.
+      if (mounted) setState(() => _stockPhotos = const []);
+    }
+  }
+
+  /// A shelf picture, straight to the server — no Save involved, the same way
+  /// the cover flag and a photo delete already work.
+  Future<void> _addStockPhoto() async {
+    final l = context.l;
+    final productId = widget.existing?.id;
+
+    if (productId == null || _stockPhotoBusy) return;
+
+    final fromCamera = await showKomeroSheet<bool>(
+      context,
+      title: l.stockPhoto,
+      builder: (sheetContext) => Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: Text(l.takePhoto),
+            onTap: () => Navigator.of(sheetContext).pop(true),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(l.chooseFromLibrary),
+            onTap: () => Navigator.of(sheetContext).pop(false),
+          ),
+        ],
+      ),
+    );
+
+    if (fromCamera == null || !mounted) return;
+
+    final picker = ImagePicker();
+    final picked = fromCamera
+        ? [
+            ?await picker.pickImage(
+              source: ImageSource.camera,
+              maxWidth: kPhotoMaxSide,
+              maxHeight: kPhotoMaxSide,
+              imageQuality: kPhotoQuality,
+            ),
+          ]
+        : await picker.pickMultiImage(
+            maxWidth: kPhotoMaxSide,
+            maxHeight: kPhotoMaxSide,
+            imageQuality: kPhotoQuality,
+          );
+
+    if (picked.isEmpty || !mounted) return;
+
+    await _runStockPhotoWrite(
+      (repo) async => repo.upload(
+        productId: productId,
+        files: [
+          for (final photo in picked)
+            await MultipartFile.fromFile(photo.path, filename: photo.name),
+        ],
+      ),
+      message: l.photoAdded,
+    );
+  }
+
+  /// Tap on a stock photo: look at it, show it first, or delete it.
+  Future<void> _stockPhotoOptions(StockPhoto photo) async {
+    final l = context.l;
+    final c = context.c;
+    final photos = _stockPhotos ?? const [];
+    final isFirst = photos.firstOrNull?.id == photo.id;
+
+    final action = await showKomeroSheet<String>(
+      context,
+      title: l.stockPhoto,
+      builder: (sheetContext) => Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.zoom_in_outlined),
+            title: Text(l.viewPhoto),
+            onTap: () => Navigator.of(sheetContext).pop('view'),
+          ),
+          if (!isFirst)
+            ListTile(
+              leading: const Icon(Icons.star_outline_rounded),
+              title: Text(l.showFirst),
+              onTap: () => Navigator.of(sheetContext).pop('first'),
+            ),
+          ListTile(
+            leading: Icon(Icons.delete_outline, color: c.error),
+            title: Text(l.delete, style: TextStyle(color: c.error)),
+            onTap: () => Navigator.of(sheetContext).pop('delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || action == null) return;
+
+    final productId = widget.existing!.id;
+
+    switch (action) {
+      case 'view':
+        await showPhotoViewer(
+          context,
+          [for (final p in photos) p.url],
+          initialIndex: photos.indexOf(photo),
+        );
+      case 'first':
+        await _runStockPhotoWrite(
+          (repo) async {
+            await repo.makeFirst(productId, photo.id);
+
+            return repo.forProduct(productId);
+          },
+          message: l.photoShownFirst,
+        );
+      case 'delete':
+        if (!await confirmSheet(
+          context,
+          title: l.deleteStockPhotoConfirm,
+          confirmLabel: l.delete,
+          destructive: true,
+        )) {
+          return;
+        }
+
+        await _runStockPhotoWrite(
+          (repo) async {
+            await repo.delete(productId, photo.id);
+
+            return repo.forProduct(productId);
+          },
+          message: l.photoDeleted,
+        );
+    }
+  }
+
+  /// One write, one spinner, one message — and the product's whole set back,
+  /// which is what every stock-photo write answers with.
+  Future<void> _runStockPhotoWrite(
+    Future<List<StockPhoto>> Function(StockPhotoRepository repo) write, {
+    required String message,
+  }) async {
+    final l = context.l;
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _stockPhotoBusy = true);
+
+    try {
+      final photos = await write(ref.read(stockPhotoRepositoryProvider));
+
+      if (!mounted) return;
+
+      setState(() => _stockPhotos = photos);
+
+      // The list's thumbnail falls back to the first stock photo.
+      ref.invalidate(stockPhotoCoversProvider);
+
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    } on ApiException catch (e) {
+      // Over the cap the server answers 400 with a message worth showing.
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l.somethingWentWrong)));
+    } finally {
+      if (mounted) setState(() => _stockPhotoBusy = false);
     }
   }
 
@@ -677,6 +873,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final brands = ref.watch(brandsProvider).value ?? const [];
     final existingImages = _images;
+    final stockPhotos = _stockPhotos ?? const <StockPhoto>[];
 
     final existingName = widget.existing?.name.trim() ?? '';
     final domain = ref.watch(sessionProvider).domain;
@@ -844,6 +1041,97 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   ),
                 ),
               ),
+              // How the product looks in the warehouse or on the shelf, for
+              // staff only: the shop never shows these. A new product has no
+              // id to hang them off yet, so the section appears once it is
+              // saved.
+              if (!_isNew) ...[
+                const SizedBox(height: 18),
+                SectionTitle(
+                  l.stockPhotos,
+                  trailing: Text(
+                    l.stockPhotosStaffOnly,
+                    style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                  ),
+                ),
+                SizedBox(
+                  height: 92,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: stockPhotos.length + 1,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, n) {
+                      if (n == stockPhotos.length) {
+                        return _AddPhotoTile(
+                          onTap:
+                              _busy ||
+                                  translating ||
+                                  _stockPhotoBusy ||
+                                  stockPhotos.length >=
+                                      StockPhoto.maxPerProduct
+                              ? null
+                              : _addStockPhoto,
+                        );
+                      }
+
+                      final photo = stockPhotos[n];
+
+                      return GestureDetector(
+                        onTap: _stockPhotoBusy
+                            ? null
+                            : () => _stockPhotoOptions(photo),
+                        child: Stack(
+                          children: [
+                            EntityThumb(path: photo.url, size: 92),
+                            // The first one stands in for a product with no
+                            // web image, here and in the POS.
+                            if (n == 0)
+                              Positioned(
+                                left: 4,
+                                bottom: 4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: c.overlay.withValues(alpha: 0.72),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    l.showFirst,
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: c.onOverlay,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (_stockPhotoBusy)
+                              Positioned.fill(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.black26,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                if (stockPhotos.length >= StockPhoto.maxPerProduct)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      l.stockPhotoLimit(StockPhoto.maxPerProduct),
+                      style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                    ),
+                  ),
+              ],
               const SizedBox(height: 24),
               // A real field, not a bare heading: it never read as something
               // you could type in, and a long name was cut off at one line

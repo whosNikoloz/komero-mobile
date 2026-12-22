@@ -799,5 +799,18 @@
   "reasonFilter": "Причина",
   "excelExport": "Excel",
   "excelPickTemplate": "Скачать по шаблону",
-  "excelPreparing": "Большой файл: готовится"
+  "excelPreparing": "Большой файл: готовится",
+  "stockPhotoBadge": "Склад",
+  "stockPhotos": "Фото со склада",
+  "stockPhoto": "Фото со склада",
+  "shopPhoto": "Фото для магазина",
+  "stockPhotoHint": "Только для персонала — в магазине не показывается",
+  "shopPhotoHint": "Показывается в интернет-магазине",
+  "stockPhotosStaffOnly": "Только для персонала",
+  "showFirst": "Показывать первым",
+  "photoShownFirst": "Теперь показывается первым",
+  "deleteStockPhotoConfirm": "Удалить это фото со склада?",
+  "stockPhotoLimit": "У товара может быть не более {max} фото со склада.",
+  "@stockPhotoLimit": {"placeholders": {"max": {"type": "int"}}},
+  "viewPhoto": "Посмотреть фото"
 }

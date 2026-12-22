@@ -997,5 +997,18 @@
   "reasonFilter": "Reason",
   "excelExport": "Excel",
   "excelPickTemplate": "Download with template",
-  "excelPreparing": "Big file: it's being prepared"
+  "excelPreparing": "Big file: it's being prepared",
+  "stockPhotoBadge": "Stock",
+  "stockPhotos": "Stock photos",
+  "stockPhoto": "Stock photo",
+  "shopPhoto": "Shop photo",
+  "stockPhotoHint": "Staff only — never shown in the shop",
+  "shopPhotoHint": "Shown in the online shop",
+  "stockPhotosStaffOnly": "Staff only",
+  "showFirst": "Show first",
+  "photoShownFirst": "Shown first now",
+  "deleteStockPhotoConfirm": "Delete this stock photo?",
+  "stockPhotoLimit": "A product keeps at most {max} stock photos.",
+  "@stockPhotoLimit": {"placeholders": {"max": {"type": "int"}}},
+  "viewPhoto": "View photo"
 }

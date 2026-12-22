@@ -799,5 +799,18 @@
   "reasonFilter": "მიზეზი",
   "excelExport": "Excel",
   "excelPickTemplate": "ჩამოტვირთვა შაბლონით",
-  "excelPreparing": "დიდი ფაილი: მზადდება"
+  "excelPreparing": "დიდი ფაილი: მზადდება",
+  "stockPhotoBadge": "საწყობი",
+  "stockPhotos": "საწყობის ფოტოები",
+  "stockPhoto": "საწყობის ფოტო",
+  "shopPhoto": "მაღაზიის ფოტო",
+  "stockPhotoHint": "მხოლოდ პერსონალისთვის — მაღაზიაში არ ჩანს",
+  "shopPhotoHint": "ჩანს ონლაინ მაღაზიაში",
+  "stockPhotosStaffOnly": "მხოლოდ პერსონალისთვის",
+  "showFirst": "პირველად აჩვენე",
+  "photoShownFirst": "ახლა პირველად ჩანს",
+  "deleteStockPhotoConfirm": "წავშალოთ ეს საწყობის ფოტო?",
+  "stockPhotoLimit": "პროდუქტს მაქსიმუმ {max} საწყობის ფოტო შეიძლება ჰქონდეს.",
+  "@stockPhotoLimit": {"placeholders": {"max": {"type": "int"}}},
+  "viewPhoto": "ფოტოს ნახვა"
 }

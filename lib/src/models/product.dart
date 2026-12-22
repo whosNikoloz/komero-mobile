@@ -60,6 +60,36 @@ class ProductImage {
       );
 }
 
+/// A staff-only picture of the product as it sits in the warehouse or on the
+/// shelf, so an operator can recognise the box at a glance.
+///
+/// Deliberately separate from [ProductImage]: stock photos never reach the web
+/// shop, and the public product endpoints do not return them. Only the admin
+/// routes do — `product-stock-photos/*`, the barcode lookup and the POS
+/// catalog.
+class StockPhoto {
+  StockPhoto({
+    required this.id,
+    required this.url,
+    required this.displayOrder,
+  });
+
+  /// What the server accepts per product; the strip stops offering "add" here.
+  static const maxPerProduct = 10;
+
+  final String id;
+  final String url;
+  final int displayOrder;
+
+  factory StockPhoto.fromJson(Map<String, dynamic> j) => StockPhoto(
+        id: '${j['id']}',
+        url: '${j['url'] ?? ''}',
+        displayOrder: j['displayOrder'] is int
+            ? j['displayOrder'] as int
+            : int.tryParse('${j['displayOrder']}') ?? 0,
+      );
+}
+
 class NamedRef {
   NamedRef({
     required this.id,

@@ -2063,4 +2063,42 @@ class LKa extends L {
 
   @override
   String get excelPreparing => 'დიდი ფაილი: მზადდება';
+
+  @override
+  String get stockPhotoBadge => 'საწყობი';
+
+  @override
+  String get stockPhotos => 'საწყობის ფოტოები';
+
+  @override
+  String get stockPhoto => 'საწყობის ფოტო';
+
+  @override
+  String get shopPhoto => 'მაღაზიის ფოტო';
+
+  @override
+  String get stockPhotoHint => 'მხოლოდ პერსონალისთვის — მაღაზიაში არ ჩანს';
+
+  @override
+  String get shopPhotoHint => 'ჩანს ონლაინ მაღაზიაში';
+
+  @override
+  String get stockPhotosStaffOnly => 'მხოლოდ პერსონალისთვის';
+
+  @override
+  String get showFirst => 'პირველად აჩვენე';
+
+  @override
+  String get photoShownFirst => 'ახლა პირველად ჩანს';
+
+  @override
+  String get deleteStockPhotoConfirm => 'წავშალოთ ეს საწყობის ფოტო?';
+
+  @override
+  String stockPhotoLimit(int max) {
+    return 'პროდუქტს მაქსიმუმ $max საწყობის ფოტო შეიძლება ჰქონდეს.';
+  }
+
+  @override
+  String get viewPhoto => 'ფოტოს ნახვა';
 }

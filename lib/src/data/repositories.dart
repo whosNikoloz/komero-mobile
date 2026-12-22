@@ -1169,6 +1169,83 @@ final catalogRepositoryProvider = Provider(
   (ref) => CatalogRepository(ref.watch(apiProvider)),
 );
 
+// ────────────────────────────────────────────────────── stock photos
+
+/// Staff-only product pictures: how the product looks in the warehouse or on
+/// the shelf.
+///
+/// A set of its own, deliberately: the public product endpoints never return
+/// these, so they can only be read through here (or off a barcode lookup /
+/// the POS catalog, which carry the URLs inline). Needs the admin headers and
+/// `products.manage` like every other admin route.
+class StockPhotoRepository {
+  StockPhotoRepository(this._api);
+
+  final KomeroApi _api;
+
+  static String _path(String productId) =>
+      'product-stock-photos/${Uri.encodeComponent(productId)}';
+
+  Future<List<StockPhoto>> forProduct(String productId) async =>
+      _parse(await _api.get<List<dynamic>>(_path(productId)));
+
+  /// One request for a whole page of products. Products with no stock photo
+  /// are simply absent from the answer.
+  ///
+  /// The endpoint takes at most 500 ids; every caller here pages in 50s, so
+  /// the cap is a guard rather than a limit anyone meets.
+  Future<Map<String, List<StockPhoto>>> byProducts(
+    List<String> productIds,
+  ) async {
+    if (productIds.isEmpty) return const {};
+
+    final res = await _api.post<Map<String, dynamic>>(
+      'product-stock-photos/by-products',
+      body: productIds.take(500).toList(),
+    );
+
+    return {
+      for (final entry in res.entries)
+        if (entry.value is List) entry.key: _parse(entry.value as List),
+    };
+  }
+
+  /// Answers with the product's whole list. Over [StockPhoto.maxPerProduct]
+  /// the server answers 400 with a message worth showing as it is.
+  Future<List<StockPhoto>> upload({
+    required String productId,
+    required List<MultipartFile> files,
+  }) async {
+    final form = FormData();
+
+    for (final f in files) {
+      form.files.add(MapEntry('files', f));
+    }
+
+    return _parse(await _api.post<List<dynamic>>(_path(productId), body: form));
+  }
+
+  /// The first stock photo is the one that stands in for a product with no
+  /// web image, in this app and in the POS.
+  Future<void> makeFirst(String productId, String photoId) => _api.put<void>(
+    '${_path(productId)}/${Uri.encodeComponent(photoId)}/first',
+  );
+
+  /// Deletes the file from storage too — there is no undo.
+  Future<void> delete(String productId, String photoId) => _api.delete<void>(
+    '${_path(productId)}/${Uri.encodeComponent(photoId)}',
+  );
+
+  static List<StockPhoto> _parse(List<dynamic> raw) => [
+    for (final e in raw.whereType<Map>())
+      StockPhoto.fromJson(e.cast<String, dynamic>()),
+  ]..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+}
+
+final stockPhotoRepositoryProvider = Provider(
+  (ref) => StockPhotoRepository(ref.watch(apiProvider)),
+);
+
 final productRepositoryProvider = Provider(
   (ref) => ProductRepository(ref.watch(apiProvider)),
 );
