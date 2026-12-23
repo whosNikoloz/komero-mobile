@@ -12,6 +12,7 @@ import '../../models/me.dart';
 import '../../models/product.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
+import '../inventory/product_search_field.dart';
 import '../../widgets/skeleton.dart';
 import '../shell/app_shell.dart' show kNavClearance;
 import '../dashboard/dashboard_screen.dart' show meProvider;
@@ -494,8 +495,7 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: TextField(
-        textInputAction: TextInputAction.search,
+      child: ProductSearchField(
         onChanged: (v) {
           _debounce?.cancel();
           _debounce = Timer(const Duration(milliseconds: 250), () {
@@ -505,11 +505,6 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
             }
           });
         },
-        decoration: InputDecoration(
-          hintText: context.l.search,
-          prefixIcon: const Icon(Icons.search),
-          isDense: true,
-        ),
       ),
     );
   }

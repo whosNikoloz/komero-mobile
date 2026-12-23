@@ -695,24 +695,33 @@ final shippingRepositoryProvider =
 class IntegrationStatus {
   IntegrationStatus({
     required this.integrationType,
+    required this.code,
     required this.name,
     required this.category,
     required this.isEnabled,
     required this.isPrimary,
   });
 
-  factory IntegrationStatus.fromJson(Map j) => IntegrationStatus(
+  /// [meta] is this type's entry in `api/Integration/metadata`. The statuses
+  /// themselves carry only numbers for the type and the category, so without
+  /// it there is no name to show.
+  factory IntegrationStatus.fromJson(Map j, [Map? meta]) => IntegrationStatus(
         integrationType: (j['integrationType'] ?? 0) as int,
-        name: '${j['integrationTypeName'] ?? ''}',
-        category: '${j['category'] ?? ''}',
+        code: '${meta?['name'] ?? j['integrationTypeName'] ?? ''}',
+        name: '${meta?['displayName'] ?? j['integrationTypeName'] ?? ''}',
+        category: '${meta?['categoryName'] ?? j['category'] ?? ''}',
         isEnabled: j['isEnabled'] == true,
         isPrimary: j['isPrimary'] == true,
       );
 
   final int integrationType;
+
+  /// `BOG`, `GoogleOAuth` — the backend's stable name, which the logo is
+  /// filed under.
+  final String code;
   final String name;
 
-  /// `Payment`, `Delivery`, `Erp`… as the backend words it.
+  /// `Payment`, `Shipping`, `Accounting`… as the backend words it.
   final String category;
   final bool isEnabled;
   final bool isPrimary;
@@ -724,13 +733,35 @@ class IntegrationRepository {
   final KomeroApi _api;
 
   Future<List<IntegrationStatus>> statuses() async {
+    // Started first so the two run side by side; it never throws.
+    final names = _types();
     final res = await _api.get<Map<String, dynamic>>(
       'api/Integration/statuses',
     );
+    final types = await names;
 
     return ((res['integrations'] ?? const []) as List)
-        .map((e) => IntegrationStatus.fromJson(e as Map))
+        .cast<Map>()
+        .map((e) => IntegrationStatus.fromJson(e, types[e['integrationType']]))
         .toList();
+  }
+
+  /// Every integration type by its number. A failure only costs the names, so
+  /// the list still opens without it.
+  Future<Map<Object?, Map>> _types() async {
+    try {
+      final res = await _api.cachedOnce<Map<String, dynamic>>(
+        'api/Integration/metadata',
+      );
+
+      return {
+        for (final t in ((res['integrationTypes'] ?? const []) as List)
+            .cast<Map>())
+          t['value']: t,
+      };
+    } catch (_) {
+      return const {};
+    }
   }
 
   /// Switching one off stops the storefront offering it. Switching it back on

@@ -2101,4 +2101,25 @@ class LEn extends L {
 
   @override
   String get viewPhoto => 'View photo';
+
+  @override
+  String get notInOtherBranches => 'Not in other branches';
+
+  @override
+  String integrationCategory(String category) {
+    String _temp0 = intl.Intl.selectLogic(category, {
+      'Accounting': 'Accounting',
+      'Payment': 'Payments',
+      'Shipping': 'Delivery',
+      'Marketing': 'Marketing',
+      'Analytics': 'Analytics',
+      'Storage': 'File storage',
+      'Authentication': 'Customer sign-in',
+      'Messaging': 'Messaging',
+      'Document': 'Documents',
+      'Widget': 'Widgets',
+      'other': 'Other',
+    });
+    return '$_temp0';
+  }
 }

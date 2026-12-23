@@ -11,8 +11,31 @@ import 'package:komero_mobile/src/features/inventory/count_detail_screen.dart';
 import 'package:komero_mobile/src/features/inventory/location_chip.dart';
 import 'package:komero_mobile/src/features/inventory/inventory_screen.dart'
     show locationsProvider, selectedLocationProvider;
+import 'package:komero_mobile/src/core/net/api_client.dart';
+import 'package:komero_mobile/src/core/session.dart';
+import 'package:komero_mobile/src/data/repositories.dart';
 import 'package:komero_mobile/src/models/inventory.dart';
 import 'package:komero_mobile/src/models/order.dart' show Paged;
+
+class _FakeLocations extends LocationRepository {
+  _FakeLocations() : super(KomeroApi(SessionController()));
+
+  @override
+  Future<List<ProductLocationStock>> forProduct(String productId) async => [
+        for (final (id, name, quantity) in [
+          ('l1', '1610000200 - პეკინი', 10),
+          ('l2', '1610000100 - გლდანი მოლი', 4),
+          ('l3', '1610999900 - ორხევი', 27),
+          ('l4', 'ცარიელი', 0),
+        ])
+          ProductLocationStock.fromJson({
+            'locationId': id,
+            'locationName': name,
+            'hasRow': true,
+            'quantity': quantity,
+          }),
+      ];
+}
 
 /// The ledger, the transfer history and the count sheets all arrive as JSON
 /// from `api/admin/stock-*`. These are the parses that would otherwise fail on
@@ -175,6 +198,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          locationRepositoryProvider.overrideWithValue(_FakeLocations()),
+        ],
         child: MaterialApp(
           theme: komeroLightTheme,
           locale: const Locale('ka'),
@@ -195,6 +221,18 @@ void main() {
     // The count, and the gap against what the branch holds.
     expect(find.text('8'), findsWidgets);
     expect(find.text('-2'), findsWidgets);
+    // The other branches that hold it, most first, without their ERP codes;
+    // not the one being counted, and not an empty one.
+    expect(find.text('27 ორხევი  ·  4 გლდანი მოლი'), findsOneWidget);
+    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+
+    // Search, then the clear button brings the line back.
+    await tester.enterText(find.byType(TextField), 'nothing like it');
+    await tester.pumpAndSettle();
+    expect(find.text('COURAGE GRAPHIC T-SHIRT'), findsNothing);
+    await tester.tap(find.byIcon(Icons.cancel));
+    await tester.pumpAndSettle();
+    expect(find.text('COURAGE GRAPHIC T-SHIRT'), findsOneWidget);
   });
 
   testWidgets('the branch list fits a phone with Georgian names', (tester) async {

@@ -15,6 +15,7 @@ import 'count_scan_screen.dart';
 import 'excel_button.dart';
 import 'location_chip.dart' show FilterBar;
 import 'inventory_screen.dart' show locationsProvider, reloadStock;
+import 'product_search_field.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
 
@@ -43,6 +44,17 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
   /// Edits not yet sent, product id → counted. Absolute numbers, so the last
   /// value for a product wins and a replay cannot double anything.
   final _pending = <String, int>{};
+
+  /// What the other branches hold, product id → rows. The sheet itself only
+  /// knows its own branch, so each line asks once, when it first scrolls in.
+  // ponytail: one request per visible line; a bulk read if sheets get long.
+  final _branches = <String, Future<List<ProductLocationStock>>>{};
+
+  Future<List<ProductLocationStock>> _branchesOf(String productId) =>
+      _branches.putIfAbsent(
+        productId,
+        () => ref.read(locationRepositoryProvider).forProduct(productId),
+      );
 
   StockCountView? _view;
   Object? _error;
@@ -255,7 +267,8 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
       if (query.isEmpty) return true;
 
       return line.name.toLowerCase().contains(query) ||
-          (line.sku?.toLowerCase().contains(query) ?? false);
+          (line.sku?.toLowerCase().contains(query) ?? false) ||
+          (line.barcode?.toLowerCase().contains(query) ?? false);
     }).toList();
 
     return Scaffold(
@@ -281,13 +294,8 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
           _CountHeader(count: view.count, pending: _pending.length),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: TextField(
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: l.search,
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-              ),
+            child: ProductSearchField(
+              onChanged: (v) => setState(() => _query = v.trim()),
             ),
           ),
           const SizedBox(height: 10),
@@ -312,7 +320,10 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
                     separatorBuilder: (_, _) =>
                         Divider(height: 1, thickness: 1, color: c.border),
                     itemBuilder: (_, i) => _CountLineRow(
+                      key: ValueKey(lines[i].productId),
                       line: lines[i],
+                      branches: _branchesOf(lines[i].productId),
+                      locationId: view.count.locationId,
                       counted: _countedOf(lines[i]),
                       dirty: _pending.containsKey(lines[i].productId),
                       enabled: editable && !_applying,
@@ -398,7 +409,10 @@ class _CountHeader extends StatelessWidget {
 
 class _CountLineRow extends StatelessWidget {
   const _CountLineRow({
+    super.key,
     required this.line,
+    required this.branches,
+    required this.locationId,
     required this.counted,
     required this.dirty,
     required this.enabled,
@@ -406,6 +420,10 @@ class _CountLineRow extends StatelessWidget {
   });
 
   final StockCountLine line;
+  final Future<List<ProductLocationStock>> branches;
+
+  /// The branch being counted, whose number is already on the line.
+  final String? locationId;
   final int? counted;
   final bool dirty;
   final bool enabled;
@@ -444,8 +462,6 @@ class _CountLineRow extends StatelessWidget {
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    // Flexible: "მოსალოდნელი" is twice the width of
-                    // "Expected", and the stepper next to it is fixed.
                     Flexible(
                       child: Text(
                         '${l.expectedQty} ${line.current}',
@@ -475,15 +491,90 @@ class _CountLineRow extends StatelessWidget {
                     ],
                   ],
                 ),
+                const SizedBox(height: 3),
+                _OtherBranches(branches: branches, locationId: locationId),
               ],
             ),
           ),
+          const SizedBox(width: 8),
           _CountedStepper(
             value: counted,
             enabled: enabled,
             onChanged: onChanged,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Where else the product is: "4 Gldani Mall · 27 Orkhevi". The number leads,
+/// so a long branch name is what gets cut and never the quantity.
+class _OtherBranches extends StatelessWidget {
+  const _OtherBranches({required this.branches, required this.locationId});
+
+  final Future<List<ProductLocationStock>> branches;
+  final String? locationId;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final muted = TextStyle(fontSize: 11.5, height: 1.2, color: c.textMuted);
+
+    // Fixed height: a row that grew when its answer landed would move the
+    // stepper from under the operator's thumb.
+    return SizedBox(
+      height: 16,
+      child: FutureBuilder(
+        future: branches,
+        builder: (context, snapshot) {
+          final rows = snapshot.data;
+
+          if (rows == null) return const SizedBox.shrink();
+
+          final held =
+              rows
+                  .where((r) => r.locationId != locationId && r.quantity > 0)
+                  .toList()
+                ..sort((a, b) => b.quantity.compareTo(a.quantity));
+
+          if (held.isEmpty) {
+            return Text(
+              context.l.notInOtherBranches,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: muted,
+            );
+          }
+
+          return Text.rich(
+            TextSpan(
+              children: [
+                for (final (i, r) in held.indexed) ...[
+                  if (i > 0) const TextSpan(text: '  ·  '),
+                  TextSpan(
+                    text: '${r.quantity} ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                  // Shops prefix branches with an ERP code ("1610000100 - "),
+                  // which would eat the whole line.
+                  TextSpan(
+                    text: r.locationName.replaceFirst(
+                      RegExp(r'^\d+\s*-\s*'),
+                      '',
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: muted,
+          );
+        },
       ),
     );
   }

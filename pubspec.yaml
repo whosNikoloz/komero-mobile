@@ -96,6 +96,7 @@ flutter:
   # the whole folder carried two files nothing ever loads.
   assets:
     - assets/brand/komero-logo.png
+    - assets/integrations/
 
   generate: true
 

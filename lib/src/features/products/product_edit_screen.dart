@@ -584,7 +584,13 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     }
   }
 
-  /// Tap on an uploaded photo: make it the cover, or delete it.
+  Future<void> _viewPhoto(ProductImage image) => showPhotoViewer(
+    context,
+    [for (final i in _images) i.imagePath],
+    initialIndex: _images.indexOf(image),
+  );
+
+  /// Tap on an uploaded photo: look at it, make it the cover, or delete it.
   Future<void> _photoOptions(ProductImage image) async {
     final l = context.l;
     final c = context.c;
@@ -594,6 +600,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       title: l.photos,
       builder: (sheetContext) => Column(
         children: [
+          ListTile(
+            leading: const Icon(Icons.zoom_in_outlined),
+            title: Text(l.viewPhoto),
+            onTap: () => Navigator.of(sheetContext).pop('view'),
+          ),
           if (!image.isCover)
             ListTile(
               leading: const Icon(Icons.star_outline_rounded),
@@ -611,6 +622,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
     if (!mounted) return;
 
+    if (action == 'view') await _viewPhoto(image);
     if (action == 'cover') await _setCover(image);
     if (action == 'delete') await _deleteImage(image);
   }
@@ -956,9 +968,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                       key: ValueKey('img-${image.id}'),
                       padding: const EdgeInsets.only(left: 8),
                       child: GestureDetector(
-                        onTap: _busy || translating || !mayPhotos
+                        // Without the photo permission a tap still zooms.
+                        onTap: _busy || translating
                             ? null
-                            : () => _photoOptions(image),
+                            : () => mayPhotos
+                                  ? _photoOptions(image)
+                                  : _viewPhoto(image),
                         child: Stack(
                           children: [
                             EntityThumb(path: image.imagePath, size: 92),

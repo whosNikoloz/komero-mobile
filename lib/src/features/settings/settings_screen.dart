@@ -429,6 +429,7 @@ class _Row extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.destructive = false,
+    this.chevronSlot = true,
   });
 
   final IconData? icon;
@@ -443,6 +444,10 @@ class _Row extends StatelessWidget {
 
   /// Sign-out and friends: label in the error colour, no chevron.
   final bool destructive;
+
+  /// False for a row that ends in a control: a switch sits on the edge itself,
+  /// where the chevrons end, not where the values do.
+  final bool chevronSlot;
 
   @override
   Widget build(BuildContext context) {
@@ -498,7 +503,7 @@ class _Row extends StatelessWidget {
           ),
           // A row without a chevron still draws one, invisibly: same glyph,
           // same metrics, so every value in the group ends on one line.
-          if (!destructive) ...[
+          if (!destructive && chevronSlot) ...[
             const SizedBox(width: 6),
             Icon(
               Icons.chevron_right_rounded,
@@ -716,8 +721,21 @@ class _LockRowState extends ConsumerState<_LockRow> {
     return _Row(
       icon: lock.enabled ? Icons.lock_rounded : Icons.lock_open_rounded,
       label: l.appLock,
-      value: '',
-      trailing: Switch(value: lock.enabled, onChanged: _busy ? null : _toggle),
+      chevronSlot: false,
+      // The whole line toggles, so the switch can be drawn at the height of
+      // the icon tile and leave the row as tall as its neighbours.
+      onTap: _busy ? null : () => _toggle(!lock.enabled),
+      trailing: SizedBox(
+        height: 28,
+        child: FittedBox(
+          child: Switch(
+            padding: EdgeInsets.zero,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            value: lock.enabled,
+            onChanged: _busy ? null : _toggle,
+          ),
+        ),
+      ),
     );
   }
 }

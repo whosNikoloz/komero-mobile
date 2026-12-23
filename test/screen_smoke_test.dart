@@ -50,6 +50,15 @@ class _FakeInventory extends InventoryRepository {
       Paged(page: 1, pageSize: pageSize, total: rows.length, data: rows);
 }
 
+class _FakePrices extends ProductRepository {
+  _FakePrices() : super(KomeroApi(SessionController()));
+
+  @override
+  Future<List<Product>> byIds(List<String> ids) async => [
+        Product.fromJson({'id': ids.first, 'price': 1299.99, 'discountPrice': 1099.99}),
+      ];
+}
+
 /// Pumps real screens with canned data. Catches the layout faults that only
 /// appear once a screen actually renders — the kind `flutter analyze` cannot
 /// see and that otherwise surface as a wall of RenderBox assertions on device.
@@ -222,6 +231,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          productRepositoryProvider.overrideWithValue(_FakePrices()),
           meProvider.overrideWith((ref) => Stream.value(_me)),
           locationsProvider.overrideWith(
             (ref) => Stream.value([
@@ -283,6 +293,10 @@ void main() {
     expect(find.byType(EntityThumb), findsNWidgets(2));
     expect(find.textContaining('KER-001'), findsOneWidget);
     expect(find.textContaining('Main warehouse'), findsNothing);
+    // The one product the price read answered for; the other row stays blank.
+    final price = tester.widget<ProductPriceText>(find.byType(ProductPriceText));
+    expect(price.price, 1299.99);
+    expect(price.discountPrice, 1099.99);
   });
 
   testWidgets('settings renders', (tester) async {

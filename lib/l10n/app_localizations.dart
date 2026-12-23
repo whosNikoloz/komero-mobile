@@ -3854,6 +3854,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'View photo'**
   String get viewPhoto;
+
+  /// No description provided for @notInOtherBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in other branches'**
+  String get notInOtherBranches;
+
+  /// No description provided for @integrationCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'{category, select, Accounting{Accounting} Payment{Payments} Shipping{Delivery} Marketing{Marketing} Analytics{Analytics} Storage{File storage} Authentication{Customer sign-in} Messaging{Messaging} Document{Documents} Widget{Widgets} other{Other}}'**
+  String integrationCategory(String category);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

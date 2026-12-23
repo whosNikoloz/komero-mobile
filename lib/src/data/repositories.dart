@@ -671,6 +671,15 @@ class ProductRepository {
     await _api.get<Map<String, dynamic>>('Product/get-products-by-$id'),
   );
 
+  /// Missing ids are simply absent from the answer.
+  Future<List<Product>> byIds(List<String> ids) async => [
+    for (final j in await _api.get<List<dynamic>>(
+      'Product/get-products-by-ids',
+      query: {'ids': ids},
+    ))
+      Product.fromJson((j as Map).cast<String, dynamic>()),
+  ];
+
   Future<Product> bySku(String sku) async => Product.fromJson(
     await _api.get<Map<String, dynamic>>('Product/sku/$sku'),
   );
@@ -1297,6 +1306,63 @@ class InventoryRepository {
     int page = 1,
     int pageSize = 50,
   }) async {
+    if (locationId == null && status != StockStatusFilter.all) {
+      return _pooledOverview(search, status, page, pageSize);
+    }
+
+    return _overviewPage(search, locationId, status, page, pageSize);
+  }
+
+  /// The rows [_pooledOverview] last worked out, for its later pages.
+  List<StockOverviewRow> _pooled = const [];
+
+  /// "Low" or "out" with no branch picked, judged by the total the row shows.
+  ///
+  /// The server applies a status at ANY branch, so a product with 66 in one
+  /// and none in another came back as out of stock, which was most of the
+  /// catalog. Whatever is low or out in total is so at some branch too, so
+  /// its answer holds every match and is narrowed here.
+  // ponytail: reads every candidate, 200 a request; drop this when the
+  // endpoint can filter on the total.
+  Future<Paged<StockOverviewRow>> _pooledOverview(
+    String? search,
+    StockStatusFilter status,
+    int page,
+    int pageSize,
+  ) async {
+    if (page == 1) {
+      const size = 200;
+      final first = await _overviewPage(search, null, status, 1, size);
+      final rest = await Future.wait([
+        for (var p = 2; (p - 1) * size < first.total; p++)
+          _overviewPage(search, null, status, p, size),
+      ]);
+
+      _pooled = [
+        for (final part in [first, ...rest])
+          for (final row in part.data)
+            if (status == StockStatusFilter.out
+                ? row.available <= 0
+                : row.available > 0 && row.available <= lowStockThreshold)
+              row,
+      ];
+    }
+
+    return Paged(
+      page: page,
+      pageSize: pageSize,
+      total: _pooled.length,
+      data: _pooled.skip((page - 1) * pageSize).take(pageSize).toList(),
+    );
+  }
+
+  Future<Paged<StockOverviewRow>> _overviewPage(
+    String? search,
+    String? locationId,
+    StockStatusFilter status,
+    int page,
+    int pageSize,
+  ) async {
     final term = search?.trim() ?? '';
     final query = {
       if (term.isNotEmpty) 'search': term,

@@ -59,17 +59,20 @@ class IntegrationsScreen extends ConsumerWidget {
             // one list with a courier in the middle of it.
             final groups = <String, List<IntegrationStatus>>{};
 
-            for (final i in items) {
+            // By type number, which runs accounting, payments, delivery… and
+            // keeps each category's providers in the web admin's order.
+            final sorted = [...items]
+              ..sort((a, b) => a.integrationType.compareTo(b.integrationType));
+
+            for (final i in sorted) {
               groups.putIfAbsent(i.category, () => []).add(i);
             }
-
-            final categories = groups.keys.toList()..sort();
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
               children: [
-                for (final category in categories) ...[
-                  SectionTitle(category.isEmpty ? l.integrations : category),
+                for (final category in groups.keys) ...[
+                  SectionTitle(l.integrationCategory(category)),
                   Panel(
                     padding: EdgeInsets.zero,
                     child: Column(
@@ -184,6 +187,8 @@ class _IntegrationTileState extends ConsumerState<_IntegrationTile> {
       ),
       child: Row(
         children: [
+          _IntegrationLogo(integration: item),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,6 +252,67 @@ class _IntegrationTileState extends ConsumerState<_IntegrationTile> {
               ],
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The provider's own mark, from the same set the web admin shows; an icon of
+/// what it does for the ones that have none (SFTP, basic sign-in).
+class _IntegrationLogo extends StatelessWidget {
+  const _IntegrationLogo({required this.integration});
+
+  final IntegrationStatus integration;
+
+  static const _size = 44.0;
+
+  IconData get _icon => switch (integration.code) {
+    'RequestProduct' => Icons.assignment_outlined,
+    'BasicAuth' => Icons.password_rounded,
+    'SMTP' => Icons.mail_outline_rounded,
+    _ => switch (integration.category) {
+      'Accounting' => Icons.calculate_outlined,
+      'Payment' => Icons.credit_card_rounded,
+      'Shipping' => Icons.local_shipping_outlined,
+      'Marketing' => Icons.campaign_outlined,
+      'Analytics' => Icons.insights_rounded,
+      'Storage' => Icons.folder_outlined,
+      'Authentication' => Icons.login_rounded,
+      'Messaging' => Icons.chat_bubble_outline_rounded,
+      'Document' => Icons.description_outlined,
+      _ => Icons.extension_outlined,
+    },
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    // Same slug rule as the web admin's IntegrationLogo.
+    final slug = integration.code.toLowerCase().replaceAll(
+      RegExp('[^a-z0-9]'),
+      '',
+    );
+
+    return Opacity(
+      opacity: integration.isEnabled ? 1 : 0.5,
+      child: Container(
+        width: _size,
+        height: _size,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: c.surfaceHover,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        foregroundDecoration: BoxDecoration(
+          border: Border.all(color: c.border),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Image.asset(
+          'assets/integrations/$slug.png',
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) =>
+              Icon(_icon, size: 22, color: c.textSecondary),
+        ),
       ),
     );
   }

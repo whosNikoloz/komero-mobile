@@ -36,8 +36,8 @@ import '../dashboard/dashboard_screen.dart' show meProvider;
 ///
 /// [sku], [price] and [image] are what a scan already knows about the product;
 /// they draw the identification line, so the operator can see they scanned the
-/// right box before reading any number. A balances row leaves them out — the
-/// product is the row they just tapped.
+/// right box before reading any number. A balances row has no price to pass, so
+/// the sheet reads it from the product itself.
 Future<void> showProductStockSheet(
   BuildContext context, {
   required String productId,
@@ -140,14 +140,35 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
   late List<String> _stockPhotos = [...widget.stockPhotos];
   bool _uploading = false;
 
+  late num? _price = widget.price;
+  late num? _discountPrice = widget.discountPrice;
+
   @override
   void initState() {
     super.initState();
     _load();
+    if (_price == null) _loadPrice();
 
     // Only with the permission the stock-photo routes require; without it the
     // request is a guaranteed 403.
     if (_stockPhotos.isEmpty && ref.allowedNow(Perm.productsPhotos)) _loadStockPhotos();
+  }
+
+  Future<void> _loadPrice() async {
+    try {
+      final product = await ref
+          .read(productRepositoryProvider)
+          .byId(widget.productId);
+
+      if (mounted) {
+        setState(() {
+          _price = product.price;
+          _discountPrice = product.discountPrice;
+        });
+      }
+    } catch (_) {
+      // The sheet is about stock; without a price it still answers that.
+    }
   }
 
   Future<void> _loadStockPhotos() async {
@@ -283,7 +304,10 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
       ),
     );
 
-    if (mounted) _load(fresh: true);
+    if (mounted) {
+      _load(fresh: true);
+      _loadPrice();
+    }
   }
 
   @override
@@ -425,44 +449,15 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Builder(
-                      builder: (_) {
-                        final rest = [
-                          if ((widget.sku ?? '').isNotEmpty) widget.sku!,
-                          if (widget.packQuantity > 1)
-                            l.packQuantityNote(widget.packQuantity),
-                        ].join('  ·  ');
-                        final style = TextStyle(
-                          fontSize: 11.5,
-                          color: c.textMuted,
-                        );
-
-                        return Row(
-                          children: [
-                            if (widget.price case final value?) ...[
-                              Flexible(
-                                child: ProductPriceText(
-                                  price: value,
-                                  discountPrice: widget.discountPrice,
-                                  fontSize: 11.5,
-                                  color: c.textMuted,
-                                ),
-                              ),
-                              if (rest.isNotEmpty)
-                                Text('  ·  ', style: style),
-                            ],
-                            if (rest.isNotEmpty)
-                              Flexible(
-                                child: Text(
-                                  rest,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: style,
-                                ),
-                              ),
-                          ],
-                        );
-                      },
+                    Text(
+                      [
+                        if ((widget.sku ?? '').isNotEmpty) widget.sku!,
+                        if (widget.packQuantity > 1)
+                          l.packQuantityNote(widget.packQuantity),
+                      ].join('  ·  '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: c.textMuted),
                     ),
                   ],
                 ),
@@ -524,6 +519,18 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                 style: TextStyle(fontSize: 12, color: c.textMuted),
               ),
             ),
+            const SizedBox(width: 12),
+            if (_price case final price?)
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: ProductPriceText(
+                    price: price,
+                    discountPrice: _discountPrice,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 14),

@@ -809,13 +809,13 @@ class _StatusDraft extends ChangeNotifier {
 }
 
 /// Status, tracking number, ETA and internal note — what the update sends.
-class _StatusFields extends StatelessWidget {
+class _StatusFields extends ConsumerWidget {
   const _StatusFields({required this.draft});
 
   final _StatusDraft draft;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
 
     return ListenableBuilder(

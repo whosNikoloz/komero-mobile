@@ -1010,5 +1010,8 @@
   "deleteStockPhotoConfirm": "Delete this stock photo?",
   "stockPhotoLimit": "A product keeps at most {max} stock photos.",
   "@stockPhotoLimit": {"placeholders": {"max": {"type": "int"}}},
-  "viewPhoto": "View photo"
+  "viewPhoto": "View photo",
+  "notInOtherBranches": "Not in other branches",
+  "integrationCategory": "{category, select, Accounting{Accounting} Payment{Payments} Shipping{Delivery} Marketing{Marketing} Analytics{Analytics} Storage{File storage} Authentication{Customer sign-in} Messaging{Messaging} Document{Documents} Widget{Widgets} other{Other}}",
+  "@integrationCategory": {"placeholders": {"category": {"type": "String"}}}
 }

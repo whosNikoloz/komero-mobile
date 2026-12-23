@@ -2119,4 +2119,25 @@ class LRu extends L {
 
   @override
   String get viewPhoto => 'Посмотреть фото';
+
+  @override
+  String get notInOtherBranches => 'Нет в других филиалах';
+
+  @override
+  String integrationCategory(String category) {
+    String _temp0 = intl.Intl.selectLogic(category, {
+      'Accounting': 'Бухгалтерия',
+      'Payment': 'Платежи',
+      'Shipping': 'Доставка',
+      'Marketing': 'Маркетинг',
+      'Analytics': 'Аналитика',
+      'Storage': 'Хранилище файлов',
+      'Authentication': 'Вход покупателей',
+      'Messaging': 'Сообщения',
+      'Document': 'Документы',
+      'Widget': 'Виджеты',
+      'other': 'Другое',
+    });
+    return '$_temp0';
+  }
 }

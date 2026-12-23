@@ -11,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/select.dart';
+import 'product_search_field.dart';
 import 'inventory_screen.dart'
     show
         locationsProvider,
@@ -279,16 +280,8 @@ class _ProductPicker extends ConsumerStatefulWidget {
 }
 
 class _ProductPickerState extends ConsumerState<_ProductPicker> {
-  final _query = TextEditingController();
-
   List<Product> _results = const [];
   bool _busy = false;
-
-  @override
-  void dispose() {
-    _query.dispose();
-    super.dispose();
-  }
 
   Future<void> _search(String term) async {
     if (term.trim().length < 2) {
@@ -320,24 +313,10 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
       height: MediaQuery.of(context).size.height * 0.6,
       child: Column(
         children: [
-          TextField(
-            controller: _query,
+          ProductSearchField(
             autofocus: true,
+            busy: _busy,
             onChanged: _search,
-            decoration: InputDecoration(
-              hintText: l.search,
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _busy
-                  ? const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : null,
-            ),
           ),
           const SizedBox(height: 12),
           Expanded(

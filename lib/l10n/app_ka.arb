@@ -777,7 +777,7 @@
   "countsEmpty": "აღწერა ჯერ არ არის",
   "countEmptyLines": "სია ჯერ ცარიელია",
   "countInProgress": "ამ ფილიალს უკვე აქვს მიმდინარე აღწერა",
-  "expectedQty": "მოსალოდნელი",
+  "expectedQty": "მოს.",
   "difference": "სხვაობა",
   "notCounted": "არ არის დათვლილი",
   "onlyDifferences": "მხოლოდ სხვაობები",
@@ -812,5 +812,8 @@
   "deleteStockPhotoConfirm": "წავშალოთ ეს საწყობის ფოტო?",
   "stockPhotoLimit": "პროდუქტს მაქსიმუმ {max} საწყობის ფოტო შეიძლება ჰქონდეს.",
   "@stockPhotoLimit": {"placeholders": {"max": {"type": "int"}}},
-  "viewPhoto": "ფოტოს ნახვა"
+  "viewPhoto": "ფოტოს ნახვა",
+  "notInOtherBranches": "სხვა ფილიალებში არ არის",
+  "integrationCategory": "{category, select, Accounting{ბუღალტერია} Payment{გადახდები} Shipping{მიტანა} Marketing{მარკეტინგი} Analytics{ანალიტიკა} Storage{ფაილების საცავი} Authentication{მომხმარებლის ავტორიზაცია} Messaging{შეტყობინებები} Document{დოკუმენტები} Widget{ვიჯეტები} other{სხვა}}",
+  "@integrationCategory": {"placeholders": {"category": {"type": "String"}}}
 }

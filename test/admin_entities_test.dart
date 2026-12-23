@@ -159,6 +159,21 @@ void main() {
       expect(i.isPrimary, isTrue);
     });
 
+    test('takes its name and category from the metadata entry', () {
+      final i = IntegrationStatus.fromJson(
+        {'integrationType': 51, 'category': 8},
+        {
+          'name': 'GoogleOAuth',
+          'displayName': 'Google OAuth',
+          'categoryName': 'Authentication',
+        },
+      );
+
+      expect(i.code, 'GoogleOAuth');
+      expect(i.name, 'Google OAuth');
+      expect(i.category, 'Authentication');
+    });
+
     test('an absent flag is off, not null', () {
       final i = IntegrationStatus.fromJson({'integrationType': 1});
 

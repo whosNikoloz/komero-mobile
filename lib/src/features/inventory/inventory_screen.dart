@@ -10,6 +10,7 @@ import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/excel.dart';
 import '../../models/inventory.dart';
+import '../../models/order.dart' show Paged;
 import '../../models/me.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
@@ -20,8 +21,8 @@ import 'excel_button.dart';
 import 'location_chip.dart';
 import 'movements_screen.dart';
 import 'paged_list.dart';
+import 'product_search_field.dart';
 import 'product_stock_sheet.dart';
-import 'scanner_screen.dart';
 import 'transfers_screen.dart';
 import '../auth/access.dart';
 
@@ -243,6 +244,38 @@ class InventoryScreen extends ConsumerStatefulWidget {
 class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   Timer? _debounce;
 
+  /// By product id. The stock table carries no prices, so they are read for
+  /// each page after it lands and never hold the numbers up.
+  final _prices = <String, ({num price, num? discount})>{};
+
+  Future<Paged<StockOverviewRow>> _withPrices(
+    Future<Paged<StockOverviewRow>> page,
+  ) async {
+    final rows = await page;
+
+    unawaited(_loadPrices([for (final row in rows.data) row.productId]));
+
+    return rows;
+  }
+
+  Future<void> _loadPrices(List<String> ids) async {
+    if (ids.isEmpty || !mounted) return;
+
+    try {
+      final products = await ref.read(productRepositoryProvider).byIds(ids);
+
+      if (!mounted) return;
+
+      setState(() {
+        for (final p in products) {
+          _prices[p.id] = (price: p.price, discount: p.discountPrice);
+        }
+      });
+    } catch (_) {
+      // The list is about stock; without prices it still answers that.
+    }
+  }
+
   @override
   void dispose() {
     _debounce?.cancel();
@@ -272,16 +305,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       onTitleTap: (titleContext) =>
           inventorySwitcher(titleContext, InventorySection.balances),
       actions: [
-        IconButton(
-          tooltip: l.scanBarcode,
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const ScannerScreen()));
-          },
-          icon: const Icon(Icons.qr_code_scanner),
-        ),
         if (ref.allowed(Perm.inventoryCount))
         IconButton(
           tooltip: l.invCounts,
@@ -321,14 +344,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              onChanged: _search,
-              decoration: InputDecoration(
-                hintText: l.search,
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-              ),
-            ),
+            child: ProductSearchField(onChanged: _search),
           ),
           const SizedBox(height: 10),
           FilterBar(
@@ -346,11 +362,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               // The filters are the identity of the list: change one and the
               // paging starts again rather than appending to the old rows.
               key: ValueKey('$query|${filter.name}|$locationId|$reload'),
-              fetch: (page) => repo.stockOverview(
-                search: query,
-                locationId: locationId,
-                status: filter.status,
-                page: page,
+              fetch: (page) => _withPrices(
+                repo.stockOverview(
+                  search: query,
+                  locationId: locationId,
+                  status: filter.status,
+                  page: page,
+                ),
               ),
               emptyMessage: l.noResults,
               emptyIcon: Icons.inventory_2_outlined,
@@ -363,6 +381,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               itemBuilder: (context, row) => _StockRow(
                 row: row,
                 locationId: locationId,
+                price: _prices[row.productId],
               ),
             ),
           ),
@@ -384,10 +403,14 @@ class _StockRow extends StatelessWidget {
   const _StockRow({
     required this.row,
     required this.locationId,
+    required this.price,
   });
 
   final StockOverviewRow row;
   final String? locationId;
+
+  /// Null until the page's prices land.
+  final ({num price, num? discount})? price;
 
   @override
   Widget build(BuildContext context) {
@@ -417,6 +440,8 @@ class _StockRow extends StatelessWidget {
         productId: row.productId,
         productName: row.name,
         sku: row.sku,
+        price: price?.price,
+        discountPrice: price?.discount,
         image: row.image,
       ),
       child: Padding(
@@ -453,6 +478,19 @@ class _StockRow extends StatelessWidget {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 3),
+                  // Fixed height, so the list does not jump when prices land.
+                  SizedBox(
+                    height: 20,
+                    child: switch (price) {
+                      final p? => ProductPriceText(
+                        price: p.price,
+                        discountPrice: p.discount,
+                        fontSize: 13,
+                      ),
+                      null => null,
+                    },
+                  ),
                 ],
               ),
             ),

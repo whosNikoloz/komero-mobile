@@ -296,7 +296,7 @@ class _SearchField extends StatelessWidget {
             )
           else
             _FieldAction(
-              icon: Icons.qr_code_scanner_rounded,
+              icon: Icons.photo_camera_outlined,
               label: l.scanBarcode,
               onTap: () {
                 HapticFeedback.lightImpact();

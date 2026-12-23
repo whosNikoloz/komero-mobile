@@ -812,5 +812,8 @@
   "deleteStockPhotoConfirm": "Удалить это фото со склада?",
   "stockPhotoLimit": "У товара может быть не более {max} фото со склада.",
   "@stockPhotoLimit": {"placeholders": {"max": {"type": "int"}}},
-  "viewPhoto": "Посмотреть фото"
+  "viewPhoto": "Посмотреть фото",
+  "notInOtherBranches": "Нет в других филиалах",
+  "integrationCategory": "{category, select, Accounting{Бухгалтерия} Payment{Платежи} Shipping{Доставка} Marketing{Маркетинг} Analytics{Аналитика} Storage{Хранилище файлов} Authentication{Вход покупателей} Messaging{Сообщения} Document{Документы} Widget{Виджеты} other{Другое}}",
+  "@integrationCategory": {"placeholders": {"category": {"type": "String"}}}
 }

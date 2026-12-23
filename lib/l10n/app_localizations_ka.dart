@@ -1990,7 +1990,7 @@ class LKa extends L {
   String get countInProgress => 'ამ ფილიალს უკვე აქვს მიმდინარე აღწერა';
 
   @override
-  String get expectedQty => 'მოსალოდნელი';
+  String get expectedQty => 'მოს.';
 
   @override
   String get difference => 'სხვაობა';
@@ -2101,4 +2101,25 @@ class LKa extends L {
 
   @override
   String get viewPhoto => 'ფოტოს ნახვა';
+
+  @override
+  String get notInOtherBranches => 'სხვა ფილიალებში არ არის';
+
+  @override
+  String integrationCategory(String category) {
+    String _temp0 = intl.Intl.selectLogic(category, {
+      'Accounting': 'ბუღალტერია',
+      'Payment': 'გადახდები',
+      'Shipping': 'მიტანა',
+      'Marketing': 'მარკეტინგი',
+      'Analytics': 'ანალიტიკა',
+      'Storage': 'ფაილების საცავი',
+      'Authentication': 'მომხმარებლის ავტორიზაცია',
+      'Messaging': 'შეტყობინებები',
+      'Document': 'დოკუმენტები',
+      'Widget': 'ვიჯეტები',
+      'other': 'სხვა',
+    });
+    return '$_temp0';
+  }
 }
