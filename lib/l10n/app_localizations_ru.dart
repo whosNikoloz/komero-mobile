@@ -534,10 +534,11 @@ class LRu extends L {
   String get reserved => 'Зарезервировано';
 
   @override
-  String get available => 'Доступно';
+  String get lowStock => 'Заканчивается';
 
   @override
-  String get lowStock => 'Заканчивается';
+  String get lowStockHint =>
+      'До этого количества товар считается «мало». Хранится на этом телефоне.';
 
   @override
   String get outOfStock => 'Нет в наличии';
@@ -992,6 +993,24 @@ class LRu extends L {
 
   @override
   String get sortNameAsc => 'Название А-Я';
+
+  @override
+  String get sortQuantityMost => 'Сначала больше';
+
+  @override
+  String get sortQuantityLeast => 'Сначала меньше';
+
+  @override
+  String get filterReserved => 'С резервом';
+
+  @override
+  String get filterNoPhoto => 'Без фото';
+
+  @override
+  String get filterActive => 'Активные';
+
+  @override
+  String get filterInactive => 'Отключённые';
 
   @override
   String get sortPriceLow => 'Цена: по возрастанию';
@@ -1883,7 +1902,7 @@ class LRu extends L {
   String get units => 'Единицы';
 
   @override
-  String get webShopSource => 'Склад веб-магазина';
+  String get webShopSource => 'Веб-склад';
 
   @override
   String get stockByBranch => 'Остатки по филиалам';

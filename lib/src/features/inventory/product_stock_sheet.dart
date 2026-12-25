@@ -127,6 +127,11 @@ class _ProductStockSheet extends ConsumerStatefulWidget {
 }
 
 class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
+  /// Two buttons share a row, so the label gets the width, not the padding.
+  static final _compact = OutlinedButton.styleFrom(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+  );
+
   List<ProductLocationStock>? _rows;
   Object? _error;
   StreamSubscription<List<ProductLocationStock>>? _sub;
@@ -372,7 +377,8 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
 
     // The web cover identifies the product; a shelf picture is the fallback,
     // never the cover itself.
-    final main = (_image ?? '').isNotEmpty ? _image : _stockPhotos.firstOrNull;
+    final hasCover = (_image ?? '').isNotEmpty;
+    final photos = [if (hasCover) _image!, ..._stockPhotos];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -385,12 +391,15 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
           Row(
             children: [
               GestureDetector(
-                onTap: mayPhotos && !_uploading ? _addPhoto : null,
+                // Looking only; adding one is the button below.
+                onTap: photos.isEmpty
+                    ? null
+                    : () => showPhotoViewer(context, photos),
                 child: Stack(
                   children: [
                     // Stands in for a product with no web image, which is the
                     // normal case for something only the warehouse sees.
-                    EntityThumb(path: main, size: 64),
+                    EntityThumb(path: photos.firstOrNull, size: 64),
                     if (_uploading)
                       Positioned.fill(
                         child: Container(
@@ -410,25 +419,6 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                           ),
                         ),
                       )
-                    else if (mayPhotos)
-                      Positioned(
-                        right: 3,
-                        bottom: 3,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: c.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            (main ?? '').isEmpty
-                                ? Icons.add_a_photo_outlined
-                                : Icons.add_rounded,
-                            size: 13,
-                            color: c.primaryForeground,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -464,14 +454,13 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
               ),
             ],
           ),
-          // Every picture of this product, web first, then the shelf ones —
-          // tap one to see it at full size. One alone is already on screen as
-          // the thumbnail above.
-          if (((_image ?? '').isEmpty ? 0 : 1) + _stockPhotos.length > 1) ...[
+          // The pictures after the one above; tapping any of them opens the
+          // whole set at full size.
+          if (photos.length > 1) ...[
             const SizedBox(height: 12),
             ProductPhotoStrip(
-              shopImages: [if ((_image ?? '').isNotEmpty) _image!],
-              stockPhotos: _stockPhotos,
+              shownAbove: photos.first,
+              stockPhotos: photos.sublist(1),
             ),
           ],
           if (mayPhotos || mayEdit) ...[
@@ -482,8 +471,12 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _uploading ? null : _addPhoto,
+                    style: _compact,
                     icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                    label: Text(l.addPhoto),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(l.photos, semanticsLabel: l.addPhoto),
+                    ),
                   ),
                 ),
                 if (mayPhotos && mayEdit) const SizedBox(width: 10),
@@ -492,7 +485,11 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                   child: OutlinedButton.icon(
                     onPressed: _edit,
                     icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: Text(l.editProduct),
+                    style: _compact,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(l.edit, semanticsLabel: l.editProduct),
+                    ),
                   ),
                 ),
               ],
@@ -500,36 +497,35 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
           ],
           const SizedBox(height: 14),
         ],
-        Row(
+        // The price drops to its own line when the two do not fit, rather than
+        // being cut: half a price is worse than none.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 6,
           children: [
-            Text(
-              '$total',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                height: 1,
-                color: c.text,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                l.available,
+            Text.rich(
+              TextSpan(
+                text: '${l.total}  ',
                 style: TextStyle(fontSize: 12, color: c.textMuted),
+                children: [
+                  TextSpan(
+                    text: '$total',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: c.text,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 12),
             if (_price case final price?)
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: ProductPriceText(
-                    price: price,
-                    discountPrice: _discountPrice,
-                    fontSize: 16,
-                  ),
-                ),
+              ProductPriceText(
+                price: price,
+                discountPrice: _discountPrice,
+                fontSize: 16,
               ),
           ],
         ),
@@ -570,7 +566,6 @@ class _BranchRow extends StatelessWidget {
 
     final detail = [
       l.locationKindLabel(row.kind),
-      if (row.isWebSource) l.webShopSource,
       if (!row.hasRow) l.notStockedHere,
       if (row.reservedQuantity > 0) '${l.reserved} ${row.reservedQuantity}',
     ].join('  ·  ');
@@ -587,7 +582,7 @@ class _BranchRow extends StatelessWidget {
                 children: [
                   Text(
                     row.locationName,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13.5,
@@ -598,7 +593,7 @@ class _BranchRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     detail,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11.5, color: c.textMuted),
                   ),

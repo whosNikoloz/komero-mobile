@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:komero_mobile/l10n/app_localizations.dart';
 import 'package:komero_mobile/src/core/prefs.dart';
 import 'package:komero_mobile/src/core/theme/app_theme.dart';
+import 'package:komero_mobile/src/core/theme/tokens.dart';
 import 'package:komero_mobile/src/features/inventory/branches_screen.dart';
 import 'package:komero_mobile/src/features/inventory/count_detail_screen.dart';
 import 'package:komero_mobile/src/features/inventory/location_chip.dart';
@@ -25,7 +26,7 @@ class _FakeLocations extends LocationRepository {
         for (final (id, name, quantity) in [
           ('l1', '1610000200 - პეკინი', 10),
           ('l2', '1610000100 - გლდანი მოლი', 4),
-          ('l3', '1610999900 - ორხევი', 27),
+          ('l3', '1610999900 - ორხევი, თენგიზ ჩანტლაძის I ჩიხი', 27),
           ('l4', 'ცარიელი', 0),
         ])
           ProductLocationStock.fromJson({
@@ -221,9 +222,20 @@ void main() {
     // The count, and the gap against what the branch holds.
     expect(find.text('8'), findsWidgets);
     expect(find.text('-2'), findsWidgets);
-    // The other branches that hold it, most first, without their ERP codes;
-    // not the one being counted, and not an empty one.
-    expect(find.text('27 ორხევი  ·  4 გლდანი მოლი'), findsOneWidget);
+    // Every other branch, most first, without its ERP code or address;
+    // an empty one says 0, and the one being counted is left out.
+    final others = find.text('27 ორხევი  ·  4 გლდანი მოლი  ·  0 ცარიელი');
+    expect(others, findsOneWidget);
+    // Plain, amber (5 or fewer) and red, as in the balances list.
+    final colours = tester.element(others).c;
+    final spans = (tester.widget<Text>(others).textSpan! as TextSpan).children!;
+    Color? colourOf(String text) => spans
+        .firstWhere((s) => (s as TextSpan).text == text)
+        .style
+        ?.color;
+    expect(colourOf('ორხევი'), isNull);
+    expect(colourOf('გლდანი მოლი'), colours.warning);
+    expect(colourOf('ცარიელი'), colours.error);
     expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
 
     // Search, then the clear button brings the line back.
@@ -364,5 +376,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('picked=-'), findsOneWidget);
+  });
+
+  test('a branch name drops its ERP code, and only that', () {
+    expect(branchName('1610000200 - პეკინი'), 'პეკინი');
+    expect(branchName('1610000200 – პეკინი'), 'პეკინი');
+    expect(branchName('პეკინი 7'), 'პეკინი 7');
+    expect(branchName('1610000200 - '), '1610000200 - ');
+
+    const raw = '1610000200 - პეკინი';
+    expect(StockLocation.fromJson({'name': raw}).name, 'პეკინი');
+    expect(
+      ProductLocationStock.fromJson({'locationName': raw}).locationName,
+      'პეკინი',
+    );
+    final move = StockTransfer.fromJson({
+      'fromLocationName': raw,
+      'toLocationName': null,
+    });
+    expect(move.fromLocationName, 'პეკინი');
+    expect(move.toLocationName, isNull);
   });
 }

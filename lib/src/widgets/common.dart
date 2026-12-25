@@ -836,7 +836,6 @@ class ProductPriceText extends StatelessWidget {
     final shown = Text(
       money(onSale ? discountPrice! : price, locale: tag),
       maxLines: 1,
-      overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: onSale ? fontSize + 2 : fontSize,
         fontWeight: onSale ? FontWeight.w700 : FontWeight.w600,
@@ -845,18 +844,25 @@ class ProductPriceText extends StatelessWidget {
       ),
     );
 
-    if (!onSale) return shown;
+    // Shrinks to fit rather than ending in dots: a price missing its last
+    // digits reads as another price.
+    Widget fit(Widget child) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: child,
+    );
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(child: shown),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
+    if (!onSale) return fit(shown);
+
+    return fit(
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          shown,
+          const SizedBox(width: 6),
+          Text(
             money(price, locale: tag),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               // The old price has to stay readable to be worth printing, so
               // it trails the sale price by a step, not by a whole size.
@@ -868,8 +874,8 @@ class ProductPriceText extends StatelessWidget {
               decorationColor: c.textMuted,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -892,11 +898,15 @@ class ProductPhotoStrip extends StatelessWidget {
     super.key,
     this.shopImages = const [],
     this.stockPhotos = const [],
+    this.shownAbove,
     this.size = 56,
   });
 
   final List<String> shopImages;
   final List<String> stockPhotos;
+
+  /// A picture already on screen: not drawn again, but first in the viewer.
+  final String? shownAbove;
   final double size;
 
   @override
@@ -913,29 +923,38 @@ class ProductPhotoStrip extends StatelessWidget {
         itemCount: all.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, n) => GestureDetector(
-          onTap: () => showPhotoViewer(context, all, initialIndex: n),
+          onTap: () => showPhotoViewer(
+            context,
+            [?shownAbove, ...all],
+            initialIndex: shownAbove == null ? n : n + 1,
+          ),
           child: Stack(
             children: [
               EntityThumb(path: all[n], size: size),
               if (n >= shopImages.length)
                 Positioned(
                   left: 3,
+                  right: 3,
                   bottom: 3,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.overlay.withValues(alpha: 0.72),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      context.l.stockPhotoBadge,
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: c.onOverlay,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.bottomLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.overlay.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        context.l.stockPhotoBadge,
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: c.onOverlay,
+                        ),
                       ),
                     ),
                   ),

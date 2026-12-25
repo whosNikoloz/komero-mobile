@@ -514,19 +514,14 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     // pinned action, and disposed when the sheet closes.
     final draft = _StatusDraft(widget.order, preset);
 
-    final _StatusUpdate? result;
-
-    try {
-      result = await showKomeroSheet<_StatusUpdate>(
-        context,
-        title: title,
-        subtitle: l.orderNumber(widget.order.orderNumber ?? widget.order.id),
-        builder: (_) => _StatusFields(draft: draft),
-        actions: [_StatusSubmit(draft: draft, label: title)],
-      );
-    } finally {
-      draft.dispose();
-    }
+    final result = await showKomeroSheet<_StatusUpdate>(
+      context,
+      onClosed: draft.dispose,
+      title: title,
+      subtitle: l.orderNumber(widget.order.orderNumber ?? widget.order.id),
+      builder: (_) => _StatusFields(draft: draft),
+      actions: [_StatusSubmit(draft: draft, label: title)],
+    );
 
     if (result == null) return;
 

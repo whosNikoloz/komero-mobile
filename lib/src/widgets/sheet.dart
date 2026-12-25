@@ -13,6 +13,9 @@ import '../l10n_ext.dart';
 ///  * the bottom safe area, so actions clear the home indicator,
 ///  * a scrollable body with the actions pinned, so a long sheet still works
 ///    on a short screen.
+///
+/// Dispose controllers the sheet uses in [onClosed], never after awaiting this:
+/// the answer comes back while the sheet is still sliding away and drawing them.
 Future<T?> showKomeroSheet<T>(
   BuildContext context, {
   required String title,
@@ -20,6 +23,7 @@ Future<T?> showKomeroSheet<T>(
   required Widget Function(BuildContext context) builder,
   List<Widget> actions = const [],
   bool isDismissible = true,
+  VoidCallback? onClosed,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -27,13 +31,39 @@ Future<T?> showKomeroSheet<T>(
     isDismissible: isDismissible,
     enableDrag: isDismissible,
     useSafeArea: true,
-    builder: (context) => _KomeroSheet(
-      title: title,
-      subtitle: subtitle,
-      actions: actions,
-      child: Builder(builder: builder),
+    builder: (context) => OnUnmount(
+      onUnmount: onClosed,
+      child: _KomeroSheet(
+        title: title,
+        subtitle: subtitle,
+        actions: actions,
+        child: Builder(builder: builder),
+      ),
     ),
   );
+}
+
+/// Runs [onUnmount] once [child] has really left the screen, close animation
+/// included.
+class OnUnmount extends StatefulWidget {
+  const OnUnmount({super.key, required this.onUnmount, required this.child});
+
+  final VoidCallback? onUnmount;
+  final Widget child;
+
+  @override
+  State<OnUnmount> createState() => _OnUnmountState();
+}
+
+class _OnUnmountState extends State<OnUnmount> {
+  @override
+  void dispose() {
+    widget.onUnmount?.call();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _KomeroSheet extends StatelessWidget {
@@ -104,7 +134,7 @@ class _KomeroSheet extends StatelessWidget {
             if (actions.isNotEmpty)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + media.padding.bottom),
                 decoration: BoxDecoration(
                   color: c.card,
                   border: Border(top: BorderSide(color: c.border)),
@@ -213,40 +243,37 @@ Future<String?> promptSheet(
   final controller = TextEditingController();
   final l = context.l;
 
-  try {
-    return await showKomeroSheet<String>(
-      context,
-      title: title,
-      subtitle: message,
-      builder: (context) => TextField(
-        controller: controller,
-        autofocus: true,
-        maxLines: maxLines,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(labelText: label),
+  return showKomeroSheet<String>(
+    context,
+    onClosed: controller.dispose,
+    title: title,
+    subtitle: message,
+    builder: (context) => TextField(
+      controller: controller,
+      autofocus: true,
+      maxLines: maxLines,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: InputDecoration(labelText: label),
+    ),
+    actions: [
+      Builder(
+        builder: (context) => FilledButton(
+          onPressed: () => Navigator.pop(context, controller.text.trim()),
+          style: destructive
+              ? FilledButton.styleFrom(
+                  backgroundColor: context.c.error,
+                  foregroundColor: context.c.primaryForeground,
+                )
+              : null,
+          child: Text(confirmLabel),
+        ),
       ),
-      actions: [
-        Builder(
-          builder: (context) => FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            style: destructive
-                ? FilledButton.styleFrom(
-                    backgroundColor: context.c.error,
-                    foregroundColor: context.c.primaryForeground,
-                  )
-                : null,
-            child: Text(confirmLabel),
-          ),
+      Builder(
+        builder: (context) => OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
         ),
-        Builder(
-          builder: (context) => OutlinedButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l.cancel),
-          ),
-        ),
-      ],
-    );
-  } finally {
-    controller.dispose();
-  }
+      ),
+    ],
+  );
 }

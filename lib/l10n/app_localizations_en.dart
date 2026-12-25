@@ -526,10 +526,11 @@ class LEn extends L {
   String get reserved => 'Reserved';
 
   @override
-  String get available => 'Available';
+  String get lowStock => 'Low stock';
 
   @override
-  String get lowStock => 'Low stock';
+  String get lowStockHint =>
+      'Up to this many units counts as low. Saved on this phone.';
 
   @override
   String get outOfStock => 'Out of stock';
@@ -983,6 +984,24 @@ class LEn extends L {
 
   @override
   String get sortNameAsc => 'Name A-Z';
+
+  @override
+  String get sortQuantityMost => 'Most first';
+
+  @override
+  String get sortQuantityLeast => 'Least first';
+
+  @override
+  String get filterReserved => 'Reserved';
+
+  @override
+  String get filterNoPhoto => 'No photo';
+
+  @override
+  String get filterActive => 'Active';
+
+  @override
+  String get filterInactive => 'Inactive';
 
   @override
   String get sortPriceLow => 'Price: low to high';
@@ -1866,7 +1885,7 @@ class LEn extends L {
   String get units => 'Units';
 
   @override
-  String get webShopSource => 'Web shop stock';
+  String get webShopSource => 'Web stock';
 
   @override
   String get stockByBranch => 'Stock by branch';

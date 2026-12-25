@@ -392,30 +392,33 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
 
     return showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.addVideo),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.url,
-          decoration: InputDecoration(
-            labelText: l.videoLink,
-            hintText: l.videoLinkHint,
+      builder: (dialogContext) => OnUnmount(
+        onUnmount: controller.dispose,
+        child: AlertDialog(
+          title: Text(l.addVideo),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            decoration: InputDecoration(
+              labelText: l.videoLink,
+              hintText: l.videoLinkHint,
+            ),
+            onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
           ),
-          onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+              child: Text(l.done),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: Text(l.done),
-          ),
-        ],
       ),
-    ).whenComplete(controller.dispose);
+    );
   }
 
   void _removeAt(int index) {

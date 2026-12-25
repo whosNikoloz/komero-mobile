@@ -13,6 +13,7 @@ import 'package:komero_mobile/src/features/dashboard/dashboard_screen.dart'
     show meProvider;
 import 'package:komero_mobile/src/features/inventory/product_stock_sheet.dart';
 import 'package:komero_mobile/src/models/inventory.dart';
+import 'package:komero_mobile/src/models/me.dart';
 import 'package:komero_mobile/src/models/product.dart';
 import 'package:komero_mobile/src/widgets/common.dart';
 
@@ -21,7 +22,17 @@ class _FakeLocations extends LocationRepository {
 
   @override
   Stream<List<ProductLocationStock>> forProductLive(String productId) =>
-      Stream.value(const []);
+      Stream.value([
+        ProductLocationStock.fromJson(const {
+          'locationId': 'b1',
+          'locationName': '1610999900 - ორხევი, თბილისი',
+          'kind': 0,
+          'isWebSource': true,
+          'hasRow': true,
+          'quantity': 72,
+          'availableQuantity': 72,
+        }),
+      ]);
 }
 
 class _FakeProducts extends ProductRepository {
@@ -88,5 +99,71 @@ void main() {
     );
     expect(shown.price, 1299.99);
     expect(shown.discountPrice, 1099.99);
+  });
+
+  // A client's phone: enlarged system font, narrow screen, three-button
+  // navigation. The price was cut and the last button sat under the bar.
+  testWidgets('large font on a narrow phone cuts nothing', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    tester.view.padding = const FakeViewPadding(bottom: 144);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 144);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          meProvider.overrideWith(
+            (ref) => Stream.value(
+              Me.fromJson(const {
+                'userId': 'u1',
+                'tenant': {'tenantId': 't1', 'role': 'Owner'},
+              }),
+            ),
+          ),
+          locationRepositoryProvider.overrideWithValue(_FakeLocations()),
+          productRepositoryProvider.overrideWithValue(_FakeProducts()),
+        ],
+        child: MaterialApp(
+          theme: komeroLightTheme,
+          locale: const Locale('ka'),
+          supportedLocales: kSupportedLocales,
+          localizationsDelegates: L.localizationsDelegates,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showProductStockSheet(
+                  context,
+                  productId: 'p1',
+                  productName: 'Chopper',
+                  stockPhotos: const ['/a.jpg', '/b.jpg'],
+                  sku: '8430852115294',
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getBottomLeft(find.byType(OutlinedButton).last).dy,
+      lessThanOrEqualTo(780 - 48),
+    );
+    expect(find.byType(OutlinedButton), findsNWidgets(3));
+
+    // Two shelf pictures: one up top, the other below it, no plus on either.
+    // A tap looks at them, it does not offer to add another.
+    expect(find.byType(EntityThumb), findsNWidgets(2));
+    expect(find.byIcon(Icons.add_a_photo_outlined), findsOneWidget);
+    await tester.tap(find.byType(EntityThumb).first);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(PageView), findsOneWidget);
   });
 }

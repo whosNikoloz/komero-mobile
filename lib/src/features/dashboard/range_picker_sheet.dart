@@ -23,43 +23,40 @@ Future<StatsRange?> showStatsRangeSheet(
   final l = context.l;
   final draft = ValueNotifier<_Draft>(_Draft(current.from, current.to));
 
-  try {
-    final picked = await showKomeroSheet<StatsRange>(
-      context,
-      title: l.customRange,
-      builder: (_) => _RangeCalendar(draft: draft),
-      actions: [
-        Builder(
-          builder: (sheetContext) => ValueListenableBuilder<_Draft>(
-            valueListenable: draft,
-            builder: (_, value, _) => FilledButton(
-              // Half a range cannot be applied, so the button goes quiet on
-              // one endpoint rather than closing on a period nobody picked.
-              onPressed: value.end == null
-                  ? null
-                  : () => Navigator.pop(
-                      sheetContext,
-                      StatsRange.custom(value.start, value.end!),
-                    ),
-              child: Text(l.apply),
-            ),
+  final picked = await showKomeroSheet<StatsRange>(
+    context,
+    onClosed: draft.dispose,
+    title: l.customRange,
+    builder: (_) => _RangeCalendar(draft: draft),
+    actions: [
+      Builder(
+        builder: (sheetContext) => ValueListenableBuilder<_Draft>(
+          valueListenable: draft,
+          builder: (_, value, _) => FilledButton(
+            // Half a range cannot be applied, so the button goes quiet on
+            // one endpoint rather than closing on a period nobody picked.
+            onPressed: value.end == null
+                ? null
+                : () => Navigator.pop(
+                    sheetContext,
+                    StatsRange.custom(value.start, value.end!),
+                  ),
+            child: Text(l.apply),
           ),
         ),
-        Builder(
-          builder: (sheetContext) => OutlinedButton(
-            onPressed: () => Navigator.pop(sheetContext),
-            child: Text(l.cancel),
-          ),
+      ),
+      Builder(
+        builder: (sheetContext) => OutlinedButton(
+          onPressed: () => Navigator.pop(sheetContext),
+          child: Text(l.cancel),
         ),
-      ],
-    );
+      ),
+    ],
+  );
 
-    if (picked != null) HapticFeedback.selectionClick();
+  if (picked != null) HapticFeedback.selectionClick();
 
-    return picked;
-  } finally {
-    draft.dispose();
-  }
+  return picked;
 }
 
 /// A named distance back from today, both ends counted: "1 day" is yesterday

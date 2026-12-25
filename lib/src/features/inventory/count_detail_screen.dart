@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
+import '../../core/prefs.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
@@ -508,17 +509,27 @@ class _CountLineRow extends StatelessWidget {
   }
 }
 
-/// Where else the product is: "4 Gldani Mall · 27 Orkhevi". The number leads,
-/// so a long branch name is what gets cut and never the quantity.
-class _OtherBranches extends StatelessWidget {
+/// What every other branch has: "27 Orkhevi · 0 Pekini". A zero is said, not
+/// left out: a missing branch reads as an error. The most units come first, and
+/// the number leads, so a long name is what gets cut and never the quantity.
+class _OtherBranches extends ConsumerWidget {
   const _OtherBranches({required this.branches, required this.locationId});
 
   final Future<List<ProductLocationStock>> branches;
   final String? locationId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
+    final lowStock = ref.watch(prefsProvider.select((p) => p.lowStock));
+
+    // The balances list's colours: red for none, amber up to the low line.
+    Color? alarm(int units) => units <= 0
+        ? c.error
+        : units <= lowStock
+        ? c.warning
+        : null;
+
     final muted = TextStyle(fontSize: 11.5, height: 1.2, color: c.textMuted);
 
     // Fixed height: a row that grew when its answer landed would move the
@@ -532,13 +543,11 @@ class _OtherBranches extends StatelessWidget {
 
           if (rows == null) return const SizedBox.shrink();
 
-          final held =
-              rows
-                  .where((r) => r.locationId != locationId && r.quantity > 0)
-                  .toList()
+          final others =
+              rows.where((r) => r.locationId != locationId).toList()
                 ..sort((a, b) => b.quantity.compareTo(a.quantity));
 
-          if (held.isEmpty) {
+          if (others.isEmpty) {
             return Text(
               context.l.notInOtherBranches,
               maxLines: 1,
@@ -550,22 +559,19 @@ class _OtherBranches extends StatelessWidget {
           return Text.rich(
             TextSpan(
               children: [
-                for (final (i, r) in held.indexed) ...[
+                for (final (i, r) in others.indexed) ...[
                   if (i > 0) const TextSpan(text: '  ·  '),
                   TextSpan(
                     text: '${r.quantity} ',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: c.textSecondary,
+                      color: alarm(r.quantity) ?? c.textSecondary,
                     ),
                   ),
-                  // Shops prefix branches with an ERP code ("1610000100 - "),
-                  // which would eat the whole line.
+                  // The address after the comma would push the next one out.
                   TextSpan(
-                    text: r.locationName.replaceFirst(
-                      RegExp(r'^\d+\s*-\s*'),
-                      '',
-                    ),
+                    text: r.locationName.split(',').first,
+                    style: TextStyle(color: alarm(r.quantity)),
                   ),
                 ],
               ],

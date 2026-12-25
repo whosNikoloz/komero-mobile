@@ -432,7 +432,9 @@ final orderAlertsProvider = Provider<void>((ref) {
 final lowStockAlertProvider = FutureProvider<int>((ref) async {
   final push = await ref.watch(pushServiceProvider.future);
   final l = await ref.watch(notifStringsProvider.future);
-  final low = await ref.watch(stockRepositoryProvider).lowStock(threshold: 5);
+  final low = await ref.watch(stockRepositoryProvider).lowStock(
+    threshold: await PrefsController.storedLowStock(),
+  );
 
   if (low.isNotEmpty) {
     await push.showLowStock(

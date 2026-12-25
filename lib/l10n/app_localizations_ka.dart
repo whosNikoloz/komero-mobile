@@ -524,13 +524,14 @@ class LKa extends L {
   String get onHand => 'ნაშთი';
 
   @override
-  String get reserved => 'დაჯავშნული';
-
-  @override
-  String get available => 'ხელმისაწვდომი';
+  String get reserved => 'ჯავშანი';
 
   @override
   String get lowStock => 'მცირე მარაგი';
+
+  @override
+  String get lowStockHint =>
+      'ამ რაოდენობამდე პროდუქტი „მცირედ“ ითვლება. ინახება ამ ტელეფონში.';
 
   @override
   String get outOfStock => 'ამოიწურა';
@@ -542,13 +543,13 @@ class LKa extends L {
   String get allStock => 'მთელი მარაგი';
 
   @override
-  String get adjustStock => 'მარაგის კორექტირება';
+  String get adjustStock => 'ნაშთის შეცვლა';
 
   @override
-  String get receiveStock => 'მარაგის მიღება';
+  String get receiveStock => 'მიღება';
 
   @override
-  String get countStock => 'მარაგის აღრიცხვა';
+  String get countStock => 'აღრიცხვა';
 
   @override
   String get newQuantity => 'ახალი რაოდენობა';
@@ -578,7 +579,7 @@ class LKa extends L {
   String get reasonTheft => 'დაიკარგა ან მოიპარეს';
 
   @override
-  String get reasonCorrection => 'აღრიცხვის შესწორება';
+  String get reasonCorrection => 'შესწორება';
 
   @override
   String get stockUpdated => 'მარაგი განახლდა';
@@ -601,7 +602,7 @@ class LKa extends L {
   String get webSource => 'ყიდის ონლაინ';
 
   @override
-  String get transferStock => 'მარაგის გადატანა';
+  String get transferStock => 'გადატანა';
 
   @override
   String get transferFrom => 'საიდან';
@@ -674,7 +675,7 @@ class LKa extends L {
   String get addNew => 'ახლის დამატება';
 
   @override
-  String get edit => 'რედაქტირება';
+  String get edit => 'შეცვლა';
 
   @override
   String get delete => 'წაშლა';
@@ -985,6 +986,24 @@ class LKa extends L {
 
   @override
   String get sortNameAsc => 'სახელი ა-ჰ';
+
+  @override
+  String get sortQuantityMost => 'ჯერ მეტი';
+
+  @override
+  String get sortQuantityLeast => 'ჯერ ცოტა';
+
+  @override
+  String get filterReserved => 'ჯავშნით';
+
+  @override
+  String get filterNoPhoto => 'უფოტო';
+
+  @override
+  String get filterActive => 'აქტიური';
+
+  @override
+  String get filterInactive => 'გამორთული';
 
   @override
   String get sortPriceLow => 'ფასი: ზრდადობით';
@@ -1843,7 +1862,7 @@ class LKa extends L {
   String get bulkMoreActions => 'სხვა ქმედებები';
 
   @override
-  String get invBalances => 'მარაგის ნაშთები';
+  String get invBalances => 'ნაშთები';
 
   @override
   String get invMovements => 'მოძრაობა';
@@ -1867,13 +1886,13 @@ class LKa extends L {
   String get units => 'ერთეული';
 
   @override
-  String get webShopSource => 'ვებ-მაღაზიის მარაგი';
+  String get webShopSource => 'ვებ-მარაგი';
 
   @override
-  String get stockByBranch => 'ნაშთები ფილიალებში';
+  String get stockByBranch => 'ნაშთები';
 
   @override
-  String get notStockedHere => 'აქ არასდროს ყოფილა';
+  String get notStockedHere => 'არ ყოფილა';
 
   @override
   String branchUnits(int count) {
@@ -1996,7 +2015,7 @@ class LKa extends L {
   String get difference => 'სხვაობა';
 
   @override
-  String get notCounted => 'არ არის დათვლილი';
+  String get notCounted => 'დაუთვლელი';
 
   @override
   String get onlyDifferences => 'მხოლოდ სხვაობები';

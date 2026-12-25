@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:komero_mobile/l10n/app_localizations.dart';
 import 'package:komero_mobile/src/core/prefs.dart';
@@ -44,6 +45,8 @@ class _FakeInventory extends InventoryRepository {
     String? search,
     String? locationId,
     StockStatusFilter status = StockStatusFilter.all,
+    StockListFilter filter = const StockListFilter(),
+    int lowStock = kDefaultLowStock,
     int page = 1,
     int pageSize = 50,
   }) async =>
@@ -224,6 +227,7 @@ void main() {
   });
 
   testWidgets('inventory list renders with pictures and SKUs', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
@@ -297,6 +301,33 @@ void main() {
     final price = tester.widget<ProductPriceText>(find.byType(ProductPriceText));
     expect(price.price, 1299.99);
     expect(price.discountPrice, 1099.99);
+
+    // The filter sheet: pick a range, and the list says it is filtered.
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('რაოდენობა').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1-10'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('1 ფილტრი'), findsOneWidget);
+
+    // The low line is changed in the same sheet, is no filter, and is kept.
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('<= 5'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, '5'), '12');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('1 ფილტრი'), findsOneWidget);
+    expect(await PrefsController.storedLowStock(), 12);
   });
 
   testWidgets('settings renders', (tester) async {

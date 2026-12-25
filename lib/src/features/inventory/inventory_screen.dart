@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/prefs.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/excel.dart';
@@ -23,6 +24,7 @@ import 'movements_screen.dart';
 import 'paged_list.dart';
 import 'product_search_field.dart';
 import 'product_stock_sheet.dart';
+import 'stock_filter_sheet.dart';
 import 'transfers_screen.dart';
 import '../auth/access.dart';
 
@@ -43,6 +45,11 @@ enum StockFilter {
 // reset when the shell unmounts on sign-out — they must not carry over into
 // the next store, whose locations are different rows entirely.
 final stockFilterProvider = StateProvider.autoDispose((_) => StockFilter.all);
+
+/// Brand, category, quantity and the rest, from the filter sheet.
+final stockListFilterProvider = StateProvider.autoDispose<StockListFilter>(
+  (_) => const StockListFilter(),
+);
 
 /// The branch every inventory screen is looking at. null = every location
 /// pooled, which is also what the pre-locations API returns.
@@ -296,6 +303,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final l = context.l;
     final filter = ref.watch(stockFilterProvider);
     final query = ref.watch(stockSearchProvider);
+    final detail = ref.watch(stockListFilterProvider);
+    final lowStock = ref.watch(prefsProvider.select((p) => p.lowStock));
     final locationId = ref.watch(selectedLocationProvider);
     final reload = ref.watch(stockReloadProvider);
     final repo = ref.watch(inventoryRepositoryProvider);
@@ -316,15 +325,19 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           },
           icon: const Icon(Icons.fact_check_outlined),
         ),
-        if (ref.allowed(Perm.inventoryExport))
+        // Gone while the filter is one the export cannot repeat: a file with
+        // more in it than the list shows is worse than no button.
+        if (ref.allowed(Perm.inventoryExport) && detail.serverCanAnswer)
         InventoryExcelButton(
           entity: InventoryExcel.stock,
           request: () => {
             if (query.isNotEmpty) 'search': query,
             'locationId': locationId,
+            'categoryId': ?detail.categoryIds.firstOrNull,
+            'brandId': ?detail.brandIds.firstOrNull,
             'status': filter.status.wire,
             if (filter == StockFilter.low)
-              'threshold': InventoryRepository.lowStockThreshold,
+              'threshold': lowStock,
           },
         ),
         if (ref.allowed(Perm.inventoryTransfer))
@@ -343,8 +356,32 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: ProductSearchField(onChanged: _search),
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+            child: Row(
+              children: [
+                Expanded(child: ProductSearchField(onChanged: _search)),
+                IconButton(
+                  tooltip: l.filters,
+                  onPressed: () async {
+                    final next = await showStockFilterSheet(
+                      context,
+                      current: detail,
+                    );
+
+                    if (next != null && mounted) {
+                      ref.read(stockListFilterProvider.notifier).state = next;
+                    }
+                  },
+                  icon: Badge(
+                    isLabelVisible: detail.activeCount > 0,
+                    label: Text('${detail.activeCount}'),
+                    backgroundColor: context.c.primary,
+                    textColor: context.c.primaryForeground,
+                    child: const Icon(Icons.tune),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           FilterBar(
@@ -356,17 +393,44 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             onSelect: (i) => ref.read(stockFilterProvider.notifier).state =
                 StockFilter.values[i],
           ),
-          const SizedBox(height: 8),
+          if (detail.activeCount > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.activeFilters(detail.activeCount),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.c.textSecondary,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(stockListFilterProvider.notifier).state =
+                            StockListFilter(sort: detail.sort),
+                    child: Text(l.clearAll),
+                  ),
+                ],
+              ),
+            )
+          else
+            const SizedBox(height: 8),
           Expanded(
             child: PagedList<StockOverviewRow>(
               // The filters are the identity of the list: change one and the
               // paging starts again rather than appending to the old rows.
-              key: ValueKey('$query|${filter.name}|$locationId|$reload'),
+              // The low line only changes which rows come back for "low".
+              key: ValueKey('$query|${filter.name}|${filter == StockFilter.low ? lowStock : ''}|$locationId|${detail.key}|$reload'),
               fetch: (page) => _withPrices(
                 repo.stockOverview(
                   search: query,
                   locationId: locationId,
                   status: filter.status,
+                  filter: detail,
+                  lowStock: lowStock,
                   page: page,
                 ),
               ),
@@ -381,6 +445,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               itemBuilder: (context, row) => _StockRow(
                 row: row,
                 locationId: locationId,
+                lowStock: lowStock,
                 price: _prices[row.productId],
               ),
             ),
@@ -403,11 +468,13 @@ class _StockRow extends StatelessWidget {
   const _StockRow({
     required this.row,
     required this.locationId,
+    required this.lowStock,
     required this.price,
   });
 
   final StockOverviewRow row;
   final String? locationId;
+  final int lowStock;
 
   /// Null until the page's prices land.
   final ({num price, num? discount})? price;
@@ -422,7 +489,7 @@ class _StockRow extends StatelessWidget {
     final reserved = cell?.reserved ?? row.reserved;
 
     final isOut = available <= 0;
-    final isLow = !isOut && available <= InventoryRepository.lowStockThreshold;
+    final isLow = !isOut && available <= lowStock;
     final colour = isOut ? c.error : (isLow ? c.warning : c.text);
 
     // Reserved is only worth saying when something is actually promised away.
@@ -509,7 +576,7 @@ class _StockRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  isOut ? l.outOfStock : (isLow ? l.lowStock : l.available),
+                  isOut ? l.outOfStock : (isLow ? l.lowStock : l.inStock),
                   style: TextStyle(
                     fontSize: 11,
                     height: 1.2,

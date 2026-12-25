@@ -66,6 +66,14 @@ void main() {
 
     final low = await repo.stockOverview(status: StockStatusFilter.low);
     expect([for (final r in low.data) r.productId], ['few']);
+    expect(api.queries.last['threshold'], 5);
+
+    final wider = await repo.stockOverview(
+      status: StockStatusFilter.low,
+      lowStock: 12,
+    );
+    expect([for (final r in wider.data) r.productId], ['few', 'spread']);
+    expect(api.queries.last['threshold'], 12);
   });
 
   test('with a branch picked, the server\'s answer stands', () async {
@@ -77,5 +85,60 @@ void main() {
 
     expect(out.data.single.productId, 'elsewhere');
     expect(api.queries.single['locationId'], 'l1');
+  });
+
+  test('a quantity range and a sort go by the number the row shows', () async {
+    final api = _FakeApi([
+      _row('a', [5, 20]),
+      _row('b', [1, 1]),
+      _row('c', [9, 0]),
+      _row('d', [0, 7]),
+    ]);
+    final repo = InventoryRepository(api);
+    const filter = StockListFilter(
+      minQuantity: 2,
+      maxQuantity: 10,
+      sort: StockListSort.most,
+    );
+
+    final total = await repo.stockOverview(filter: filter);
+    expect([for (final r in total.data) r.productId], ['c', 'd', 'b']);
+
+    final branch = await repo.stockOverview(filter: filter, locationId: 'l0');
+    expect([for (final r in branch.data) r.productId], ['c', 'a']);
+  });
+
+  test('one brand is the server\'s to answer, several are merged', () async {
+    final api = _FakeApi([
+      _row('a', [5]),
+    ]);
+    final repo = InventoryRepository(api);
+
+    await repo.stockOverview(filter: const StockListFilter(brandIds: ['x']));
+    expect(api.queries.single['brandId'], 'x');
+    expect(api.queries.single['pageSize'], 50);
+
+    api.queries.clear();
+    final both = await repo.stockOverview(
+      filter: const StockListFilter(brandIds: ['x', 'y'], categoryIds: ['k']),
+    );
+    expect([for (final q in api.queries) q['brandId']], ['x', 'y']);
+    expect(api.queries.every((q) => q['categoryId'] == 'k'), isTrue);
+    expect(both.total, 1);
+  });
+
+  test('a later page never comes from another filter\'s rows', () async {
+    final api = _FakeApi([
+      for (var i = 0; i < 60; i++) _row('p$i', [i]),
+    ]);
+    final repo = InventoryRepository(api);
+    const wide = StockListFilter(minQuantity: 0);
+
+    await repo.stockOverview(filter: wide);
+    await repo.stockOverview(filter: const StockListFilter(maxQuantity: 3));
+
+    final second = await repo.stockOverview(filter: wide, page: 2);
+    expect(second.total, 60);
+    expect(second.data, hasLength(10));
   });
 }

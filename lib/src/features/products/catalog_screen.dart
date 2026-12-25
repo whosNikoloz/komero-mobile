@@ -295,6 +295,12 @@ Future<bool?> showCatalogEditor(
 
   return showKomeroSheet<bool>(
     context,
+    onClosed: () {
+      name.dispose();
+      parent.dispose();
+      translations.dispose();
+      defaultName.dispose();
+    },
     title: existing == null ? l.addNew : l.edit,
     subtitle: kind.title(l),
     builder: (_) => Column(
@@ -332,15 +338,7 @@ Future<bool?> showCatalogEditor(
         translations: translations,
       ),
     ],
-  ).whenComplete(() {
-    parent.dispose();
-    translations.dispose();
-    defaultName.dispose();
-    // Deliberately not disposing `name`: the sheet is still playing its
-    // close animation when this runs, and the TextField it drives rebuilds
-    // once more on the way out — disposing here threw "a
-    // TextEditingController was used after being disposed".
-  });
+  );
 }
 
 /// The record's name, in whichever language the bar above it has selected.

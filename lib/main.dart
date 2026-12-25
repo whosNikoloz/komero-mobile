@@ -95,6 +95,10 @@ Future<void> _startCrashReporting() async {
 /// above any route's context.
 final _navigatorKey = GlobalKey<NavigatorState>();
 
+/// The phone's own font size is followed up to here. Past it the dense rows
+/// (stock, orders) stop fitting a phone and start losing numbers.
+const kMaxTextScale = 1.3;
+
 class KomeroApp extends ConsumerWidget {
   const KomeroApp({super.key});
 
@@ -147,6 +151,10 @@ class KomeroApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: kMaxTextScale,
+        child: child!,
+      ),
       // Outside the gate, so a sign-in link that arrives while the app is
       // locked is held rather than lost; inside it, PairSignInOverlay is what
       // actually spends the code, which keeps that behind the lock.

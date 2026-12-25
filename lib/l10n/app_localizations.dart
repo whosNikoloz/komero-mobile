@@ -1041,17 +1041,17 @@ abstract class L {
   /// **'Reserved'**
   String get reserved;
 
-  /// No description provided for @available.
-  ///
-  /// In en, this message translates to:
-  /// **'Available'**
-  String get available;
-
   /// No description provided for @lowStock.
   ///
   /// In en, this message translates to:
   /// **'Low stock'**
   String get lowStock;
+
+  /// No description provided for @lowStockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to this many units counts as low. Saved on this phone.'**
+  String get lowStockHint;
 
   /// No description provided for @outOfStock.
   ///
@@ -1916,6 +1916,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Name A-Z'**
   String get sortNameAsc;
+
+  /// No description provided for @sortQuantityMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Most first'**
+  String get sortQuantityMost;
+
+  /// No description provided for @sortQuantityLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'Least first'**
+  String get sortQuantityLeast;
+
+  /// No description provided for @filterReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get filterReserved;
+
+  /// No description provided for @filterNoPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo'**
+  String get filterNoPhoto;
+
+  /// No description provided for @filterActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get filterActive;
+
+  /// No description provided for @filterInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get filterInactive;
 
   /// No description provided for @sortPriceLow.
   ///
@@ -3414,7 +3450,7 @@ abstract class L {
   /// No description provided for @webShopSource.
   ///
   /// In en, this message translates to:
-  /// **'Web shop stock'**
+  /// **'Web stock'**
   String get webShopSource;
 
   /// No description provided for @stockByBranch.

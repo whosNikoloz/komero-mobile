@@ -182,7 +182,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
             value: _namesOf(categories, _draft.categoryIds),
             isOpen: _open == _Group.category,
             onTap: () => _toggle(_Group.category),
-            child: _TreePicker(
+            child: TreePicker(
               items: categories,
               selected: _draft.categoryIds,
               onToggle: (id) => _set(
@@ -201,7 +201,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
             value: _namesOf(brands, _draft.brandIds),
             isOpen: _open == _Group.brand,
             onTap: () => _toggle(_Group.brand),
-            child: _TreePicker(
+            child: TreePicker(
               items: brands,
               selected: _draft.brandIds,
               onToggle: (id) => _set(
@@ -361,8 +361,9 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
 /// A searchable, multi-select tree for the two groups that can run to dozens
 /// of entries. Capped in height, so opening it never pushes Show results off
 /// the screen.
-class _TreePicker extends StatefulWidget {
-  const _TreePicker({
+class TreePicker extends StatefulWidget {
+  const TreePicker({
+    super.key,
     required this.items,
     required this.selected,
     required this.onToggle,
@@ -375,10 +376,10 @@ class _TreePicker extends StatefulWidget {
   final VoidCallback onClear;
 
   @override
-  State<_TreePicker> createState() => _TreePickerState();
+  State<TreePicker> createState() => _TreePickerState();
 }
 
-class _TreePickerState extends State<_TreePicker> {
+class _TreePickerState extends State<TreePicker> {
   String _query = '';
   final _collapsed = <String>{};
 

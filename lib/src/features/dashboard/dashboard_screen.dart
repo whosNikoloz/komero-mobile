@@ -16,7 +16,7 @@ import '../../widgets/branding.dart';
 import '../../widgets/common.dart';
 import '../../widgets/skeleton.dart';
 import '../inventory/inventory_screen.dart'
-    show StockFilter, stockFilterProvider;
+    show StockFilter, stockFilterProvider, stockListFilterProvider;
 import '../shell/app_shell.dart' show kNavClearance, navIndexProvider;
 import 'behavior_screen.dart';
 import 'sales_export.dart';
@@ -630,6 +630,8 @@ class _TaskList extends ConsumerWidget {
 
     void toInventory(StockFilter filter) {
       ref.read(stockFilterProvider.notifier).state = filter;
+      // The count tapped is of the whole store, so the list must be too.
+      ref.invalidate(stockListFilterProvider);
       ref.read(navIndexProvider.notifier).state = 2;
     }
 

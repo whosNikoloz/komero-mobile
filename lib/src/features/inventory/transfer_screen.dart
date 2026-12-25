@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -271,7 +273,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
   }
 }
 
-/// Search-as-you-type product picker, shared by transfers.
+/// The catalog, a page at a time as it is scrolled, narrowed by the search box.
 class _ProductPicker extends ConsumerStatefulWidget {
   const _ProductPicker();
 
@@ -280,28 +282,81 @@ class _ProductPicker extends ConsumerStatefulWidget {
 }
 
 class _ProductPickerState extends ConsumerState<_ProductPicker> {
-  List<Product> _results = const [];
+  final _products = <Product>[];
+  Timer? _debounce;
+  String _term = '';
+  int _page = 0;
   bool _busy = false;
+  bool _more = true;
+  Object? _error;
 
-  Future<void> _search(String term) async {
-    if (term.trim().length < 2) {
-      setState(() => _results = const []);
+  /// Goes up with every new term, so a slow answer to an old one is dropped.
+  int _asked = 0;
 
-      return;
-    }
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
 
-    setState(() => _busy = true);
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _search(String term) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted || term.trim() == _term) return;
+
+      _term = term.trim();
+      _restart();
+    });
+  }
+
+  void _restart() {
+    _asked++;
+    _products.clear();
+    _page = 0;
+    _more = true;
+    _busy = false;
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (_busy || !_more) return;
+
+    final asked = _asked;
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
 
     try {
       final found = await ref
           .read(productRepositoryProvider)
-          .search(term.trim());
+          .browse(query: _term, page: _page + 1);
 
-      if (mounted) setState(() => _results = found);
-    } on ApiException {
-      if (mounted) setState(() => _results = const []);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (!mounted || asked != _asked) return;
+
+      setState(() {
+        _products.addAll(found);
+        _page++;
+        _more = found.length >= ProductRepository.pageSize;
+        _busy = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted || asked != _asked) return;
+
+      setState(() {
+        _busy = false;
+        // Scrolling must not ask again and again; what is loaded stays.
+        _more = false;
+        // 404 is "nothing matches", not a failure.
+        _error = e.status == 404 ? null : e;
+      });
     }
   }
 
@@ -313,34 +368,49 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
       height: MediaQuery.of(context).size.height * 0.6,
       child: Column(
         children: [
-          ProductSearchField(
-            autofocus: true,
-            busy: _busy,
-            onChanged: _search,
-          ),
+          // No autofocus: the keyboard would cover the list this opens on.
+          ProductSearchField(busy: _busy, onChanged: _search),
           const SizedBox(height: 12),
           Expanded(
-            child: _results.isEmpty
-                ? EmptyState(message: l.noResults, icon: Icons.search)
-                : ListView.separated(
-                    itemCount: _results.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (_, i) => ListTile(
-                      leading: EntityThumb(
-                        path: _results[i].coverImage,
-                        size: 40,
-                      ),
-                      title: Text(
-                        _results[i].name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: _results[i].sku == null
-                          ? null
-                          : Text(_results[i].sku!),
-                      onTap: () => Navigator.pop(context, _results[i]),
+            child: switch (_error) {
+              final error? when _products.isEmpty => ErrorState(
+                error: error,
+                onRetry: _restart,
+              ),
+              _ when _products.isEmpty && _busy => const SkeletonList(
+                hasThumb: true,
+              ),
+              _ when _products.isEmpty => EmptyState(
+                message: l.noResults,
+                icon: Icons.search,
+              ),
+              _ => NotificationListener<ScrollNotification>(
+                onNotification: (scroll) {
+                  if (scroll.metrics.extentAfter < 400) _load();
+
+                  return false;
+                },
+                child: ListView.separated(
+                  itemCount: _products.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, i) => ListTile(
+                    leading: EntityThumb(
+                      path: _products[i].coverImage,
+                      size: 40,
                     ),
+                    title: Text(
+                      _products[i].name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: _products[i].sku == null
+                        ? null
+                        : Text(_products[i].sku!),
+                    onTap: () => Navigator.pop(context, _products[i]),
                   ),
+                ),
+              ),
+            },
           ),
         ],
       ),

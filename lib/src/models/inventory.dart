@@ -33,7 +33,7 @@ class ProductStock {
         availableQuantity: _int(j['availableQuantity']),
         lastUpdated: DateTime.tryParse('${j['lastUpdated']}'),
         locationId: j['locationId'] as String?,
-        locationName: j['locationName'] as String?,
+        locationName: _branch(j['locationName']),
       );
 }
 
@@ -54,6 +54,14 @@ enum StockLocationKind {
 
 /// Seeded in every tenant DB; holds all stock that predates locations.
 const kMainWarehouseId = '5d0c2a1e-0000-4000-8000-000000000001';
+
+/// A branch name without the ERP code shops prefix it with
+/// ("1610000100 - გლდანი"), which eats the whole width of a tight label.
+String branchName(String name) =>
+    name.replaceFirst(RegExp(r'^\s*\d+\s*[-–—]\s*(?=\S)'), '');
+
+/// Every branch name is read through this, so no screen shows the code.
+String? _branch(Object? name) => name is String ? branchName(name) : null;
 
 class StockLocation {
   StockLocation({
@@ -80,7 +88,7 @@ class StockLocation {
 
   factory StockLocation.fromJson(Map<String, dynamic> j) => StockLocation(
         id: '${j['id']}',
-        name: '${j['name'] ?? ''}',
+        name: _branch(j['name']) ?? '',
         kind: StockLocationKind.fromWire(j['kind']),
         isWebSource: j['isWebSource'] == true,
         isActive: j['isActive'] == true,
@@ -116,7 +124,7 @@ class ProductLocationStock {
   factory ProductLocationStock.fromJson(Map<String, dynamic> j) =>
       ProductLocationStock(
         locationId: '${j['locationId']}',
-        locationName: '${j['locationName'] ?? ''}',
+        locationName: _branch(j['locationName']) ?? '',
         kind: StockLocationKind.fromWire(j['kind']),
         isWebSource: j['isWebSource'] == true,
         hasRow: j['hasRow'] == true,
@@ -312,7 +320,7 @@ class StockMovement {
         productId: '${j['productId']}',
         productName: '${j['productName'] ?? ''}',
         locationId: '${j['locationId']}',
-        locationName: j['locationName'] as String?,
+        locationName: _branch(j['locationName']),
         quantityDelta: _int(j['quantityDelta']),
         reservedDelta: _int(j['reservedDelta']),
         quantityAfter: _int(j['quantityAfter']),
@@ -385,8 +393,8 @@ class StockTransfer {
             .map((e) =>
                 StockTransferLine.fromJson((e as Map).cast<String, dynamic>()))
             .toList(),
-        fromLocationName: j['fromLocationName'] as String?,
-        toLocationName: j['toLocationName'] as String?,
+        fromLocationName: _branch(j['fromLocationName']),
+        toLocationName: _branch(j['toLocationName']),
         note: j['note'] as String?,
         createdBy: j['createdBy'] as String?,
       );
@@ -444,7 +452,7 @@ class StockCountSummary {
         lines: _int(j['lines']),
         counted: _int(j['counted']),
         differences: _int(j['differences']),
-        locationName: j['locationName'] as String?,
+        locationName: _branch(j['locationName']),
         categoryName: j['categoryName'] as String?,
         note: j['note'] as String?,
         appliedAt: DateTime.tryParse('${j['appliedAt']}'),
@@ -594,6 +602,82 @@ enum StockStatusFilter {
   final String? wire;
 }
 
+enum StockListSort { name, most, least }
+
+/// The balances list's detailed filter, on top of the branch and the status.
+class StockListFilter {
+  const StockListFilter({
+    this.categoryIds = const [],
+    this.brandIds = const [],
+    this.minQuantity,
+    this.maxQuantity,
+    this.reservedOnly = false,
+    this.noPhotoOnly = false,
+    this.isActive,
+    this.sort = StockListSort.name,
+  });
+
+  /// A category brings its subcategories with it.
+  final List<String> categoryIds;
+  final List<String> brandIds;
+
+  /// Both ends included, against the number the row shows.
+  final int? minQuantity;
+  final int? maxQuantity;
+  final bool reservedOnly;
+  final bool noPhotoOnly;
+  final bool? isActive;
+  final StockListSort sort;
+
+  /// What the badge counts. Sort changes order, not membership.
+  int get activeCount => [
+    categoryIds.isNotEmpty,
+    brandIds.isNotEmpty,
+    minQuantity != null || maxQuantity != null,
+    reservedOnly,
+    noPhotoOnly,
+    isActive != null,
+  ].where((on) => on).length;
+
+  /// The endpoint takes one brand, one category and name order; anything more
+  /// is worked out on the phone.
+  bool get serverCanAnswer =>
+      categoryIds.length <= 1 &&
+      brandIds.length <= 1 &&
+      minQuantity == null &&
+      maxQuantity == null &&
+      !reservedOnly &&
+      !noPhotoOnly &&
+      isActive == null &&
+      sort == StockListSort.name;
+
+  /// Same key, same list.
+  String get key => [
+    categoryIds.join(','),
+    brandIds.join(','),
+    minQuantity,
+    maxQuantity,
+    reservedOnly,
+    noPhotoOnly,
+    isActive,
+    sort.name,
+  ].join('|');
+
+  /// [locationId] null judges the total over every branch.
+  bool matches(StockOverviewRow row, String? locationId) {
+    final units = row.unitsAt(locationId);
+    final reserved = locationId == null
+        ? row.reserved
+        : row.cellAt(locationId)?.reserved ?? 0;
+
+    return (minQuantity == null || units >= minQuantity!) &&
+        (maxQuantity == null || units <= maxQuantity!) &&
+        (!reservedOnly || reserved > 0) &&
+        (!noPhotoOnly || (row.image ?? '').isEmpty) &&
+        (isActive == null || row.isActive == isActive);
+  }
+}
+
 /// One product's numbers at one location. `hasRow` false: the location never
 /// held it, every number is 0.
 class StockOverviewCell {
@@ -665,6 +749,10 @@ class StockOverviewRow {
 
   StockOverviewCell? cellAt(String locationId) =>
       cells.where((cell) => cell.locationId == locationId).firstOrNull;
+
+  /// The number to show for a branch, or the total when none is picked.
+  int unitsAt(String? locationId) =>
+      locationId == null ? available : cellAt(locationId)?.available ?? 0;
 
   factory StockOverviewRow.fromJson(Map<String, dynamic> j) => StockOverviewRow(
         productId: '${j['productId']}',

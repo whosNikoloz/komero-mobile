@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/net/api_client.dart';
+import '../core/prefs.dart';
 import '../core/session.dart';
 import '../models/excel.dart';
 import '../models/inventory.dart';
@@ -1283,9 +1284,6 @@ class InventoryRepository {
 
   final KomeroApi _api;
 
-  /// What the balances list calls "low". Shared with the row's colouring.
-  static const lowStockThreshold = 10;
-
   static const _stock = 'api/admin/stock-locations/stock';
   static const _movements = 'api/admin/stock-movements';
   static const _transfers = 'api/admin/stock-transfers';
@@ -1303,57 +1301,137 @@ class InventoryRepository {
     String? search,
     String? locationId,
     StockStatusFilter status = StockStatusFilter.all,
+    StockListFilter filter = const StockListFilter(),
+    int lowStock = kDefaultLowStock,
     int page = 1,
     int pageSize = 50,
   }) async {
-    if (locationId == null && status != StockStatusFilter.all) {
-      return _pooledOverview(search, status, page, pageSize);
+    final totalStatus = locationId == null && status != StockStatusFilter.all;
+
+    if (!totalStatus && filter.serverCanAnswer) {
+      return _overviewPage(
+        search,
+        locationId,
+        status,
+        page,
+        pageSize,
+        lowStock: lowStock,
+        categoryId: filter.categoryIds.firstOrNull,
+        brandId: filter.brandIds.firstOrNull,
+      );
     }
 
-    return _overviewPage(search, locationId, status, page, pageSize);
-  }
+    final key = '$search|$locationId|${status.name}|$lowStock|${filter.key}';
 
-  /// The rows [_pooledOverview] last worked out, for its later pages.
-  List<StockOverviewRow> _pooled = const [];
+    // Page 1 always reads again; a later page belongs to the list it follows,
+    // and a slower answer to an earlier filter may have replaced that.
+    var rows = _pooled.rows;
 
-  /// "Low" or "out" with no branch picked, judged by the total the row shows.
-  ///
-  /// The server applies a status at ANY branch, so a product with 66 in one
-  /// and none in another came back as out of stock, which was most of the
-  /// catalog. Whatever is low or out in total is so at some branch too, so
-  /// its answer holds every match and is narrowed here.
-  // ponytail: reads every candidate, 200 a request; drop this when the
-  // endpoint can filter on the total.
-  Future<Paged<StockOverviewRow>> _pooledOverview(
-    String? search,
-    StockStatusFilter status,
-    int page,
-    int pageSize,
-  ) async {
-    if (page == 1) {
-      const size = 200;
-      final first = await _overviewPage(search, null, status, 1, size);
-      final rest = await Future.wait([
-        for (var p = 2; (p - 1) * size < first.total; p++)
-          _overviewPage(search, null, status, p, size),
-      ]);
-
-      _pooled = [
-        for (final part in [first, ...rest])
-          for (final row in part.data)
-            if (status == StockStatusFilter.out
-                ? row.available <= 0
-                : row.available > 0 && row.available <= lowStockThreshold)
-              row,
-      ];
+    if (page == 1 || _pooled.key != key) {
+      rows = await _pool(search, locationId, status, filter, lowStock);
+      _pooled = (key: key, rows: rows);
     }
 
     return Paged(
       page: page,
       pageSize: pageSize,
-      total: _pooled.length,
-      data: _pooled.skip((page - 1) * pageSize).take(pageSize).toList(),
+      total: rows.length,
+      data: rows.skip((page - 1) * pageSize).take(pageSize).toList(),
     );
+  }
+
+  /// The rows [_pool] last worked out, for its later pages.
+  ({String key, List<StockOverviewRow> rows}) _pooled = (key: '', rows: const []);
+
+  /// The whole answer to a question the endpoint cannot take, narrowed here.
+  ///
+  /// "Low" or "out" with no branch picked is one of them. The server applies a
+  /// status at ANY branch, so a product with 66 in one and none in another
+  /// came back as out of stock, which was most of the catalog. Whatever is low
+  /// or out in total is so at some branch too, so its answer holds every match.
+  // ponytail: reads every candidate, 200 a request; drop this when the
+  // endpoint takes several ids, a quantity range and a status on the total.
+  Future<List<StockOverviewRow>> _pool(
+    String? search,
+    String? locationId,
+    StockStatusFilter status,
+    StockListFilter filter,
+    int lowStock,
+  ) async {
+    const size = 200;
+    const atOnce = 4;
+    final found = <String, StockOverviewRow>{};
+
+    void keep(Paged<StockOverviewRow> part) {
+      for (final row in part.data) {
+        final statusHolds =
+            locationId != null ||
+            switch (status) {
+              StockStatusFilter.all => true,
+              StockStatusFilter.out => row.available <= 0,
+              StockStatusFilter.low =>
+                row.available > 0 && row.available <= lowStock,
+            };
+
+        if (statusHolds && filter.matches(row, locationId)) {
+          found[row.productId] = row;
+        }
+      }
+    }
+
+    final categories = filter.categoryIds.isEmpty
+        ? const <String?>[null]
+        : filter.categoryIds;
+    final brands = filter.brandIds.isEmpty
+        ? const <String?>[null]
+        : filter.brandIds;
+
+    for (final categoryId in categories) {
+      for (final brandId in brands) {
+        Future<Paged<StockOverviewRow>> read(int page) => _overviewPage(
+          search,
+          locationId,
+          status,
+          page,
+          size,
+          lowStock: lowStock,
+          categoryId: categoryId,
+          brandId: brandId,
+        );
+
+        final first = await read(1);
+        final pages = (first.total / size).ceil();
+
+        keep(first);
+
+        for (var p = 2; p <= pages; p += atOnce) {
+          final parts = await Future.wait([
+            for (var n = p; n < p + atOnce && n <= pages; n++) read(n),
+          ]);
+
+          parts.forEach(keep);
+        }
+      }
+    }
+
+    final rows = found.values.toList();
+    int byName(StockOverviewRow a, StockOverviewRow b) =>
+        a.name.toLowerCase().compareTo(b.name.toLowerCase());
+
+    // One request comes back in name order already.
+    if (filter.sort == StockListSort.name) {
+      if (categories.length * brands.length > 1) rows.sort(byName);
+
+      return rows;
+    }
+
+    final direction = filter.sort == StockListSort.most ? -1 : 1;
+
+    return rows..sort((a, b) {
+      final units = a.unitsAt(locationId).compareTo(b.unitsAt(locationId));
+
+      return units == 0 ? byName(a, b) : units * direction;
+    });
   }
 
   Future<Paged<StockOverviewRow>> _overviewPage(
@@ -1361,17 +1439,20 @@ class InventoryRepository {
     String? locationId,
     StockStatusFilter status,
     int page,
-    int pageSize,
-  ) async {
+    int pageSize, {
+    required int lowStock,
+    String? categoryId,
+    String? brandId,
+  }) async {
     final term = search?.trim() ?? '';
     final query = {
       if (term.isNotEmpty) 'search': term,
       'locationId': ?locationId,
+      'categoryId': ?categoryId,
+      'brandId': ?brandId,
       'status': ?status.wire,
-      // The row paints "low" amber at 10 or less; the server's own default is
-      // 5, and a chip that disagreed with the colour next to it is a bug the
-      // operator has to hold in their head.
-      if (status == StockStatusFilter.low) 'threshold': lowStockThreshold,
+      // Always sent: the row's amber colour uses the same number.
+      if (status == StockStatusFilter.low) 'threshold': lowStock,
       'page': page,
       'pageSize': pageSize,
     };
@@ -1379,6 +1460,9 @@ class InventoryRepository {
         page == 1 &&
         term.isEmpty &&
         locationId == null &&
+        categoryId == null &&
+        brandId == null &&
+        pageSize == 50 &&
         status == StockStatusFilter.all;
 
     return Paged.fromJson(
