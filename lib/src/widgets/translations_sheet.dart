@@ -150,7 +150,7 @@ class _Chip extends StatelessWidget {
       selected: isSelected,
       showCheckmark: false,
       labelStyle: TextStyle(
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
         color: isSelected ? c.primary : c.textSecondary,
       ),

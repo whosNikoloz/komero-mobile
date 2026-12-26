@@ -1,3 +1,5 @@
+import 'product.dart' show DiscountRange;
+
 /// `GET Stock/get-all-stocks` and friends.
 class ProductStock {
   ProductStock({
@@ -73,6 +75,7 @@ class StockLocation {
     required this.productCount,
     required this.totalQuantity,
     required this.totalReserved,
+    this.holdsStock = true,
   });
 
   final String id;
@@ -86,6 +89,9 @@ class StockLocation {
   final int totalQuantity;
   final int totalReserved;
 
+  /// false: a place on the map only; nothing can be moved to or from it.
+  final bool holdsStock;
+
   factory StockLocation.fromJson(Map<String, dynamic> j) => StockLocation(
         id: '${j['id']}',
         name: _branch(j['name']) ?? '',
@@ -95,6 +101,7 @@ class StockLocation {
         productCount: _int(j['productCount']),
         totalQuantity: _int(j['totalQuantity']),
         totalReserved: _int(j['totalReserved']),
+        holdsStock: j['holdsStock'] != false,
       );
 }
 
@@ -132,30 +139,6 @@ class ProductLocationStock {
         reservedQuantity: _int(j['reservedQuantity']),
         availableQuantity: _int(j['availableQuantity']),
       );
-}
-
-/// `POST api/admin/stock-transfers` — 1-500 lines, each quantity > 0.
-class StockTransferRequest {
-  StockTransferRequest({
-    required this.fromLocationId,
-    required this.toLocationId,
-    required this.lines,
-    this.note,
-  });
-
-  final String fromLocationId;
-  final String toLocationId;
-  final List<({String productId, int quantity})> lines;
-  final String? note;
-
-  Map<String, dynamic> toJson() => {
-        'fromLocationId': fromLocationId,
-        'toLocationId': toLocationId,
-        if (note != null && note!.isNotEmpty) 'note': note,
-        'lines': lines
-            .map((l) => {'productId': l.productId, 'quantity': l.quantity})
-            .toList(),
-      };
 }
 
 enum BarcodeSymbology {
@@ -335,37 +318,40 @@ class StockMovement {
 
 // ---------------------------------------------------------------- transfers
 
-class StockTransferLine {
-  StockTransferLine({
-    required this.productId,
-    required this.quantity,
-    this.productName,
-    this.sku,
-  });
+/// Where a transfer stands. It only moves forward.
+enum TransferStatus {
+  /// The receiver is ordering.
+  draft,
 
-  final String productId;
-  final int quantity;
-  final String? productName;
-  final String? sku;
+  /// The sender is collecting; finishing takes the goods out of its stock.
+  submitted,
 
-  factory StockTransferLine.fromJson(Map<String, dynamic> j) =>
-      StockTransferLine(
-        productId: '${j['productId']}',
-        quantity: _int(j['quantity']),
-        productName: j['productName'] as String?,
-        sku: j['sku'] as String?,
+  /// On the way: in neither branch's stock until the receiver has counted.
+  collected,
+  received,
+
+  /// A status newer than this build: shown, never worked on.
+  unknown;
+
+  static TransferStatus fromWire(Object? v) => TransferStatus.values.firstWhere(
+        (s) => s.name == '$v',
+        orElse: () => TransferStatus.unknown,
       );
+
+  /// Somebody still has numbers to type.
+  bool get isOpen => this == draft || this == submitted || this == collected;
 }
 
-/// A move that already happened: `GET api/admin/stock-transfers`.
-class StockTransfer {
-  StockTransfer({
+/// A transfer's header: `GET api/admin/stock-transfer-orders`. One-step moves
+/// are in the same list, already [TransferStatus.received].
+class TransferOrder {
+  TransferOrder({
     required this.id,
+    required this.status,
     required this.fromLocationId,
     required this.toLocationId,
     required this.createdAt,
-    required this.totalQuantity,
-    required this.lines,
+    required this.products,
     this.fromLocationName,
     this.toLocationName,
     this.note,
@@ -373,30 +359,179 @@ class StockTransfer {
   });
 
   final String id;
+  final TransferStatus status;
   final String fromLocationId;
   final String toLocationId;
   final DateTime? createdAt;
-  final int totalQuantity;
-  final List<StockTransferLine> lines;
+
+  /// How many different products, not units.
+  final int products;
   final String? fromLocationName;
   final String? toLocationName;
   final String? note;
+
+  /// Without the user id the server puts after the name.
   final String? createdBy;
 
-  factory StockTransfer.fromJson(Map<String, dynamic> j) => StockTransfer(
+  /// The branch whose turn it is: the sender collects, the receiver orders
+  /// and counts.
+  String get stepLocationId =>
+      status == TransferStatus.submitted ? fromLocationId : toLocationId;
+
+  factory TransferOrder.fromJson(Map<String, dynamic> j) => TransferOrder(
         id: '${j['id']}',
+        status: TransferStatus.fromWire(j['status']),
         fromLocationId: '${j['fromLocationId']}',
         toLocationId: '${j['toLocationId']}',
         createdAt: DateTime.tryParse('${j['createdAt']}'),
-        totalQuantity: _int(j['totalQuantity']),
-        lines: (j['lines'] as List? ?? const [])
-            .map((e) =>
-                StockTransferLine.fromJson((e as Map).cast<String, dynamic>()))
-            .toList(),
+        products: _int(j['products']),
         fromLocationName: _branch(j['fromLocationName']),
         toLocationName: _branch(j['toLocationName']),
         note: j['note'] as String?,
-        createdBy: j['createdBy'] as String?,
+        createdBy: (j['createdBy'] as String?)
+            ?.replaceFirst(RegExp(r'\s*\([^()]*\)$'), ''),
+      );
+}
+
+/// The largest quantity the server takes.
+const kMaxTransferQuantity = 1000000;
+
+class TransferOrderLine {
+  TransferOrderLine({
+    required this.productId,
+    required this.name,
+    required this.ordered,
+    required this.cells,
+    this.sku,
+    this.barcode,
+    this.image,
+    this.sent,
+    this.arrived,
+    this.difference,
+  });
+
+  final String productId;
+  final String name;
+  final String? sku;
+  final String? barcode;
+  final String? image;
+  final int ordered;
+
+  /// Null until somebody enters it, which is not the same as 0.
+  final int? sent;
+  final int? arrived;
+
+  /// Arrived minus ordered; null until the transfer is received.
+  final int? difference;
+
+  /// Match by `locationId`, never by position.
+  final List<StockOverviewCell> cells;
+
+  int availableAt(String locationId) =>
+      cells.where((c) => c.locationId == locationId).firstOrNull?.available ??
+      0;
+
+  /// The number typed in [step]; null is an empty field.
+  int? entered(TransferStatus step) => switch (step) {
+        TransferStatus.draft => ordered > 0 ? ordered : null,
+        TransferStatus.submitted => sent,
+        _ => arrived,
+      };
+
+  /// What [step] should come to: all that was ordered, then all that was sent.
+  int? full(TransferStatus step) => switch (step) {
+        TransferStatus.submitted => ordered,
+        TransferStatus.collected => sent ?? 0,
+        _ => null,
+      };
+
+  /// How far this step's number is off: against [full] while it is being
+  /// typed, against the order once received. 0 while the field is empty.
+  int offBy(TransferStatus step) {
+    final typed = entered(step);
+    final whole = full(step);
+
+    return typed == null || whole == null ? difference ?? 0 : typed - whole;
+  }
+
+  /// More cannot arrive than was sent. Sent may pass ordered.
+  bool isTooMany(TransferStatus step) =>
+      step == TransferStatus.collected && (arrived ?? 0) > (sent ?? 0);
+
+  TransferOrderLine withEntered(TransferStatus step, int? quantity) =>
+      TransferOrderLine(
+        productId: productId,
+        name: name,
+        sku: sku,
+        barcode: barcode,
+        image: image,
+        ordered: step == TransferStatus.draft ? quantity ?? 0 : ordered,
+        sent: step == TransferStatus.submitted ? quantity : sent,
+        arrived: step == TransferStatus.collected ? quantity : arrived,
+        difference: difference,
+        cells: cells,
+      );
+
+  factory TransferOrderLine.fromJson(Map<String, dynamic> j) =>
+      TransferOrderLine(
+        productId: '${j['productId']}',
+        name: '${j['name'] ?? ''}',
+        sku: j['sku'] as String?,
+        barcode: j['barcode'] as String?,
+        image: j['image'] as String?,
+        ordered: _int(j['ordered']),
+        sent: j['sent'] == null ? null : _int(j['sent']),
+        arrived: j['arrived'] == null ? null : _int(j['arrived']),
+        difference: j['difference'] == null ? null : _int(j['difference']),
+        cells: (j['cells'] as List? ?? const [])
+            .map((e) =>
+                StockOverviewCell.fromJson((e as Map).cast<String, dynamic>()))
+            .toList(),
+      );
+}
+
+/// One transfer with its lines: `GET api/admin/stock-transfer-orders/{id}`.
+class TransferOrderView {
+  TransferOrderView({
+    required this.transfer,
+    required this.locations,
+    required this.lines,
+  });
+
+  final TransferOrder transfer;
+  final List<StockLocation> locations;
+  final List<TransferOrderLine> lines;
+
+  /// Sender, receiver, then the other branches still in use.
+  List<StockLocation> get places => [
+        ...locations.where((p) => p.id == transfer.fromLocationId),
+        ...locations.where((p) => p.id == transfer.toLocationId),
+        ...locations.where((p) =>
+            p.id != transfer.fromLocationId &&
+            p.id != transfer.toLocationId &&
+            p.isActive),
+      ];
+
+  TransferOrderView withLines(List<TransferOrderLine> lines) =>
+      TransferOrderView(
+        transfer: transfer,
+        locations: locations,
+        lines: lines,
+      );
+
+  factory TransferOrderView.fromJson(Map<String, dynamic> j) =>
+      TransferOrderView(
+        transfer: TransferOrder.fromJson(
+          (j['transfer'] as Map).cast<String, dynamic>(),
+        ),
+        locations: (j['locations'] as List? ?? const [])
+            .map((e) =>
+                StockLocation.fromJson((e as Map).cast<String, dynamic>()))
+            .toList(),
+        lines: (j['lines'] as List? ?? const [])
+            .map((e) =>
+                TransferOrderLine.fromJson((e as Map).cast<String, dynamic>()))
+            .toList(),
       );
 }
 
@@ -614,6 +749,7 @@ class StockListFilter {
     this.reservedOnly = false,
     this.noPhotoOnly = false,
     this.isActive,
+    this.discount,
     this.sort = StockListSort.name,
   });
 
@@ -627,7 +763,23 @@ class StockListFilter {
   final bool reservedOnly;
   final bool noPhotoOnly;
   final bool? isActive;
+
+  /// How far off the price. The rows carry no price, so the
+  /// repository answers this one, not [matches].
+  final DiscountRange? discount;
   final StockListSort sort;
+
+  StockListFilter withQuantity({int? min, int? max}) => StockListFilter(
+    categoryIds: categoryIds,
+    brandIds: brandIds,
+    minQuantity: min,
+    maxQuantity: max,
+    reservedOnly: reservedOnly,
+    noPhotoOnly: noPhotoOnly,
+    isActive: isActive,
+    discount: discount,
+    sort: sort,
+  );
 
   /// What the badge counts. Sort changes order, not membership.
   int get activeCount => [
@@ -637,6 +789,7 @@ class StockListFilter {
     reservedOnly,
     noPhotoOnly,
     isActive != null,
+    discount != null,
   ].where((on) => on).length;
 
   /// The endpoint takes one brand, one category and name order; anything more
@@ -649,6 +802,7 @@ class StockListFilter {
       !reservedOnly &&
       !noPhotoOnly &&
       isActive == null &&
+      discount == null &&
       sort == StockListSort.name;
 
   /// Same key, same list.
@@ -660,6 +814,7 @@ class StockListFilter {
     reservedOnly,
     noPhotoOnly,
     isActive,
+    discount,
     sort.name,
   ].join('|');
 

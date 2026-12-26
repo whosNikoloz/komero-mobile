@@ -375,6 +375,37 @@ enum ProductSort {
   final String order;
 }
 
+/// How far [sale] is below [price], in whole percent; 0 when it is not a sale.
+/// Rounded, so 20% off 9.99 is 20 and not 19.9: the filter and the label on the
+/// row have to agree.
+int discountPercent(num price, num? sale) =>
+    sale == null || sale <= 0 || sale >= price
+    ? 0
+    : ((price - sale) / price * 100).round();
+
+/// How much off, in percent, both ends included. Either end may be open, but a
+/// product at full price is never in it: "up to 20%" is about sales.
+class DiscountRange {
+  const DiscountRange._(this.min, this.max);
+
+  /// Null for a range open at both ends, which asks nothing.
+  static DiscountRange? of(int? min, int? max) =>
+      min == null && max == null ? null : DiscountRange._(min, max);
+
+  final int? min;
+  final int? max;
+
+  bool holds(int percent) =>
+      percent >= (min ?? 1) && percent > 0 && percent <= (max ?? 100);
+
+  @override
+  String toString() => max == null
+      ? '>= $min%'
+      : min == null
+      ? '<= $max%'
+      : '$min% - $max%';
+}
+
 /// Body of `POST Product/get-products-by-filtering` — the backend's FilterModel.
 class ProductFilter {
   const ProductFilter({
@@ -386,6 +417,7 @@ class ProductFilter {
     this.isLiquidated,
     this.minPrice,
     this.maxPrice,
+    this.discount,
     this.sort = ProductSort.nameAsc,
   });
 
@@ -397,6 +429,10 @@ class ProductFilter {
   final bool? isLiquidated;
   final num? minPrice;
   final num? maxPrice;
+
+  /// How far off the price. The endpoint only knows "discounted", so
+  /// [ProductRepository.browse] works the percent out itself.
+  final DiscountRange? discount;
   final ProductSort sort;
 
   /// Sort alone is not a filter — it changes order, not membership, so it must
@@ -409,7 +445,8 @@ class ProductFilter {
       isDiscounted == null &&
       isLiquidated == null &&
       minPrice == null &&
-      maxPrice == null;
+      maxPrice == null &&
+      discount == null;
 
   /// What the "N filters" badge counts.
   int get activeCount => [
@@ -420,6 +457,7 @@ class ProductFilter {
         isDiscounted != null,
         isLiquidated != null,
         minPrice != null || maxPrice != null,
+        discount != null,
       ].where((on) => on).length;
 
   ProductFilter copyWith({
@@ -431,6 +469,7 @@ class ProductFilter {
     bool? isLiquidated,
     num? minPrice,
     num? maxPrice,
+    DiscountRange? discount,
     ProductSort? sort,
     bool clearStockStatus = false,
     bool clearFlags = false,
@@ -443,6 +482,7 @@ class ProductFilter {
     bool clearLiquidated = false,
     bool clearMinPrice = false,
     bool clearMaxPrice = false,
+    bool clearDiscount = false,
   }) =>
       ProductFilter(
         categoryIds: categoryIds ?? this.categoryIds,
@@ -459,6 +499,7 @@ class ProductFilter {
             : (isLiquidated ?? this.isLiquidated),
         minPrice: clearPrice || clearMinPrice ? null : (minPrice ?? this.minPrice),
         maxPrice: clearPrice || clearMaxPrice ? null : (maxPrice ?? this.maxPrice),
+        discount: clearDiscount ? null : (discount ?? this.discount),
         sort: sort ?? this.sort,
       );
 
@@ -467,7 +508,8 @@ class ProductFilter {
         if (brandIds.isNotEmpty) 'brandIds': brandIds,
         if (stockStatus != null) 'stockStatus': stockStatus!.wire,
         if (isNewArrival != null) 'isNewArrival': isNewArrival,
-        if (isDiscounted != null) 'isDiscounted': isDiscounted,
+        if (discount != null || isDiscounted != null)
+          'isDiscounted': discount != null || isDiscounted!,
         if (isLiquidated != null) 'isLiquidated': isLiquidated,
         if (minPrice != null) 'minPrice': minPrice,
         if (maxPrice != null) 'maxPrice': maxPrice,

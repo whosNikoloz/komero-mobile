@@ -79,7 +79,7 @@ class _MovementsScreenState extends ConsumerState<MovementsScreen> {
         children: [
           const SizedBox(height: 8),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
                 // Twenty reasons exist and eight are worth a shortcut — too
@@ -104,18 +104,26 @@ class _MovementsScreenState extends ConsumerState<MovementsScreen> {
               // The filters are the identity of the list: change one and it
               // starts again at page 1 rather than appending to the old rows.
               key: ValueKey('${widget.productId}|$locationId|${_reason?.wire}'),
-              fetch: (page) => repo.movements(
+              firstLive: () => repo.movements(
                 productId: widget.productId,
                 locationId: locationId,
-                reasons: _reason == null ? const [] : [_reason!],
-                page: page,
+                reason: _reason,
               ),
+              // Later pages have nothing on screen for an old copy to fill.
+              fetch: (page) => repo
+                  .movements(
+                    productId: widget.productId,
+                    locationId: locationId,
+                    reason: _reason,
+                    page: page,
+                  )
+                  .last,
               emptyMessage: l.movementsEmpty,
               emptyIcon: Icons.history,
               separator: (context) => Divider(
                 height: 1,
                 thickness: 1,
-                indent: 16,
+                indent: 20,
                 color: context.c.border,
               ),
               itemBuilder: (context, movement) => _MovementRow(
@@ -184,7 +192,7 @@ class _MovementRow extends StatelessWidget {
     ].join('  ·  ');
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+      padding: const EdgeInsets.fromLTRB(20, 11, 20, 11),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -197,7 +205,7 @@ class _MovementRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                     height: 1.25,
                     color: c.text,
@@ -215,7 +223,7 @@ class _MovementRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     height: 1.25,
                     color: c.textMuted,
                   ),
@@ -225,7 +233,7 @@ class _MovementRow extends StatelessWidget {
                   Text(
                     shortDate(movement.at),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       height: 1.25,
                       color: c.textDisabled,
                     ),
@@ -252,7 +260,7 @@ class _MovementRow extends StatelessWidget {
                 reservedOnly
                     ? l.reserved
                     : '${l.stockAfter} ${movement.quantityAfter}',
-                style: TextStyle(fontSize: 11, height: 1.2, color: c.textMuted),
+                style: TextStyle(fontSize: 12, height: 1.2, color: c.textMuted),
               ),
             ],
           ),

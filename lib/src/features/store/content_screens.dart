@@ -12,6 +12,7 @@ import '../../widgets/sheet.dart';
 import '../../widgets/select.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
 
 // ─── Blog ────────────────────────────────────────────────────────────────────
 
@@ -41,7 +42,7 @@ class BlogScreen extends ConsumerWidget {
         ),
         const SizedBox(width: 4),
       ],
-      body: RefreshIndicator(
+      body: PullRefresh(
         onRefresh: () async {
           ref.invalidate(blogPostsProvider);
           await ref.read(blogPostsProvider.future);
@@ -61,12 +62,12 @@ class BlogScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
               itemCount: items.length,
               separatorBuilder: (_, _) =>
-                  Divider(height: 1, indent: 16, color: c.border),
+                  Divider(height: 1, indent: 20, color: c.border),
               itemBuilder: (_, i) {
                 final post = items[i];
 
                 return ListTile(
-                  contentPadding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                  contentPadding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
                   title: Text(
                     post.title,
                     maxLines: 1,
@@ -322,7 +323,7 @@ class FaqsScreen extends ConsumerWidget {
         ),
         const SizedBox(width: 4),
       ],
-      body: RefreshIndicator(
+      body: PullRefresh(
         onRefresh: () async {
           ref.invalidate(faqsProvider);
           await ref.read(faqsProvider.future);
@@ -340,12 +341,12 @@ class FaqsScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
               itemCount: items.length,
               separatorBuilder: (_, _) =>
-                  Divider(height: 1, indent: 16, color: c.border),
+                  Divider(height: 1, indent: 20, color: c.border),
               itemBuilder: (_, i) {
                 final faq = items[i];
 
                 return ListTile(
-                  contentPadding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                  contentPadding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
                   title: Text(
                     faq.question,
                     maxLines: 2,
@@ -360,7 +361,7 @@ class FaqsScreen extends ConsumerWidget {
                     faq.answer,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: c.textMuted),
+                    style: TextStyle(fontSize: 13, color: c.textMuted),
                   ),
                   trailing: !ref.allowed(Perm.faqsDelete)
                       ? null

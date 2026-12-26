@@ -166,7 +166,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   ? l.pinEnter
                   : l.appLocked,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 15,
             fontWeight: FontWeight.w600,
             color: c.textMuted,
           ),
@@ -192,7 +192,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     height: 18,
                     child: Text(
                       _error ?? '',
-                      style: TextStyle(fontSize: 13, color: c.error),
+                      style: TextStyle(fontSize: 14, color: c.error),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -216,7 +216,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     Text(
                       l.lockNoWayIn,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, height: 1.4, color: c.textMuted),
+                      style: TextStyle(fontSize: 14, height: 1.4, color: c.textMuted),
                     ),
                     const SizedBox(height: 4),
                   ] else

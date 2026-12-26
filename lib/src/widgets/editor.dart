@@ -4,6 +4,7 @@ import '../core/theme/tokens.dart';
 import '../l10n_ext.dart';
 import '../models/product.dart';
 import 'common.dart';
+import '../core/theme/app_theme.dart';
 
 /// One line of an editor: what the field is, what it currently holds, and a
 /// chevron into the screen that changes it.
@@ -43,7 +44,7 @@ class EditorRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
             Icon(
@@ -63,7 +64,7 @@ class EditorRow extends StatelessWidget {
                       children: [
                         Text(
                           label,
-                          style: TextStyle(fontSize: 11, color: c.textMuted),
+                          style: TextStyle(fontSize: 12, color: c.textMuted),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -248,8 +249,6 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
     return Scaffold(
       backgroundColor: c.card,
       appBar: AppBar(
-        backgroundColor: c.card,
-        shape: const Border(),
         centerTitle: true,
         leading: IconButton(
           // Close, not back: this is a sheet over the product, and leaving it
@@ -265,7 +264,7 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: c.text,
+                color: c.onOverlay,
               ),
             ),
             if (widget.subtitle != null)
@@ -273,14 +272,19 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
                 widget.subtitle!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: c.textMuted),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: c.onOverlay.withValues(alpha: 0.65),
+                ),
               ),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_controller.text),
-            child: Text(l.done),
+          OnBar(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).pop(_controller.text),
+              child: Text(l.done),
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -290,7 +294,7 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: TextField(
                   controller: _controller,
                   autofocus: true,
@@ -559,8 +563,6 @@ class _PickerScreenState<T> extends State<_PickerScreen<T>> {
     return Scaffold(
       backgroundColor: c.card,
       appBar: AppBar(
-        backgroundColor: c.card,
-        shape: const Border(),
         centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -571,14 +573,14 @@ class _PickerScreenState<T> extends State<_PickerScreen<T>> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: c.text,
+            color: c.onOverlay,
           ),
         ),
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
             child: TextField(
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(

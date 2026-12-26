@@ -174,7 +174,7 @@ class SelectRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 50),
+          constraints: const BoxConstraints(minHeight: 54),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -195,9 +195,9 @@ class SelectRow extends StatelessWidget {
                       Text(
                         label,
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: selected
-                              ? FontWeight.w700
+                              ? FontWeight.w600
                               : FontWeight.w500,
                           color: color,
                         ),
@@ -206,7 +206,7 @@ class SelectRow extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           subtitle!,
-                          style: TextStyle(fontSize: 12, color: c.textMuted),
+                          style: TextStyle(fontSize: 13, color: c.textMuted),
                         ),
                       ],
                     ],
@@ -348,7 +348,7 @@ class SelectPill<T> extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 12.5,
+        fontSize: 13,
         fontWeight: FontWeight.w600,
         color: tint,
       ),
@@ -359,11 +359,10 @@ class SelectPill<T> extends StatelessWidget {
       child: Material(
         color: isActive ? c.primary.withValues(alpha: 0.10) : c.surfaceHover,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(11),
-          side: BorderSide(color: isActive ? c.primary : c.border),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(20),
           onTap: () async {
             final picked = await showSelectSheet<T>(
               context,
@@ -375,12 +374,12 @@ class SelectPill<T> extends StatelessWidget {
             if (picked != null) onChanged(picked.value);
           },
           child: Container(
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 13),
             child: Row(
               mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
               children: [
-                if (icon != null) Icon(icon, size: 15, color: tint),
+                if (icon != null) Icon(icon, size: 17, color: tint),
                 if (withLabel) ...[
                   if (icon != null) const SizedBox(width: 6),
                   if (expand)
@@ -393,7 +392,7 @@ class SelectPill<T> extends StatelessWidget {
                 ],
                 Icon(
                   Icons.expand_more,
-                  size: 15,
+                  size: 17,
                   color: isActive ? c.primary : c.textMuted,
                 ),
               ],

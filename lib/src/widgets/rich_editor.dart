@@ -12,6 +12,7 @@ import '../data/repositories.dart';
 import '../l10n_ext.dart';
 import 'common.dart';
 import 'sheet.dart';
+import '../core/theme/app_theme.dart';
 
 /// Opens the description editor on [initialHtml] and returns the HTML the
 /// operator left behind, or null if they backed out.
@@ -462,8 +463,6 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
     return Scaffold(
       backgroundColor: c.card,
       appBar: AppBar(
-        backgroundColor: c.card,
-        shape: const Border(),
         centerTitle: true,
         leading: IconButton(
           // Close, not back: this is a sheet over the product, and leaving it
@@ -476,21 +475,23 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
           children: [
             Text(
               widget.title,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.text),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.onOverlay),
             ),
             if (widget.subtitle != null)
               Text(
                 widget.subtitle!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: c.textMuted),
+                style: TextStyle(fontSize: 13, color: c.onOverlay.withValues(alpha: 0.65)),
               ),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_html()),
-            child: Text(l.done),
+          OnBar(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).pop(_html()),
+              child: Text(l.done),
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -501,7 +502,7 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
             if (_uploading) const LinearProgressIndicator(minHeight: 2),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                 itemCount: _rows.length,
                 itemBuilder: (context, i) {
                   final row = _rows[i];
@@ -670,7 +671,7 @@ class _Placeholder extends StatelessWidget {
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: c.textMuted),
+              style: TextStyle(fontSize: 12, color: c.textMuted),
             ),
           ],
         ],

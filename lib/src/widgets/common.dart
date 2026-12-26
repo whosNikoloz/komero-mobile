@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,81 +10,109 @@ import '../core/net/api_client.dart';
 import '../core/theme/tokens.dart';
 import '../l10n_ext.dart';
 import '../models/order.dart';
+import '../models/product.dart' show discountPercent;
+import 'press.dart';
 import 'skeleton.dart';
 
-/// Section heading above a group of cards.
+/// The band across the whole screen between two parts of a page. It paints past
+/// its own box, the page's padding being in the way; what is cut is cut by the
+/// list it is in.
+class PartBand extends StatelessWidget {
+  const PartBand({super.key});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _BandPainter(context.c.surfaceHover),
+    size: const Size.fromHeight(10),
+  );
+}
+
+class _BandPainter extends CustomPainter {
+  const _BandPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    Rect.fromLTRB(-40, 0, size.width + 40, size.height),
+    Paint()..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_BandPainter old) => old.color != color;
+}
+
+/// The one thing a screen is for, pinned where a thumb reaches it, above the
+/// home indicator and the keyboard.
+class BottomAction extends StatelessWidget {
+  const BottomAction({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    decoration: BoxDecoration(
+      color: context.c.card,
+      border: Border(top: BorderSide(color: context.c.border)),
+    ),
+    padding: EdgeInsets.fromLTRB(
+      20,
+      12,
+      20,
+      12 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: SafeArea(top: false, child: child),
+  );
+}
+
+/// The title of a part of a page, with the band that ends the part before it.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key, this.trailing});
+  const SectionTitle(
+    this.text, {
+    super.key,
+    this.trailing,
+    this.isFirst = false,
+  });
 
   final String text;
   final Widget? trailing;
 
+  /// Opens the page, so there is nothing above to be told apart from.
+  final bool isFirst;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      // A Wrap rather than a Row: the trailing slot carries a hint, and a
-      // Georgian one ("დააჭირე პარამეტრებისთვის · დაიჭირე გადასატანად") is most
-      // of a phone's width on its own. In a Row it took its full intrinsic
-      // width and squeezed the title into two broken lines while still running
-      // off the right edge. Here it simply drops onto its own line when the two
-      // will not share one, and wraps instead of overflowing if it is long
-      // enough to need to.
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 12,
-        runSpacing: 4,
-        children: [
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.3,
-              color: context.c.textSecondary,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!isFirst) ...[const PartBand(), const SizedBox(height: 24)],
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          // A Wrap rather than a Row: the trailing slot carries a hint, and a
+          // Georgian one is most of a phone's width on its own. It drops onto
+          // its own line when the two will not share one.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Text(
+                text,
+                style: TextStyle(
+                  fontSize: 20,
+                  height: 1.25,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                  color: context.c.text,
+                ),
+              ),
+              ?trailing,
+            ],
           ),
-          ?trailing,
-        ],
-      ),
-    );
-  }
-}
-
-/// The card surface used everywhere — one border radius, one border colour.
-class Panel extends StatelessWidget {
-  const Panel({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.onTap,
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-
-    final body = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.border),
-      ),
-      child: child,
-    );
-
-    if (onTap == null) return body;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: body,
+        ),
+      ],
     );
   }
 }
@@ -99,22 +129,21 @@ class StatusBadge extends StatelessWidget {
   final OrderStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-
-    final color = switch (status) {
-      OrderStatus.pending => c.warning,
-      OrderStatus.paid => c.success,
-      OrderStatus.processing => c.info,
-      OrderStatus.shipped => c.primary,
-      OrderStatus.delivered => c.success,
-      OrderStatus.cancelled => c.error,
-      OrderStatus.refunded => c.textMuted,
-    };
-
-    return StatusDot(label: context.l.orderStatusLabel(status), color: color);
-  }
+  Widget build(BuildContext context) => StatusDot(
+    label: context.l.orderStatusLabel(status),
+    color: orderStatusColor(context.c, status),
+  );
 }
+
+Color orderStatusColor(KomeroColors c, OrderStatus status) => switch (status) {
+  OrderStatus.pending => c.warning,
+  OrderStatus.paid => c.success,
+  OrderStatus.processing => c.info,
+  OrderStatus.shipped => c.primary,
+  OrderStatus.delivered => c.success,
+  OrderStatus.cancelled => c.error,
+  OrderStatus.refunded => c.textMuted,
+};
 
 /// A coloured dot and its label — the shape every status in the app reads as.
 /// [StatusBadge] is the order-specific wrapper; anything else passes its own
@@ -136,12 +165,15 @@ class StatusDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: color,
+        // Gives way instead of running off a narrow or large-type screen.
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
           ),
         ),
       ],
@@ -172,18 +204,28 @@ class SegmentLabel extends StatelessWidget {
 
 /// Product/order thumbnail. Image paths from the API may be relative.
 class EntityThumb extends StatelessWidget {
-  const EntityThumb({super.key, this.path, this.size = 48, this.icon});
+  const EntityThumb({
+    super.key,
+    this.path,
+    this.size = 48,
+    this.icon,
+    this.zoomable = false,
+  });
 
   final String? path;
   final double size;
   final IconData? icon;
+
+  /// Tapping opens the picture full screen, instead of whatever the row
+  /// around it does. For lists where products are told apart by eye.
+  final bool zoomable;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final url = absoluteImageUrl(path);
 
-    return ClipRRect(
+    final thumb = ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: Container(
         width: size,
@@ -198,6 +240,8 @@ class EntityThumb extends StatelessWidget {
             : CachedNetworkImage(
                 imageUrl: url,
                 fit: BoxFit.cover,
+                fadeInDuration: const Duration(milliseconds: 150),
+                fadeOutDuration: Duration.zero,
                 // A catalog photo is a couple of thousand pixels wide; drawn
                 // at 40dp it was costing ~16 MB of decoded image per row for
                 // 160x160 of screen. Decoding at the drawn size is what keeps
@@ -211,6 +255,17 @@ class EntityThumb extends StatelessWidget {
                 ),
                 placeholder: (_, _) => const SizedBox.shrink(),
               ),
+      ),
+    );
+
+    if (!zoomable || url == null) return thumb;
+
+    return Semantics(
+      button: true,
+      label: context.l.viewPhoto,
+      child: GestureDetector(
+        onTap: () => showPhotoViewer(context, [url]),
+        child: Press(scale: 0.92, child: thumb),
       ),
     );
   }
@@ -265,7 +320,7 @@ class EmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(color: c.textMuted, fontSize: 14),
+              style: TextStyle(color: c.textMuted, fontSize: 15),
             ),
             if (action != null) ...[const SizedBox(height: 18), action!],
           ],
@@ -396,7 +451,7 @@ class ErrorState extends StatelessWidget {
             Text(
               kind.message(l),
               textAlign: TextAlign.center,
-              style: TextStyle(color: c.textSecondary, fontSize: 14, height: 1.4),
+              style: TextStyle(color: c.textSecondary, fontSize: 15, height: 1.4),
             ),
             if (onRetry != null) ...[
               const SizedBox(height: 18),
@@ -482,7 +537,15 @@ class AsyncView<T> extends StatelessWidget {
 
 /// Money formatting. The backend returns GEL for Georgian tenants but carries
 /// the currency on the order, so callers pass it where they have it.
-String money(num value, {String currency = 'GEL', String? locale}) {
+///
+/// [decimals] fixes the digits after the point, for a number on its way to
+/// another one: the default drops them whenever it happens to be whole.
+String money(
+  num value, {
+  String currency = 'GEL',
+  String? locale,
+  int? decimals,
+}) {
   final symbol = switch (currency.toUpperCase()) {
     'GEL' => '₾',
     'USD' => '\$',
@@ -494,7 +557,7 @@ String money(num value, {String currency = 'GEL', String? locale}) {
   return NumberFormat.currency(
     locale: locale,
     symbol: symbol,
-    decimalDigits: value % 1 == 0 ? 0 : 2,
+    decimalDigits: decimals ?? (value % 1 == 0 ? 0 : 2),
   ).format(value);
 }
 
@@ -572,31 +635,20 @@ class ActionGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          SizedBox(
-            height: 2,
-            child: busy
-                ? LinearProgressIndicator(
-                    minHeight: 2,
-                    backgroundColor: c.surface,
-                  )
-                : null,
-          ),
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0)
-              Divider(height: 1, thickness: 1, color: c.border, indent: 54),
-            children[i],
-          ],
+    return Column(
+      children: [
+        SizedBox(
+          height: 2,
+          child: busy
+              ? LinearProgressIndicator(minHeight: 2, backgroundColor: c.card)
+              : null,
+        ),
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0)
+            Divider(height: 1, thickness: 1, color: c.border, indent: 44),
+          children[i],
         ],
-      ),
+      ],
     );
   }
 }
@@ -644,18 +696,18 @@ class ActionTile extends StatelessWidget {
       child: Opacity(
         opacity: enabled ? 1 : 0.45,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          padding: const EdgeInsets.symmetric(vertical: 13),
           child: Row(
             children: [
               Container(
-                width: 28,
-                height: 28,
+                width: 32,
+                height: 32,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: tint.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(icon, size: 16, color: tint),
+                child: Icon(icon, size: 18, color: tint),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -674,7 +726,7 @@ class ActionTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         note!,
-                        style: TextStyle(fontSize: 12, color: c.textMuted),
+                        style: TextStyle(fontSize: 13, color: c.textMuted),
                       ),
                     ],
                   ],
@@ -698,7 +750,7 @@ class ActionTile extends StatelessWidget {
 ///
 /// The thumb is the app's card colour, not the brand blue: a row of
 /// heavyweight blue pills outshouts the content it is filtering.
-class SegmentedSwitch extends StatelessWidget {
+class SegmentedSwitch extends StatefulWidget {
   const SegmentedSwitch({
     super.key,
     required this.labels,
@@ -712,94 +764,204 @@ class SegmentedSwitch extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelect;
 
-  static const height = 38.0;
+  static const height = 44.0;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.c;
+  State<SegmentedSwitch> createState() => _SegmentedSwitchState();
+}
 
-    return Container(
-      height: height,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: c.surfaceHover,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: c.border),
+/// Tapped, or slid: the thumb goes with the finger and ticks into each segment
+/// it passes. The choice is made on letting go, so sliding over three periods
+/// loads one of them.
+class _SegmentedSwitchState extends State<SegmentedSwitch> {
+  static const _pad = 3.0;
+  static const _air = 7.0;
+
+  /// Where the finger holds the thumb, in segments; null when it is not held.
+  double? _held;
+  bool _isDown = false;
+
+  int get _last => widget.labels.length - 1;
+
+  double _at(double dx) {
+    final track = context.size!.width - _pad * 2;
+    final at = (dx - _pad) / (track / widget.labels.length) - 0.5;
+
+    return at.clamp(0.0, _last.toDouble());
+  }
+
+  void _slide(double dx) {
+    final next = _at(dx);
+
+    if (next.round() != (_held?.round() ?? widget.selected)) {
+      HapticFeedback.selectionClick();
+    }
+
+    setState(() => _held = next);
+  }
+
+  void _letGo({bool choose = true}) {
+    final at = _held?.round();
+
+    setState(() {
+      _held = null;
+      _isDown = false;
+    });
+
+    if (choose && at != null && at != widget.selected) widget.onSelect(at);
+  }
+
+  void _tap(int i) {
+    setState(() => _isDown = false);
+
+    if (i == widget.selected) return;
+
+    HapticFeedback.selectionClick();
+    widget.onSelect(i);
+  }
+
+  /// The largest size every label fits its segment at, so that one long word
+  /// makes them all a little smaller instead of itself tiny. Below 12 the
+  /// longest one shrinks on its own.
+  double _fontSize(double segment) {
+    final style = DefaultTextStyle.of(context).style.merge(
+      const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    );
+    var widest = 1.0;
+
+    for (final label in widget.labels) {
+      final text = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+
+      widest = math.max(widest, text.width);
+      text.dispose();
+    }
+
+    return (15 * segment / widest).clamp(12.0, 15.0);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => _track(
+      context,
+      _fontSize(
+        (box.maxWidth - _pad * 2) / widget.labels.length - _air * 2 - 1,
       ),
-      child: Stack(
-        children: [
-          if (selected >= 0)
-            AnimatedAlign(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              // Alignment runs -1..1 across the track, so n segments land on
-              // evenly spaced stops with the first and last flush to the ends.
-              alignment: Alignment(
-                labels.length == 1 ? 0 : selected / (labels.length - 1) * 2 - 1,
-                0,
-              ),
-              child: FractionallySizedBox(
-                widthFactor: 1 / labels.length,
-                heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: c.overlay.withValues(alpha: 0.10),
-                        blurRadius: 5,
-                        offset: const Offset(0, 1),
+    ),
+  );
+
+  Widget _track(BuildContext context, double fontSize) {
+    final c = context.c;
+    final count = widget.labels.length;
+    final at = _held ?? widget.selected.toDouble();
+    final lit = _held?.round() ?? widget.selected;
+    final still = MediaQuery.disableAnimationsOf(context);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _isDown = true),
+      onTapCancel: () => setState(() => _isDown = false),
+      onTapUp: (d) => _tap(_at(d.localPosition.dx).round()),
+      onHorizontalDragStart: (d) => _slide(d.localPosition.dx),
+      onHorizontalDragUpdate: (d) => _slide(d.localPosition.dx),
+      onHorizontalDragEnd: (_) => _letGo(),
+      onHorizontalDragCancel: () => _letGo(choose: false),
+      // Each segment says its own name and is its own button to a reader.
+      excludeFromSemantics: true,
+      child: Container(
+        height: SegmentedSwitch.height,
+        padding: const EdgeInsets.all(_pad),
+        decoration: BoxDecoration(
+          color: c.surfaceHover,
+          borderRadius: BorderRadius.circular(SegmentedSwitch.height / 2),
+        ),
+        child: Stack(
+          children: [
+            if (at >= 0)
+              AnimatedAlign(
+                // Held, it only smooths the finger; let go, it settles.
+                duration: Duration(
+                  milliseconds: still ? 0 : (_held != null ? 70 : 340),
+                ),
+                curve: _held != null
+                    ? Curves.linear
+                    : const Cubic(0.16, 1, 0.3, 1),
+                // Alignment runs -1..1 across the track, so n segments land on
+                // evenly spaced stops with the first and last flush to the ends.
+                alignment: Alignment(count == 1 ? 0 : at / _last * 2 - 1, 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / count,
+                  heightFactor: 1,
+                  child: PressScale(
+                    pressed: _isDown || _held != null,
+                    scale: 0.94,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        // Raised is lighter than the track in either theme, and
+                        // in dark the card is darker than it.
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? c.borderStrong
+                            : c.card,
+                        borderRadius: BorderRadius.circular(
+                          SegmentedSwitch.height / 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: c.overlay.withValues(alpha: 0.12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          Row(
-            children: [
-              for (final (i, label) in labels.indexed)
-                Expanded(
-                  child: Semantics(
-                    selected: i == selected,
-                    button: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        if (i == selected) return;
-
-                        HapticFeedback.selectionClick();
-                        onSelect(i);
-                      },
+            Row(
+              children: [
+                for (final (i, label) in widget.labels.indexed)
+                  Expanded(
+                    child: Semantics(
+                      selected: i == widget.selected,
+                      button: true,
+                      onTap: () => _tap(i),
                       child: Padding(
                         // Air inside each segment: with none, a scaled-down
                         // Georgian label ran right up against its neighbour
                         // and the three read as one smear of text.
-                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        padding: const EdgeInsets.symmetric(horizontal: _air),
                         child: Center(
                           child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 200),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: i == selected
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                            color: i == selected ? c.primary : c.textMuted,
-                          ),
-                          // Scales down rather than ellipsising: a segment
-                          // reading "პროდუქტ…" is a segment nobody can use,
-                          // and Georgian runs about half again as long as the
-                          // English it is translated from.
+                            duration: const Duration(milliseconds: 160),
+                            // Merged: this replaces the inherited style, font
+                            // and all.
+                            style: DefaultTextStyle.of(context).style.merge(
+                              TextStyle(
+                                fontSize: fontSize,
+                                fontWeight: i == lit
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: i == lit ? c.text : c.textMuted,
+                              ),
+                            ),
+                            // Scales down rather than ellipsising: a segment
+                            // reading "პროდუქტ…" is a segment nobody can use,
+                            // and Georgian runs about half again as long as
+                            // the English it is translated from.
                             child: SegmentLabel(label),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -832,6 +994,7 @@ class ProductPriceText extends StatelessWidget {
     final c = context.c;
     final tag = context.localeTag;
     final onSale = discountPrice != null && discountPrice! > 0;
+    final percent = discountPercent(price, discountPrice);
 
     final shown = Text(
       money(onSale ? discountPrice! : price, locale: tag),
@@ -874,6 +1037,19 @@ class ProductPriceText extends StatelessWidget {
               decorationColor: c.textMuted,
             ),
           ),
+          if (percent > 0) ...[
+            const SizedBox(width: 6),
+            Text(
+              '−$percent%',
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: fontSize - 1,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+                color: c.error,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -951,7 +1127,7 @@ class ProductPhotoStrip extends StatelessWidget {
                       child: Text(
                         context.l.stockPhotoBadge,
                         style: TextStyle(
-                          fontSize: 9,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: c.onOverlay,
                         ),
@@ -980,6 +1156,8 @@ Future<void> showPhotoViewer(
   final urls = [for (final p in paths) ?absoluteImageUrl(p)];
 
   if (urls.isEmpty) return Future.value();
+
+  HapticFeedback.lightImpact();
 
   return Navigator.of(context).push<void>(
     PageRouteBuilder(
@@ -1029,6 +1207,8 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                 child: Center(
                   child: CachedNetworkImage(
                     imageUrl: widget.urls[n],
+                    fadeInDuration: const Duration(milliseconds: 150),
+                    fadeOutDuration: Duration.zero,
                     fit: BoxFit.contain,
                     errorWidget: (_, _, _) => const Icon(
                       Icons.broken_image_outlined,
@@ -1056,7 +1236,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                     padding: const EdgeInsets.only(right: 16),
                     child: Text(
                       '${_index + 1} / ${widget.urls.length}',
-                      style: const TextStyle(color: Colors.white70, fontSize: 13),
+                      style: const TextStyle(color: Colors.white70, fontSize: 14),
                     ),
                   ),
               ],

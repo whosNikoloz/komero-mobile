@@ -88,20 +88,15 @@ class PromotionRepository {
 
   final KomeroApi _api;
 
-  Future<List<Promotion>> list({String? search, bool includeArchived = false}) async {
-    final res = await _api.get<Map<String, dynamic>>('admin/promotions', query: {
-      'page': 1,
-      'pageSize': 100,
-      if (search != null && search.isNotEmpty) 'search': search,
-      if (includeArchived) 'status': PromotionStatus.archived.wire,
-    });
-
-    final items = res['items'];
-
-    return items is List
-        ? items.map((e) => Promotion.fromJson(e as Map)).toList()
-        : const [];
-  }
+  Stream<List<Promotion>> listLive() => _api
+      .cached<Map<String, dynamic>>(
+        'admin/promotions',
+        query: {'page': 1, 'pageSize': 100},
+      )
+      .map((res) => [
+            for (final e in res['items'] as List? ?? const [])
+              Promotion.fromJson(e as Map),
+          ]);
 
   /// Creates the straightforward case: a percentage or amount off the whole
   /// order, either automatic or behind one coupon code.

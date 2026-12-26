@@ -447,7 +447,7 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                       ].join('  ·  '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                      style: TextStyle(fontSize: 12, color: c.textMuted),
                     ),
                   ],
                 ),
@@ -508,7 +508,7 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
             Text.rich(
               TextSpan(
                 text: '${l.total}  ',
-                style: TextStyle(fontSize: 12, color: c.textMuted),
+                style: TextStyle(fontSize: 13, color: c.textMuted),
                 children: [
                   TextSpan(
                     text: '$total',
@@ -585,7 +585,7 @@ class _BranchRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: row.hasRow ? c.text : c.textMuted,
                     ),
@@ -595,7 +595,7 @@ class _BranchRow extends StatelessWidget {
                     detail,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                    style: TextStyle(fontSize: 12, color: c.textMuted),
                   ),
                 ],
               ),

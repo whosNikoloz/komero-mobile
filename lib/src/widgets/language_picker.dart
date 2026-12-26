@@ -57,9 +57,8 @@ class LanguageButton extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
         decoration: BoxDecoration(
-          color: c.surface,
+          color: c.surfaceHover,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: c.border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -69,7 +68,7 @@ class LanguageButton extends ConsumerWidget {
             Text(
               code.toUpperCase(),
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.3,
                 color: c.textSecondary,
@@ -144,13 +143,17 @@ class _LanguageRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            color: selected ? c.primary.withValues(alpha: 0.1) : c.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? c.primary : c.border),
+            color: selected
+                ? c.primary.withValues(alpha: 0.1)
+                : c.surfaceHover,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? c.primary : Colors.transparent,
+            ),
           ),
           child: Row(
             children: [
@@ -160,7 +163,7 @@ class _LanguageRow extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     color: selected ? c.primary : c.text,
                   ),

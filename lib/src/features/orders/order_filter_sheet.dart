@@ -165,7 +165,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
               Expanded(
                 child: Text(
                   l.activeFilters(active),
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  style: TextStyle(fontSize: 13, color: c.textSecondary),
                 ),
               ),
               TextButton(
@@ -375,7 +375,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
         const SizedBox(height: 12),
         Text(
           l.orderFilterNote,
-          style: TextStyle(fontSize: 11, color: c.textMuted),
+          style: TextStyle(fontSize: 12, color: c.textMuted),
         ),
         const SizedBox(height: 16),
         FilledButton(

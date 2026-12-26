@@ -42,7 +42,6 @@ dependencies:
   # delivers it to Dart, cold start and warm resume alike.
   app_links: ^7.0.0
   image_picker: ^1.2.3
-  fl_chart: ^1.2.0
   flutter_local_notifications: ^22.3.2
   url_launcher: ^6.3.2
   share_plus: ^13.3.1
@@ -97,6 +96,32 @@ flutter:
   assets:
     - assets/brand/komero-logo.png
     - assets/integrations/
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/FiraGO-OFL.txt
+
+  # Cut down to what the app writes: Inter to Latin, Cyrillic, digits and
+  # signs, FiraGO to Georgian, which Inter does not have.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: FiraGO
+      fonts:
+        - asset: assets/fonts/FiraGO-Georgian-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/FiraGO-Georgian-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/FiraGO-Georgian-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/FiraGO-Georgian-Bold.ttf
+          weight: 700
 
   generate: true
 

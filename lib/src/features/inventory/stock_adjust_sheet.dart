@@ -153,41 +153,26 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
       children: [
         Text(
           '${l.onHand}: ${widget.currentQuantity}',
-          style: TextStyle(fontSize: 13, color: c.textMuted),
+          style: TextStyle(fontSize: 14, color: c.textMuted),
         ),
         if (widget.packQuantity > 1) ...[
           const SizedBox(height: 6),
           Text(
             l.packQuantityNote(widget.packQuantity),
-            style: TextStyle(fontSize: 12, color: c.info),
+            style: TextStyle(fontSize: 13, color: c.info),
           ),
         ],
         const SizedBox(height: 20),
-        SegmentedButton<AdjustMode>(
-          // The selected segment is already filled and tinted; the tick on
-          // top of that bought nothing and cost a Georgian word its room.
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: AdjustMode.add,
-              label: SegmentLabel(l.addQuantity),
-            ),
-            ButtonSegment(
-              value: AdjustMode.remove,
-              label: SegmentLabel(l.removeQuantity),
-            ),
-            ButtonSegment(
-              value: AdjustMode.set,
-              label: SegmentLabel(l.setQuantity),
-            ),
-          ],
-          selected: {_mode},
-          onSelectionChanged: (s) => setState(() => _mode = s.first),
+        SegmentedSwitch(
+          labels: [l.addQuantity, l.removeQuantity, l.setQuantity],
+          selected: _mode.index,
+          onSelect: (i) =>
+              setState(() => _mode = AdjustMode.values[i]),
         ),
         const SizedBox(height: 16),
         Row(
           children: [
-            IconButton.outlined(
+            IconButton.filledTonal(
               onPressed: () => setState(
                 () => _amount.text = '${(_value - 1).clamp(0, 999999)}',
               ),
@@ -213,7 +198,7 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
               ),
             ),
             const SizedBox(width: 10),
-            IconButton.outlined(
+            IconButton.filledTonal(
               onPressed: () => setState(() => _amount.text = '${_value + 1}'),
               icon: const Icon(Icons.add),
             ),
@@ -233,15 +218,14 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: c.surface,
+            color: c.surfaceHover,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: c.border),
           ),
           child: Row(
             children: [
               Text(
                 l.newQuantity,
-                style: TextStyle(fontSize: 13, color: c.textSecondary),
+                style: TextStyle(fontSize: 14, color: c.textSecondary),
               ),
               const Spacer(),
               Text(

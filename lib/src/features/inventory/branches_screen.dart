@@ -15,6 +15,7 @@ import 'inventory_screen.dart'
         locationsProvider,
         selectedLocationProvider;
 import 'movements_screen.dart';
+import '../../widgets/press.dart';
 
 /// The branches, with what each of them holds.
 ///
@@ -35,7 +36,7 @@ class BranchesScreen extends ConsumerWidget {
       title: l.invBranches,
       onTitleTap: (titleContext) =>
           inventorySwitcher(titleContext, InventorySection.branches),
-      body: RefreshIndicator(
+      body: PullRefresh(
         onRefresh: () async {
           ref.invalidate(locationsProvider);
           await ref.read(locationsProvider.future);
@@ -57,7 +58,7 @@ class BranchesScreen extends ConsumerWidget {
               separatorBuilder: (_, _) => Divider(
                 height: 1,
                 thickness: 1,
-                indent: 16,
+                indent: 20,
                 color: context.c.border,
               ),
               itemBuilder: (_, i) => _BranchRow(
@@ -100,7 +101,7 @@ class _BranchRow extends ConsumerWidget {
             : location.id;
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
         child: Row(
           children: [
             Icon(
@@ -123,7 +124,7 @@ class _BranchRow extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: location.isActive ? c.text : c.textMuted,
                           ),
@@ -145,7 +146,7 @@ class _BranchRow extends ConsumerWidget {
                     detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                    style: TextStyle(fontSize: 12, color: c.textMuted),
                   ),
                 ],
               ),
@@ -166,7 +167,7 @@ class _BranchRow extends ConsumerWidget {
                 Text(
                   l.units,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     height: 1.2,
                     color: c.textMuted,
                   ),

@@ -15,16 +15,20 @@ import '../products/product_filter_sheet.dart' show TreePicker;
 /// The balances list's detailed filter, built like the products one. The
 /// branch and the low/out status stay on the screen itself and combine with
 /// this. Null when the operator backed out.
+///
+/// [quantityLabel] says whose units are filtered when it is not the branch the
+/// screen is on; the phone's low-stock line has no part in such a list.
 Future<StockListFilter?> showStockFilterSheet(
   BuildContext context, {
   required StockListFilter current,
+  String? quantityLabel,
 }) => showKomeroSheet<StockListFilter>(
   context,
   title: context.l.filters,
-  builder: (_) => _StockFilterBody(initial: current),
+  builder: (_) => _StockFilterBody(initial: current, quantityLabel: quantityLabel),
 );
 
-enum _Group { sort, category, brand, quantity, status, low }
+enum _Group { sort, category, brand, quantity, discount, status, low }
 
 /// The ranges asked for most, one tap each.
 const _ranges = <(String, int?, int?)>[
@@ -35,9 +39,10 @@ const _ranges = <(String, int?, int?)>[
 ];
 
 class _StockFilterBody extends ConsumerStatefulWidget {
-  const _StockFilterBody({required this.initial});
+  const _StockFilterBody({required this.initial, this.quantityLabel});
 
   final StockListFilter initial;
+  final String? quantityLabel;
 
   @override
   ConsumerState<_StockFilterBody> createState() => _StockFilterBodyState();
@@ -50,6 +55,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
   late bool _reserved = widget.initial.reservedOnly;
   late bool _noPhoto = widget.initial.noPhotoOnly;
   late bool? _active = widget.initial.isActive;
+  late DiscountRange? _discount = widget.initial.discount;
   late final _min = TextEditingController(
     text: widget.initial.minQuantity?.toString() ?? '',
   );
@@ -78,6 +84,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
     reservedOnly: _reserved,
     noPhotoOnly: _noPhoto,
     isActive: _active,
+    discount: _discount,
   );
 
   /// Null for an empty box or 0, which would leave nothing to call low.
@@ -107,6 +114,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
     _reserved = false;
     _noPhoto = false;
     _active = null;
+    _discount = null;
   });
 
   void _toggle(_Group group) =>
@@ -189,7 +197,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
                 child: Text(
                   l.activeFilters(draft.activeCount),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     color: context.c.textSecondary,
                   ),
                 ),
@@ -199,7 +207,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
           ),
         FilterRow(
           icon: Icons.numbers,
-          label: l.transferQuantity,
+          label: widget.quantityLabel ?? l.transferQuantity,
           value: _quantitySummary,
           isOpen: _open == _Group.quantity,
           onTap: () => _toggle(_Group.quantity),
@@ -234,6 +242,12 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
               ),
             ],
           ),
+        ),
+        DiscountFilterRow(
+          range: _discount,
+          isOpen: _open == _Group.discount,
+          onTap: () => _toggle(_Group.discount),
+          onChanged: (range) => setState(() => _discount = range),
         ),
         if (brands.isNotEmpty)
           FilterRow(
@@ -303,6 +317,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
             ],
           ),
         ),
+        if (widget.quantityLabel == null)
         FilterRow(
           icon: Icons.warning_amber_outlined,
           label: l.lowStock,
@@ -314,7 +329,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
             children: [
               Text(
                 l.lowStockHint,
-                style: TextStyle(fontSize: 12, color: context.c.textMuted),
+                style: TextStyle(fontSize: 13, color: context.c.textMuted),
               ),
               const SizedBox(height: 12),
               Row(children: [_numberField(_low, l.transferQuantity)]),

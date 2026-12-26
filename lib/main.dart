@@ -18,7 +18,9 @@ import 'src/features/auth/lock_screen.dart';
 import 'src/features/auth/pair_link.dart';
 import 'src/features/auth/welcome_screen.dart';
 import 'src/features/shell/app_shell.dart';
+import 'src/widgets/offline_banner.dart';
 import 'src/widgets/branding.dart';
+import 'src/widgets/press.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -153,7 +155,7 @@ class KomeroApp extends ConsumerWidget {
       ],
       builder: (context, child) => MediaQuery.withClampedTextScaling(
         maxScaleFactor: kMaxTextScale,
-        child: child!,
+        child: TickMessenger(child: OfflineBanner(child: child!)),
       ),
       // Outside the gate, so a sign-in link that arrives while the app is
       // locked is held rather than lost; inside it, PairSignInOverlay is what

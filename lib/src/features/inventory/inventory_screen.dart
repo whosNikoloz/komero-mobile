@@ -106,6 +106,11 @@ enum InventorySection {
     InventorySection.branches => Perm.inventoryLocations,
   };
 
+  /// Transfers can be read with the right to see stock, too.
+  bool openTo(Me me) =>
+      me.can(permission) ||
+      (this == InventorySection.transfers && me.can(Perm.inventoryView));
+
   IconData get icon => switch (this) {
     InventorySection.balances => Icons.inventory_2_outlined,
     InventorySection.movements => Icons.history,
@@ -144,8 +149,7 @@ Future<void> inventorySwitcher(
     color: c.card,
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: BorderSide(color: c.border),
+      borderRadius: BorderRadius.circular(20),
     ),
     position: RelativeRect.fromLTRB(
       origin.dx,
@@ -156,7 +160,7 @@ Future<void> inventorySwitcher(
     constraints: const BoxConstraints(minWidth: 220),
     items: [
       for (final section in InventorySection.values)
-        if (me?.can(section.permission) ?? false)
+        if (me != null && section.openTo(me))
         PopupMenuItem(
           value: section,
           enabled: section != current,
@@ -221,7 +225,7 @@ class _SwitcherRow extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               color: selected ? c.primary : c.text,
             ),
@@ -356,7 +360,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+            padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
             child: Row(
               children: [
                 Expanded(child: ProductSearchField(onChanged: _search)),
@@ -395,14 +399,14 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           ),
           if (detail.activeCount > 0)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       l.activeFilters(detail.activeCount),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         color: context.c.textSecondary,
                       ),
                     ),
@@ -439,7 +443,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               separator: (context) => Divider(
                 height: 1,
                 thickness: 1,
-                indent: 16,
+                indent: 20,
                 color: context.c.border,
               ),
               itemBuilder: (context, row) => _StockRow(
@@ -512,10 +516,10 @@ class _StockRow extends StatelessWidget {
         image: row.image,
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+        padding: const EdgeInsets.fromLTRB(20, 10, 8, 10),
         child: Row(
           children: [
-            EntityThumb(path: row.image, size: 44),
+            EntityThumb(path: row.image, size: 44, zoomable: true),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -526,7 +530,7 @@ class _StockRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w500,
                       height: 1.2,
                       color: row.isActive ? c.text : c.textMuted,
@@ -539,7 +543,7 @@ class _StockRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         height: 1.2,
                         color: c.textMuted,
                       ),
@@ -553,7 +557,7 @@ class _StockRow extends StatelessWidget {
                       final p? => ProductPriceText(
                         price: p.price,
                         discountPrice: p.discount,
-                        fontSize: 13,
+                        fontSize: 14,
                       ),
                       null => null,
                     },
@@ -578,7 +582,7 @@ class _StockRow extends StatelessWidget {
                 Text(
                   isOut ? l.outOfStock : (isLow ? l.lowStock : l.inStock),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     height: 1.2,
                     fontWeight: isOut || isLow
                         ? FontWeight.w600

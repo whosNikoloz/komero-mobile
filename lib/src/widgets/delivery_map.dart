@@ -62,7 +62,7 @@ class DeliveryMap extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           l.noMapPin,
-                          style: TextStyle(fontSize: 12, color: c.textMuted),
+                          style: TextStyle(fontSize: 13, color: c.textMuted),
                         ),
                       ],
                     ),
@@ -80,7 +80,7 @@ class DeliveryMap extends StatelessWidget {
                         child: Text(
                           address.isEmpty ? l.noResults : address,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 14,
                             height: 1.4,
                             color: c.textSecondary,
                           ),
@@ -97,9 +97,9 @@ class DeliveryMap extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: FilledButton.icon(
+              child: OutlinedButton.icon(
                 onPressed: () => _openMaps(context),
-                icon: const Icon(Icons.navigation_outlined, size: 18),
+                icon: const Icon(Icons.navigation_outlined, size: 20),
                 label: Text(l.openInMaps),
               ),
             ),
@@ -107,7 +107,7 @@ class DeliveryMap extends StatelessWidget {
               const SizedBox(width: 10),
               OutlinedButton(
                 onPressed: () => _copyCoordinates(context),
-                child: const Icon(Icons.copy_outlined, size: 18),
+                child: const Icon(Icons.copy_outlined, size: 20),
               ),
             ],
           ],

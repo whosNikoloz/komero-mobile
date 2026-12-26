@@ -617,9 +617,6 @@ class LKa extends L {
   String get transferQuantity => 'რაოდენობა';
 
   @override
-  String get transferCreated => 'მარაგი გადავიდა';
-
-  @override
   String get sameLocationError => 'აირჩიეთ ორი განსხვავებული ლოკაცია';
 
   @override
@@ -2140,5 +2137,219 @@ class LKa extends L {
       'other': 'სხვა',
     });
     return '$_temp0';
+  }
+
+  @override
+  String get offlineBanner =>
+      'ოფლაინ რეჟიმი. ნაჩვენებია ბოლო შენახული მონაცემები.';
+
+  @override
+  String get transferStatusDraft => 'მზადდება';
+
+  @override
+  String get transferStatusSubmitted => 'საწყობში გაგზავნილი';
+
+  @override
+  String get transferStatusCollected => 'შეგროვებული';
+
+  @override
+  String get transferStatusReceived => 'მიღებული';
+
+  @override
+  String get transferCreate => 'შექმნა';
+
+  @override
+  String get transferSubmit => 'საწყობში გაგზავნა';
+
+  @override
+  String get transferCollect => 'შეგროვება დასრულდა';
+
+  @override
+  String get transferReceive => 'დათვლა დასრულდა';
+
+  @override
+  String get transferFull => 'სრულად';
+
+  @override
+  String get transferOrdered => 'შეკვეთილი';
+
+  @override
+  String get transferSent => 'გამოგზავნილი';
+
+  @override
+  String get transferCollectedQty => 'შეგროვდა';
+
+  @override
+  String get transferArrived => 'მივიდა';
+
+  @override
+  String get transferDifference => 'სხვაობა';
+
+  @override
+  String get transferLeft => 'დარჩენილი';
+
+  @override
+  String get transferDifferences => 'სხვაობები';
+
+  @override
+  String get transferSender => 'გამგზავნი';
+
+  @override
+  String get transferReceiver => 'მიმღები';
+
+  @override
+  String get transferAllProducts => 'პროდუქცია';
+
+  @override
+  String get transferInOrder => 'შეკვეთაში';
+
+  @override
+  String get transferSenderStock => 'გამგზავნის ნაშთი';
+
+  @override
+  String get transferReceiverStock => 'მიმღების ნაშთი';
+
+  @override
+  String get transferNegativeStock => 'უარყოფითი';
+
+  @override
+  String get transferNoLines => 'შეკვეთა ჯერ ცარიელია';
+
+  @override
+  String get transferErrorStock =>
+      'გამგზავნს არ აქვს წითლად მონიშნული პროდუქტების საკმარისი ნაშთი';
+
+  @override
+  String get transferErrorUnknownCode => 'ამ შტრიხკოდით პროდუქტი ვერ მოიძებნა';
+
+  @override
+  String get transferErrorNotInOrder => 'ეს პროდუქტი შეკვეთაში არ არის';
+
+  @override
+  String get transferErrorMoreThanSent => 'გამოგზავნილზე მეტი ვერ მივა';
+
+  @override
+  String get transferErrorStepFinished =>
+      'ეს ეტაპი უკვე დასრულებულია. ნაჩვენებია მიმდინარე მდგომარეობა.';
+
+  @override
+  String get transferErrorNotFound => 'ეს გადატანა აღარ არსებობს';
+
+  @override
+  String get transferErrorOtherBranch => 'ეს ეტაპი სხვა ფილიალს ეკუთვნის';
+
+  @override
+  String get transferNotSaved => 'არ არის შენახული';
+
+  @override
+  String get transferNeedsConnection =>
+      'საჭიროა ინტერნეტ კავშირი. რაოდენობები შენახულია.';
+
+  @override
+  String get transferFixRed => 'ჯერ შეასწორეთ წითელი რიცხვები';
+
+  @override
+  String get transferLeaveTitle => 'გსურთ შენახვის გარეშე გასვლა?';
+
+  @override
+  String get transferLeaveBody => 'ზოგიერთი რაოდენობა შენახული არ არის.';
+
+  @override
+  String get transferLeave => 'გასვლა';
+
+  @override
+  String get transferDeleteBody =>
+      'მასში არსებული პროდუქტები წაიშლება. ნაშთი არ შეიცვლება.';
+
+  @override
+  String transferEmptyBecomeZero(int count) {
+    return '$count პროდუქტს რაოდენობა არ აქვს და 0-ად ჩაიწერება. ამის გაუქმება შეუძლებელია.';
+  }
+
+  @override
+  String transferProgressDraft(int count, int units) {
+    return 'პროდუქტი: $count · ერთეული: $units';
+  }
+
+  @override
+  String transferProgressCollected(int entered, int lines) {
+    return 'შეგროვებულია $entered / $lines';
+  }
+
+  @override
+  String transferProgressCounted(int entered, int lines) {
+    return 'დათვლილია $entered / $lines';
+  }
+
+  @override
+  String get aiConversations => 'AI ჩატის საუბრები';
+
+  @override
+  String get aiConversation => 'საუბარი';
+
+  @override
+  String get aiConvSearch => 'ძებნა კითხვებსა და პასუხებში';
+
+  @override
+  String get aiConvNoProducts => 'პასუხი პროდუქტის გარეშე';
+
+  @override
+  String get aiConvWithErrors => 'შეცდომით';
+
+  @override
+  String get aiConvOrderQuestions => 'შეკვეთის კითხვები';
+
+  @override
+  String get aiConvEmpty => 'ამ პერიოდში საუბრები არ არის';
+
+  @override
+  String aiConvQuestions(int count) {
+    return '$count კითხვა';
+  }
+
+  @override
+  String get aiConvNoProduct => 'პროდუქტის გარეშე';
+
+  @override
+  String get aiConvFailed => 'შეცდომა';
+
+  @override
+  String get aiConvOrderLookup => 'შეკვეთის ნახვა';
+
+  @override
+  String get aiConvOrdered => 'შეუკვეთა';
+
+  @override
+  String get aiConvOrderedAfter => 'ამ ჩატის შემდეგ შეუკვეთა';
+
+  @override
+  String get aiConvReadOnly => 'მხოლოდ სანახავად';
+
+  @override
+  String get aiConvLeftEarly => 'მომხმარებელი პასუხის მოსვლამდე წავიდა.';
+
+  @override
+  String get aiConvNoAnswer => 'პასუხი არ არის: AI-მ ვერ უპასუხა.';
+
+  @override
+  String get aiConvDeletedProduct => 'წაშლილი პროდუქტი';
+
+  @override
+  String get aiConvCancelled => 'ადრე წავიდა';
+
+  @override
+  String aiConvCount(int count) {
+    return '$count საუბარი';
+  }
+
+  @override
+  String get transferSenderHasNone => 'გამგზავნს ასეთი პროდუქტი ნაშთში არ აქვს';
+
+  @override
+  String get transferAnyStatus => 'ყველა სტატუსი';
+
+  @override
+  String transferCount(int count) {
+    return '$count გადატანა';
   }
 }

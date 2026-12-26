@@ -11,6 +11,7 @@ import '../../widgets/branding.dart';
 import '../../widgets/language_picker.dart';
 import '../../widgets/sheet.dart';
 import 'pair_scan_screen.dart';
+import '../../widgets/press.dart';
 
 /// Email and password, nothing else — the same contract the web hub signs in
 /// with. `POST /User/login` is a platform-level call (`MAIN: 1`), the JWT it
@@ -224,7 +225,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 6),
                     Text(
                       l.loginSubtitle,
-                      style: TextStyle(fontSize: 14, color: c.textMuted),
+                      style: TextStyle(fontSize: 15, color: c.textMuted),
                     ),
                     const SizedBox(height: 28),
                     TextFormField(
@@ -262,13 +263,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     SwitchListTile(
                       value: _remember,
-                      onChanged: _busy
+                      onChanged: ticked(_busy
                           ? null
-                          : (v) => setState(() => _remember = v),
+                          : (v) => setState(() => _remember = v)),
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         l.rememberMe,
-                        style: TextStyle(fontSize: 14, color: c.textSecondary),
+                        style: TextStyle(fontSize: 15, color: c.textSecondary),
                       ),
                     ),
                     if (_error != null) ...[
@@ -289,7 +290,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             Expanded(
                               child: Text(
                                 _error!,
-                                style: TextStyle(color: c.error, fontSize: 13),
+                                style: TextStyle(color: c.error, fontSize: 14),
                               ),
                             ),
                           ],

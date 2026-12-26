@@ -349,6 +349,20 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
     expect(tester.takeException(), isNull);
+
+    // Theme and language change in one tap, with no sheet in between.
+    SharedPreferences.setMockInitialValues({});
+    final prefs = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsScreen)),
+    );
+    await tester.scrollUntilVisible(find.byTooltip('Русский'), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.dark_mode_outlined));
+    await tester.tap(find.byTooltip('Русский'));
+    await tester.pumpAndSettle();
+    expect(prefs.read(prefsProvider).themeMode, ThemeMode.dark);
+    expect(prefs.read(prefsProvider).localeCode, 'ru');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('login renders', (tester) async {

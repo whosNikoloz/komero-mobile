@@ -25,11 +25,12 @@ import 'staff_screen.dart';
 import '../../widgets/branding.dart';
 import '../shell/app_shell.dart' show navClearanceOf;
 import '../../widgets/language_picker.dart';
-import '../../widgets/theme_picker.dart';
 import '../../widgets/sheet.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
+import '../../widgets/common.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -50,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
         // Measured, not assumed: the nav pill, the home indicator under it, and
         // the offline banner when there is one. The byline is the last thing on
         // this page, so anything the clearance misses lands on top of it.
-        padding: EdgeInsets.fromLTRB(16, 16, 16, navClearanceOf(context)),
+        padding: EdgeInsets.fromLTRB(20, 14, 20, navClearanceOf(context)),
         children: [
           // Who you are and which store you are in, as one card: the store
           // row on top, the operator's details under it. The page opens on
@@ -87,7 +88,7 @@ class SettingsScreen extends ConsumerWidget {
             Perm.mediaView,
             Perm.faqsView,
           ].any(ref.allowed)) ...[
-          _GroupHeader(l.storeContent),
+          const _GroupGap(),
           _Group(
             children: [
               // The parts of the web admin an operator adds to rather than
@@ -95,7 +96,7 @@ class SettingsScreen extends ConsumerWidget {
               // title; these have no tab of their own.
               if (ref.allowed(Perm.promotionsView))
               _Row(
-                icon: Icons.local_offer_rounded,
+                icon: Icons.local_offer_outlined,
                 label: l.promotions,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const PromotionsScreen()),
@@ -103,7 +104,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.blogView))
               _Row(
-                icon: Icons.article_rounded,
+                icon: Icons.article_outlined,
                 label: l.blog,
                 onTap: () => Navigator.of(
                   context,
@@ -111,7 +112,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.mediaView))
               _Row(
-                icon: Icons.perm_media_rounded,
+                icon: Icons.perm_media_outlined,
                 label: l.media,
                 onTap: () => Navigator.of(
                   context,
@@ -119,7 +120,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.faqsView))
               _Row(
-                icon: Icons.help_rounded,
+                icon: Icons.help_outline_rounded,
                 label: l.faqs,
                 onTap: () => Navigator.of(
                   context,
@@ -134,7 +135,7 @@ class SettingsScreen extends ConsumerWidget {
             Perm.shippingView,
             Perm.integrationsView,
           ].any(ref.allowed)) ...[
-          _GroupHeader(l.storeSetup),
+          const _GroupGap(),
           _Group(
             children: [
               // The configuration an operator does change away from the desk:
@@ -142,7 +143,7 @@ class SettingsScreen extends ConsumerWidget {
               // is still answering.
               if (ref.allowed(Perm.customersView))
               _Row(
-                icon: Icons.people_rounded,
+                icon: Icons.people_outlined,
                 label: l.customers,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const CustomersScreen()),
@@ -150,7 +151,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.usersView))
               _Row(
-                icon: Icons.badge_rounded,
+                icon: Icons.badge_outlined,
                 label: l.staff,
                 onTap: () => Navigator.of(
                   context,
@@ -158,7 +159,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.shippingView))
               _Row(
-                icon: Icons.local_shipping_rounded,
+                icon: Icons.local_shipping_outlined,
                 label: l.deliveryZones,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const DeliveryScreen()),
@@ -166,7 +167,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.integrationsView))
               _Row(
-                icon: Icons.extension_rounded,
+                icon: Icons.extension_outlined,
                 label: l.integrations,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const IntegrationsScreen()),
@@ -175,68 +176,88 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
           ],
-          _GroupHeader(l.appearance),
+          const _GroupGap(),
           _Group(
             children: [
-              // Theme and language as tappable rows that open a sheet —
-              // same pattern as every other setting, and it keeps the long
-              // Georgian labels on one line instead of inside a segment.
+              // Changed right here, in one tap, with the page turning under
+              // the finger: a sheet to pick one of three was a step too many.
               _Row(
-                icon: switch (prefs.themeMode) {
-                  ThemeMode.system => Icons.brightness_auto_rounded,
-                  ThemeMode.light => Icons.light_mode_rounded,
-                  ThemeMode.dark => Icons.dark_mode_rounded,
-                },
+                icon: Icons.brightness_6_outlined,
                 label: l.appearance,
-                value: switch (prefs.themeMode) {
-                  ThemeMode.system => l.themeSystem,
-                  ThemeMode.light => l.themeLight,
-                  ThemeMode.dark => l.themeDark,
-                },
-                onTap: () => showThemeSheet(context, ref),
+                chevronSlot: false,
+                trailing: _Choice<ThemeMode>(
+                  value: prefs.themeMode,
+                  onChanged: ref.read(prefsProvider.notifier).setThemeMode,
+                  options: [
+                    for (final (mode, icon, label) in [
+                      (
+                        ThemeMode.system,
+                        Icons.phone_iphone_outlined,
+                        l.themeSystem,
+                      ),
+                      (
+                        ThemeMode.light,
+                        Icons.light_mode_outlined,
+                        l.themeLight,
+                      ),
+                      (ThemeMode.dark, Icons.dark_mode_outlined, l.themeDark),
+                    ])
+                      (mode, label, Icon(icon, size: 20)),
+                  ],
+                ),
               ),
               _Row(
-                leading: LanguageFlag(localeCode: prefs.localeCode, size: 18),
+                icon: Icons.language_rounded,
                 label: l.language,
-                value: prefs.localeCode == null
-                    ? l.themeSystem
-                    : kLanguageNames[prefs.localeCode]!,
-                onTap: () => showLanguageSheet(context, ref),
+                chevronSlot: false,
+                trailing: _Choice<String?>(
+                  value: prefs.localeCode,
+                  onChanged: ref.read(prefsProvider.notifier).setLocale,
+                  options: [
+                    (
+                      null,
+                      l.themeSystem,
+                      const Icon(Icons.phone_iphone_outlined, size: 20),
+                    ),
+                    for (final locale in kSupportedLocales)
+                      (
+                        locale.languageCode,
+                        kLanguageNames[locale.languageCode]!,
+                        LanguageFlag(localeCode: locale.languageCode, size: 18),
+                      ),
+                  ],
+                ),
               ),
               _Row(
                 icon: pushOn
-                    ? Icons.notifications_rounded
-                    : Icons.notifications_off_rounded,
+                    ? Icons.notifications_outlined
+                    : Icons.notifications_off_outlined,
                 label: l.notifications,
                 value: pushOn ? l.notifyNewOrders : l.pushUnavailable,
               ),
+              _LockRow(),
             ],
           ),
-          _GroupHeader(l.support),
+          const _GroupGap(),
           _Group(
             children: [
               // The way out of the app and to a person. It sits above sign-out
               // rather than in a help menu, because the moment an operator
               // needs it is the moment something is going wrong.
               _Row(
-                icon: Icons.support_agent_rounded,
+                icon: Icons.support_agent_outlined,
                 label: l.supportTitle,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SupportScreen()),
                 ),
               ),
-            ],
-          ),
-          _GroupHeader(l.security),
-          _Group(children: [_LockRow()]),
-          const SizedBox(height: 30),
-          _Group(
-            children: [
               _Row(
+                icon: Icons.info_outline_rounded,
                 label: l.appVersion,
                 value: ref.watch(appInfoProvider).value?.display ?? '—',
               ),
               _Row(
+                icon: Icons.logout_rounded,
                 label: l.signOut,
                 destructive: true,
                 onTap: () async {
@@ -291,7 +312,7 @@ class _AccountHeader extends StatelessWidget {
       },
       highlightColor: c.surfaceHover,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
             Container(
@@ -314,7 +335,7 @@ class _AccountHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 16.5,
+                      fontSize: 17,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.3,
                       color: c.text,
@@ -326,7 +347,7 @@ class _AccountHeader extends StatelessWidget {
                       domain,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: c.textMuted),
+                      style: TextStyle(fontSize: 14, color: c.textMuted),
                     ),
                   ],
                 ],
@@ -349,7 +370,7 @@ class _AccountHeader extends StatelessWidget {
                   Text(
                     context.l.switchStore,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: c.primary,
                     ),
@@ -364,66 +385,41 @@ class _AccountHeader extends StatelessWidget {
   }
 }
 
-/// Small caps label above a group — the grouped-list header.
-class _GroupHeader extends StatelessWidget {
-  const _GroupHeader(this.text);
-
-  final String text;
+/// Between two groups. No titles: every row already says what it is, and five
+/// headings made a page of a dozen rows three screens long.
+class _GroupGap extends StatelessWidget {
+  const _GroupGap();
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 16, top: 20, bottom: 7),
-      child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.7,
-          color: context.c.textMuted,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 6),
+    child: PartBand(),
+  );
 }
 
-/// A rounded card holding rows, hairline-separated and inset the way a system
-/// settings list separates them.
+/// Rows, hairline-separated and inset the way a system settings list separates
+/// them.
 class _Group extends StatelessWidget {
   const _Group({required this.children});
 
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0)
-              Divider(height: 1, thickness: 1, color: c.border, indent: 16),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (var i = 0; i < children.length; i++) ...[
+        if (i > 0) Divider(height: 1, thickness: 1, color: context.c.border),
+        children[i],
+      ],
+    ],
+  );
 }
 
-/// One settings line: tinted icon tile, label, current value, chevron. With no
+/// One settings line: icon, label, current value, chevron. With no
 /// [onTap] it is a read-only line — same metrics, no chevron.
 class _Row extends StatelessWidget {
   const _Row({
     this.icon,
-    this.leading,
     required this.label,
     this.value = '',
     this.trailing,
@@ -433,7 +429,6 @@ class _Row extends StatelessWidget {
   });
 
   final IconData? icon;
-  final Widget? leading;
   final String label;
 
   /// The current setting, shown on the right. Empty for a row that is purely a
@@ -452,12 +447,18 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final art = leading != null
-        ? _Tile(child: leading!)
-        : (icon != null ? _Tile(icon: icon) : null);
+    final art = icon == null
+        ? null
+        : Icon(
+            icon,
+            size: 24,
+            color: destructive ? c.error : c.textSecondary,
+          );
 
-    final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+    // A floor, not padding: a switch is taller than a line of text, and its row
+    // is not to stand out for it.
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
       child: Row(
         children: [
           if (art != null) ...[art, const SizedBox(width: 12)],
@@ -476,7 +477,7 @@ class _Row extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: destructive
                           ? FontWeight.w600
                           : FontWeight.w500,
@@ -486,17 +487,17 @@ class _Row extends StatelessWidget {
                 ),
                 if (trailing != null || value.isNotEmpty) ...[
                   const SizedBox(width: 12),
-                  Flexible(
-                    child:
-                        trailing ??
-                        Text(
+                  // A control keeps its size; only a written value gives way.
+                  trailing ??
+                      Flexible(
+                        child: Text(
                           value,
                           textAlign: TextAlign.end,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14, color: c.textMuted),
+                          style: TextStyle(fontSize: 15, color: c.textMuted),
                         ),
-                  ),
+                      ),
                 ],
               ],
             ),
@@ -529,28 +530,82 @@ class _Row extends StatelessWidget {
   }
 }
 
-/// The rounded tinted square a settings row carries instead of a bare icon.
-/// One tint for every row — the icon says which setting, not which category —
-/// and one size, so a flag and a glyph sit on the same column.
-class _Tile extends StatelessWidget {
-  const _Tile({this.icon, this.child});
+/// A few choices as pictures side by side, the chosen one raised. Each says its
+/// name to a screen reader and on a long press.
+class _Choice<T> extends StatelessWidget {
+  const _Choice({
+    required this.options,
+    required this.value,
+    required this.onChanged,
+  });
 
-  final IconData? icon;
-  final Widget? child;
+  final List<(T value, String label, Widget child)> options;
+  final T value;
+  final ValueChanged<T> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: c.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
+        color: c.surfaceHover,
+        borderRadius: BorderRadius.circular(20),
       ),
-      child: child ?? Icon(icon, size: 16, color: c.primary),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (v, label, child) in options)
+            Tooltip(
+              message: label,
+              excludeFromSemantics: true,
+              child: Semantics(
+                button: true,
+                selected: v == value,
+                label: label,
+                excludeSemantics: true,
+                onTap: () => onChanged(v),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    if (v == value) return;
+
+                    HapticFeedback.selectionClick();
+                    onChanged(v);
+                  },
+                  child: AnimatedContainer(
+                    duration: Duration(
+                      milliseconds: MediaQuery.disableAnimationsOf(context)
+                          ? 0
+                          : 200,
+                    ),
+                    width: 40,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      // As the segmented switch: raised is lighter than the
+                      // track in either theme.
+                      color: v != value
+                          ? c.surfaceHover
+                          : isDark
+                          ? c.borderStrong
+                          : c.card,
+                      borderRadius: BorderRadius.circular(17),
+                    ),
+                    child: IconTheme.merge(
+                      data: IconThemeData(
+                        color: v == value ? c.primary : c.textMuted,
+                      ),
+                      child: child,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -575,7 +630,7 @@ class _Badge extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 13,
           fontWeight: FontWeight.w600,
           color: c.primary,
         ),
@@ -719,11 +774,11 @@ class _LockRowState extends ConsumerState<_LockRow> {
     final lock = ref.watch(lockProvider);
 
     return _Row(
-      icon: lock.enabled ? Icons.lock_rounded : Icons.lock_open_rounded,
+      icon: lock.enabled ? Icons.lock_outline_rounded : Icons.lock_open_rounded,
       label: l.appLock,
       chevronSlot: false,
-      // The whole line toggles, so the switch can be drawn at the height of
-      // the icon tile and leave the row as tall as its neighbours.
+      // The whole line toggles, so the switch can be drawn at a line's
+      // height and leave the row as tall as its neighbours.
       onTap: _busy ? null : () => _toggle(!lock.enabled),
       trailing: SizedBox(
         height: 28,
@@ -732,7 +787,7 @@ class _LockRowState extends ConsumerState<_LockRow> {
             padding: EdgeInsets.zero,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             value: lock.enabled,
-            onChanged: _busy ? null : _toggle,
+            onChanged: ticked(_busy ? null : _toggle),
           ),
         ),
       ),

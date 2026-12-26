@@ -330,7 +330,6 @@ class _Summary extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surfaceHover,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
@@ -404,7 +403,7 @@ class _QuickChip extends StatelessWidget {
                 ? c.primary.withValues(alpha: 0.12)
                 : c.surfaceHover,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: selected ? c.primary : c.border),
+            border: Border.all(color: selected ? c.primary : Colors.transparent),
           ),
           child: FittedBox(
             // "1 неделя" is twice the width of "1 day"; four of them share a

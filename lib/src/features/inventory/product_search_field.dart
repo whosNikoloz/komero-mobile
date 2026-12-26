@@ -198,7 +198,7 @@ class _ScanToSearchScreenState extends ConsumerState<_ScanToSearchScreen> {
               child: Text(
                 l.scanToFind,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
+                style: const TextStyle(color: Colors.white, fontSize: 15),
               ),
             ),
           ),

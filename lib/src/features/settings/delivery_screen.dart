@@ -11,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
 
 final shippingZonesProvider = FutureProvider<List<ShippingZone>>(
   (ref) => ref.watch(shippingRepositoryProvider).zones(),
@@ -31,7 +32,7 @@ class DeliveryScreen extends ConsumerWidget {
 
     return AppScaffold(
       title: l.deliveryZones,
-      body: RefreshIndicator(
+      body: PullRefresh(
         onRefresh: () async {
           ref.invalidate(shippingZonesProvider);
           await ref.read(shippingZonesProvider.future);
@@ -39,7 +40,7 @@ class DeliveryScreen extends ConsumerWidget {
         child: AsyncView(
           value: zones,
           loading: const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: SkeletonGroup(rows: 3),
           ),
           onRetry: () => ref.invalidate(shippingZonesProvider),
@@ -52,10 +53,12 @@ class DeliveryScreen extends ConsumerWidget {
             }
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
               children: [
                 for (final zone in items) ...[
                   _ZoneCard(zone: zone),
+                  const SizedBox(height: 14),
+                  const PartBand(),
                   const SizedBox(height: 14),
                 ],
                 Text(
@@ -112,88 +115,86 @@ class _ZoneCardState extends ConsumerState<_ZoneCard> {
     final zone = widget.zone;
     final mayManage = ref.allowed(Perm.shippingManage);
 
-    return Panel(
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      zone.name,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: zone.isActive ? c.text : c.textMuted,
-                      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    zone.name,
+                    style: TextStyle(
+                      fontSize: 20,
+                      letterSpacing: -0.4,
+                      fontWeight: FontWeight.w700,
+                      color: zone.isActive ? c.text : c.textMuted,
                     ),
-                    if (zone.cities.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        zone.cities,
-                        maxLines: 2,
-                        style: TextStyle(fontSize: 11.5, color: c.textMuted),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (_busy)
-                const Padding(
-                  padding: EdgeInsets.only(right: 12),
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                )
-              else
-                Switch(
-                  value: zone.isActive,
-                  onChanged: !mayManage
-                      ? null
-                      : (on) => _run(
-                          (repo) =>
-                              repo.setZoneActive(zone: zone, isActive: on),
-                        ),
-                ),
-            ],
-          ),
-          if (zone.fromRate case final rate?) ...[
-            const SizedBox(height: 4),
-            Text(
-              l.deliveryFrom(money(rate, locale: tag)),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: c.textSecondary,
+                  if (zone.cities.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      zone.cities,
+                      maxLines: 2,
+                      style: TextStyle(fontSize: 13, color: c.textMuted),
+                    ),
+                  ],
+                ],
               ),
             ),
+            if (_busy)
+              const Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            else
+              Switch(
+                value: zone.isActive,
+                onChanged: ticked(!mayManage
+                    ? null
+                    : (on) => _run(
+                        (repo) =>
+                            repo.setZoneActive(zone: zone, isActive: on),
+                      )),
+              ),
           ],
-          const SizedBox(height: 6),
-          if (zone.rules.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                l.noDeliveryRules,
-                style: TextStyle(fontSize: 12, color: c.textMuted),
-              ),
-            )
-          else
-            for (final rule in zone.rules)
-              _RuleRow(
-                rule: rule,
-                busy: _busy || !mayManage,
-                onEdit: () => _editRule(rule),
-                onToggle: (on) =>
-                    _run((repo) => repo.saveRule(rule: rule, isActive: on)),
-              ),
+        ),
+        if (zone.fromRate case final rate?) ...[
+          const SizedBox(height: 4),
+          Text(
+            l.deliveryFrom(money(rate, locale: tag)),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
+          ),
         ],
-      ),
+        const SizedBox(height: 6),
+        if (zone.rules.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              l.noDeliveryRules,
+              style: TextStyle(fontSize: 14, color: c.textMuted),
+            ),
+          )
+        else
+          for (final rule in zone.rules)
+            _RuleRow(
+              rule: rule,
+              busy: _busy || !mayManage,
+              onEdit: () => _editRule(rule),
+              onToggle: (on) =>
+                  _run((repo) => repo.saveRule(rule: rule, isActive: on)),
+            ),
+      ],
     );
   }
 
@@ -260,7 +261,7 @@ class _RuleRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 15,
                       fontWeight: FontWeight.w500,
                       color: rule.isActive ? c.text : c.textMuted,
                     ),
@@ -278,7 +279,7 @@ class _RuleRow extends StatelessWidget {
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: c.textMuted),
+                    style: TextStyle(fontSize: 13, color: c.textMuted),
                   ),
                 ],
               ),
@@ -287,12 +288,12 @@ class _RuleRow extends StatelessWidget {
             Text(
               money(rule.baseRate, currency: rule.currency, locale: tag),
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: c.text,
               ),
             ),
-            Switch(value: rule.isActive, onChanged: busy ? null : onToggle),
+            Switch(value: rule.isActive, onChanged: ticked(busy ? null : onToggle)),
           ],
         ),
       ),

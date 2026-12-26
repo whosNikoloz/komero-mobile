@@ -12,6 +12,7 @@ import '../../widgets/sheet.dart';
 import '../../widgets/select.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
 
 final integrationsProvider = FutureProvider<List<IntegrationStatus>>(
   (ref) => ref.watch(integrationRepositoryProvider).statuses(),
@@ -35,7 +36,7 @@ class IntegrationsScreen extends ConsumerWidget {
 
     return AppScaffold(
       title: l.integrations,
-      body: RefreshIndicator(
+      body: PullRefresh(
         onRefresh: () async {
           ref.invalidate(integrationsProvider);
           await ref.read(integrationsProvider.future);
@@ -43,7 +44,7 @@ class IntegrationsScreen extends ConsumerWidget {
         child: AsyncView(
           value: integrations,
           loading: const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: SkeletonGroup(rows: 5),
           ),
           onRetry: () => ref.invalidate(integrationsProvider),
@@ -69,28 +70,28 @@ class IntegrationsScreen extends ConsumerWidget {
             }
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
               children: [
-                for (final category in groups.keys) ...[
-                  SectionTitle(l.integrationCategory(category)),
-                  Panel(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (final (i, item) in groups[category]!.indexed)
-                          _IntegrationTile(
-                            integration: item,
-                            isLast: i == groups[category]!.length - 1,
-                          ),
-                      ],
-                    ),
+                for (final (n, category) in groups.keys.indexed) ...[
+                  SectionTitle(
+                    l.integrationCategory(category),
+                    isFirst: n == 0,
                   ),
-                  const SizedBox(height: 18),
+                  Column(
+                    children: [
+                      for (final (i, item) in groups[category]!.indexed)
+                        _IntegrationTile(
+                          integration: item,
+                          isLast: i == groups[category]!.length - 1,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
                 ],
                 Text(
                   l.integrationsWebNote,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     height: 1.4,
                     color: c.textMuted,
                   ),
@@ -179,7 +180,7 @@ class _IntegrationTileState extends ConsumerState<_IntegrationTile> {
     final item = widget.integration;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         border: widget.isLast
             ? null
@@ -203,7 +204,7 @@ class _IntegrationTileState extends ConsumerState<_IntegrationTile> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: item.isEnabled ? c.text : c.textMuted,
                         ),

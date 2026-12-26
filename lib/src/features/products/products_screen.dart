@@ -21,6 +21,7 @@ import 'product_bulk_bar.dart';
 import 'product_edit_screen.dart';
 import 'product_filter_sheet.dart';
 import '../auth/access.dart';
+import '../../widgets/press.dart';
 
 // autoDispose: the filter holds the previous store's category and brand ids,
 // which mean nothing in the next one. See the note in main.dart.
@@ -275,14 +276,14 @@ class ProductsScreen extends ConsumerWidget {
               const _SearchField(),
               if (filter.activeCount > 0)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           l.activeFilters(filter.activeCount),
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             color: c.textSecondary,
                           ),
                         ),
@@ -297,7 +298,7 @@ class ProductsScreen extends ConsumerWidget {
                   ),
                 ),
               Expanded(
-                child: RefreshIndicator(
+                child: PullRefresh(
                   onRefresh: () async {
                     ref.invalidate(productListProvider);
                     await ref.read(productListProvider.future);
@@ -352,7 +353,7 @@ class ProductsScreen extends ConsumerWidget {
                         separatorBuilder: (_, _) => Divider(
                           height: 1,
                           thickness: 1,
-                          indent: 16,
+                          indent: 20,
                           color: c.border,
                         ),
                         itemBuilder: (_, i) {
@@ -454,7 +455,7 @@ class _Pager extends StatelessWidget {
                 : Text(
                     l.pageNumber(page),
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: c.textSecondary,
                     ),
@@ -494,7 +495,7 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: ProductSearchField(
         onChanged: (v) {
           _debounce?.cancel();
@@ -556,7 +557,7 @@ class _ProductRow extends ConsumerWidget {
           : null,
       child: Container(
         color: selected ? c.surfaceHover : null,
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
         child: Row(
           children: [
             // The thumbnail becomes the tick while selecting, so the row
@@ -579,7 +580,7 @@ class _ProductRow extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w500,
                       height: 1.2,
                       color: c.text,
@@ -598,13 +599,13 @@ class _ProductRow extends ConsumerWidget {
                           // sharing its weight.
                           price: product.price,
                           discountPrice: product.discountPrice,
-                          fontSize: 14,
+                          fontSize: 15,
                         ),
                       ),
                       if (product.sku != null) ...[
                         Text(
                           '  ·  ',
-                          style: TextStyle(fontSize: 11, color: c.textDisabled),
+                          style: TextStyle(fontSize: 12, color: c.textDisabled),
                         ),
                         Flexible(
                           child: Text(
@@ -612,7 +613,7 @@ class _ProductRow extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               height: 1.2,
                               color: c.textMuted,
                             ),
@@ -652,7 +653,7 @@ class _ProductRow extends ConsumerWidget {
                           : '${product.stockQuantity}',
                       textAlign: TextAlign.right,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: c.textSecondary,
                       ),
@@ -721,7 +722,7 @@ class _Tag extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -791,8 +792,7 @@ Future<void> showCatalogSwitcher(BuildContext titleContext) async {
     color: c.card,
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: BorderSide(color: c.border),
+      borderRadius: BorderRadius.circular(20),
     ),
     position: RelativeRect.fromLTRB(
       origin.dx,

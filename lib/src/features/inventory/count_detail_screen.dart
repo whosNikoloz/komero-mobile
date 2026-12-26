@@ -301,7 +301,7 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
           ),
           const SizedBox(height: 10),
           FilterBar(
-            labels: [l.all, l.notCounted, l.onlyDifferences],
+            labels: [l.all, l.notCounted, l.transferDifferences],
             selected: _filter.index,
             onSelect: (i) => setState(() => _filter = _LineFilter.values[i]),
             // The sheet belongs to one branch already.
@@ -444,7 +444,7 @@ class _CountLineRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
       child: Row(
         children: [
-          EntityThumb(path: line.image, size: 40),
+          EntityThumb(path: line.image, size: 40, zoomable: true),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -464,11 +464,29 @@ class _CountLineRow extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
-                        '${l.expectedQty} ${line.current}',
+                      // The number the shelf is checked against, so it is the
+                      // loudest thing in the row after the count itself.
+                      child: Text.rich(
+                        TextSpan(
+                          text: '${l.expectedQty} ',
+                          children: [
+                            TextSpan(
+                              text: '${line.current}',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: c.text,
+                              ),
+                            ),
+                          ],
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.2,
+                          color: c.textSecondary,
+                        ),
                       ),
                     ),
                     if (difference != null && difference != 0) ...[
@@ -476,7 +494,7 @@ class _CountLineRow extends StatelessWidget {
                       Text(
                         difference > 0 ? '+$difference' : '$difference',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                           color: difference > 0 ? c.success : c.warning,
                         ),
@@ -530,7 +548,8 @@ class _OtherBranches extends ConsumerWidget {
         ? c.warning
         : null;
 
-    final muted = TextStyle(fontSize: 11.5, height: 1.2, color: c.textMuted);
+    // Small on purpose: background to the expected number above it.
+    final muted = TextStyle(fontSize: 10.5, height: 1.2, color: c.textMuted);
 
     // Fixed height: a row that grew when its answer landed would move the
     // stepper from under the operator's thumb.
@@ -564,7 +583,7 @@ class _OtherBranches extends ConsumerWidget {
                   TextSpan(
                     text: '${r.quantity} ',
                     style: TextStyle(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: alarm(r.quantity) ?? c.textSecondary,
                     ),
                   ),
@@ -606,9 +625,8 @@ class _CountedStepper extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: c.border),
+        color: c.surfaceHover,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -638,12 +656,12 @@ class _CountedStepper extends StatelessWidget {
                 : null,
             child: SizedBox(
               width: 40,
-              height: 34,
+              height: 44,
               child: Center(
                 child: Text(
                   value?.toString() ?? '—',
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: value == null ? c.textDisabled : c.text,
                   ),
@@ -680,11 +698,11 @@ class _StepButton extends StatelessWidget {
             },
       borderRadius: BorderRadius.circular(10),
       child: SizedBox(
-        width: 34,
-        height: 34,
+        width: 40,
+        height: 44,
         child: Icon(
           icon,
-          size: 17,
+          size: 20,
           color: onTap == null ? c.textDisabled : c.textSecondary,
         ),
       ),

@@ -624,9 +624,6 @@ class LRu extends L {
   String get transferQuantity => 'Количество';
 
   @override
-  String get transferCreated => 'Товар перемещён';
-
-  @override
   String get sameLocationError => 'Выберите два разных склада';
 
   @override
@@ -2158,5 +2155,222 @@ class LRu extends L {
       'other': 'Другое',
     });
     return '$_temp0';
+  }
+
+  @override
+  String get offlineBanner =>
+      'Нет сети. Показаны последние сохранённые данные.';
+
+  @override
+  String get transferStatusDraft => 'Готовится';
+
+  @override
+  String get transferStatusSubmitted => 'Отправлено на склад';
+
+  @override
+  String get transferStatusCollected => 'Собрано';
+
+  @override
+  String get transferStatusReceived => 'Получено';
+
+  @override
+  String get transferCreate => 'Создать';
+
+  @override
+  String get transferSubmit => 'Отправить на склад';
+
+  @override
+  String get transferCollect => 'Сбор завершён';
+
+  @override
+  String get transferReceive => 'Подсчёт завершён';
+
+  @override
+  String get transferFull => 'Полностью';
+
+  @override
+  String get transferOrdered => 'Заказано';
+
+  @override
+  String get transferSent => 'Отправлено';
+
+  @override
+  String get transferCollectedQty => 'Собрано';
+
+  @override
+  String get transferArrived => 'Прибыло';
+
+  @override
+  String get transferDifference => 'Разница';
+
+  @override
+  String get transferLeft => 'Осталось';
+
+  @override
+  String get transferDifferences => 'Расхождения';
+
+  @override
+  String get transferSender => 'Отправитель';
+
+  @override
+  String get transferReceiver => 'Получатель';
+
+  @override
+  String get transferAllProducts => 'Товары';
+
+  @override
+  String get transferInOrder => 'В заказе';
+
+  @override
+  String get transferSenderStock => 'Остаток отправителя';
+
+  @override
+  String get transferReceiverStock => 'Остаток получателя';
+
+  @override
+  String get transferNegativeStock => 'Отрицательный';
+
+  @override
+  String get transferNoLines => 'В заказе пока ничего нет';
+
+  @override
+  String get transferErrorStock =>
+      'У отправителя не хватает товаров, отмеченных красным';
+
+  @override
+  String get transferErrorUnknownCode => 'Товар с таким штрихкодом не найден';
+
+  @override
+  String get transferErrorNotInOrder => 'Этого товара нет в заказе';
+
+  @override
+  String get transferErrorMoreThanSent =>
+      'Не может прибыть больше, чем отправлено';
+
+  @override
+  String get transferErrorStepFinished =>
+      'Этот этап уже завершён. Показано текущее состояние.';
+
+  @override
+  String get transferErrorNotFound => 'Этого перемещения больше нет';
+
+  @override
+  String get transferErrorOtherBranch => 'Этот этап выполняет другой филиал';
+
+  @override
+  String get transferNotSaved => 'Не сохранено';
+
+  @override
+  String get transferNeedsConnection =>
+      'Нужно подключение к сети. Количества сохранены.';
+
+  @override
+  String get transferFixRed =>
+      'Сначала исправьте количества, отмеченные красным';
+
+  @override
+  String get transferLeaveTitle => 'Выйти без сохранения?';
+
+  @override
+  String get transferLeaveBody => 'Некоторые количества не сохранены.';
+
+  @override
+  String get transferLeave => 'Выйти';
+
+  @override
+  String get transferDeleteBody =>
+      'Товары в нём будут удалены. Остатки не изменятся.';
+
+  @override
+  String transferEmptyBecomeZero(int count) {
+    return 'Товаров без количества: $count. Для них будет записан 0. Это нельзя отменить.';
+  }
+
+  @override
+  String transferProgressDraft(int count, int units) {
+    return 'Товаров: $count · единиц: $units';
+  }
+
+  @override
+  String transferProgressCollected(int entered, int lines) {
+    return 'Собрано $entered / $lines';
+  }
+
+  @override
+  String transferProgressCounted(int entered, int lines) {
+    return 'Подсчитано $entered / $lines';
+  }
+
+  @override
+  String get aiConversations => 'Разговоры с AI';
+
+  @override
+  String get aiConversation => 'Разговор';
+
+  @override
+  String get aiConvSearch => 'Поиск по вопросам и ответам';
+
+  @override
+  String get aiConvNoProducts => 'Ответ без товаров';
+
+  @override
+  String get aiConvWithErrors => 'С ошибкой';
+
+  @override
+  String get aiConvOrderQuestions => 'Вопросы о заказах';
+
+  @override
+  String get aiConvEmpty => 'За этот период разговоров нет';
+
+  @override
+  String aiConvQuestions(int count) {
+    return 'вопросов: $count';
+  }
+
+  @override
+  String get aiConvNoProduct => 'без товаров';
+
+  @override
+  String get aiConvFailed => 'ошибка';
+
+  @override
+  String get aiConvOrderLookup => 'просмотр заказа';
+
+  @override
+  String get aiConvOrdered => 'заказал';
+
+  @override
+  String get aiConvOrderedAfter => 'заказал после этого чата';
+
+  @override
+  String get aiConvReadOnly => 'только просмотр';
+
+  @override
+  String get aiConvLeftEarly => 'Покупатель ушёл до того, как пришёл ответ.';
+
+  @override
+  String get aiConvNoAnswer => 'Нет ответа: запрос к AI не удался.';
+
+  @override
+  String get aiConvDeletedProduct => 'удалённый товар';
+
+  @override
+  String get aiConvCancelled => 'ушёл раньше';
+
+  @override
+  String aiConvCount(int count) {
+    return 'разговоров: $count';
+  }
+
+  @override
+  String get transferSenderHasNone =>
+      'У отправителя таких товаров нет в наличии';
+
+  @override
+  String get transferAnyStatus => 'Все статусы';
+
+  @override
+  String transferCount(int count) {
+    return 'перемещений: $count';
   }
 }

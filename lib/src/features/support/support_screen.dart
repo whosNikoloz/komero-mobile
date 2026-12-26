@@ -225,7 +225,7 @@ class _SupportHeader extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       l.supportHours,
-                      style: TextStyle(fontSize: 12, color: c.textMuted),
+                      style: TextStyle(fontSize: 13, color: c.textMuted),
                     ),
                   ],
                 ),
@@ -375,8 +375,7 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
-          color: fromOperator ? c.primary : c.surface,
-          border: fromOperator ? null : Border.all(color: c.border),
+          color: fromOperator ? c.primary : c.surfaceHover,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
@@ -387,7 +386,7 @@ class _Bubble extends StatelessWidget {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 15,
             height: 1.45,
             color: fromOperator ? c.primaryForeground : c.textSecondary,
           ),
@@ -436,8 +435,7 @@ class _TypingBubbleState extends State<_TypingBubble>
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: c.surface,
-          border: Border.all(color: c.border),
+          color: c.surfaceHover,
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(16),
             topRight: Radius.circular(16),
@@ -542,7 +540,7 @@ class _Handoff extends StatelessWidget {
               Expanded(
                 child: Text(
                   l.supportDetailsAttached,
-                  style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                  style: TextStyle(fontSize: 12, color: c.textMuted),
                 ),
               ),
             ],
@@ -580,9 +578,8 @@ class _ChannelButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: primary ? c.primary : c.surface,
+          color: primary ? c.primary : c.surfaceHover,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: primary ? c.primary : c.border),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -598,7 +595,7 @@ class _ChannelButton extends StatelessWidget {
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 height: 1.2,
                 fontWeight: FontWeight.w600,
                 color: ink,
@@ -648,7 +645,7 @@ class _QuickReplies extends StatelessWidget {
                 child: Text(
                   l.supportPickTopic,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.4,
                     color: c.textMuted,
@@ -734,9 +731,8 @@ class _ReplyChip extends StatelessWidget {
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: accent ? c.primary.withValues(alpha: 0.10) : c.surface,
+          color: accent ? c.primary.withValues(alpha: 0.12) : c.surfaceHover,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: accent ? c.primary : c.border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -753,7 +749,7 @@ class _ReplyChip extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   height: 1.25,
                   fontWeight: FontWeight.w600,
                   color: ink,

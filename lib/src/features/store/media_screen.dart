@@ -13,6 +13,7 @@ import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
 
 /// The store's media library, a page at a time.
 ///
@@ -243,7 +244,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
         children: [
           if (quota != null) _QuotaBar(page: quota),
           Expanded(
-            child: RefreshIndicator(
+            child: PullRefresh(
               onRefresh: () async {
                 ref.invalidate(mediaProvider);
                 await ref.read(mediaProvider.future);
@@ -341,6 +342,8 @@ class _Thumb extends StatelessWidget {
     return CachedNetworkImage(
       imageUrl: url,
       fit: fit,
+      fadeInDuration: const Duration(milliseconds: 150),
+      fadeOutDuration: Duration.zero,
       // Decoded at the size it is drawn, like every other thumbnail in the
       // app: a library of 2000px photos in a grid of 120dp tiles was holding
       // the full bitmap of each one.
@@ -379,7 +382,7 @@ class _QuotaBar extends StatelessWidget {
     final used = (bySize > byCount ? bySize : byCount).clamp(0.0, 1.0);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -388,7 +391,7 @@ class _QuotaBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   l.mediaFilesCount(page.totalCount),
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  style: TextStyle(fontSize: 13, color: c.textSecondary),
                 ),
               ),
               Text(
@@ -396,7 +399,7 @@ class _QuotaBar extends StatelessWidget {
                     ? '${formatBytes(page.totalSizeBytes)} / '
                           '${formatBytes(page.maxTotalSizeBytes)}'
                     : formatBytes(page.totalSizeBytes),
-                style: TextStyle(fontSize: 12, color: c.textMuted),
+                style: TextStyle(fontSize: 13, color: c.textMuted),
               ),
             ],
           ),

@@ -66,6 +66,9 @@ class KomeroApi {
             headers: {'Accept': 'application/json', ...kAppHeader},
           ),
         ) {
+    // A big page is taken apart on another isolate, so a list that lands while
+    // the finger is scrolling does not drop frames. Dio does it in place.
+    dio.transformer = FusedTransformer(contentLengthIsolateThreshold: 50 * 1024);
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
@@ -90,15 +93,20 @@ class KomeroApi {
 
           handler.next(options);
         },
+        onError: (error, handler) {
+          if (_unreachable(error)) offline.value = true;
+          handler.next(error);
+        },
         onResponse: (response, handler) {
+          offline.value = false;
           // Operator JWTs have no refresh token — a 401 means re-login, so drop
           // the session here rather than letting every screen handle it.
           final code = response.statusCode ?? 0;
-          if (code >= 400 && code != 401) {
+          if (kDebugMode && code >= 400 && code != 401) {
             final body = '${response.data}';
             debugPrint('[authdbg] $code ${response.requestOptions.method} ${response.requestOptions.path} ${response.requestOptions.queryParameters} domain=${response.requestOptions.headers['X-Client-Domain']} body=${body.length > 300 ? body.substring(0, 300) : body}');
           }
-          if (response.statusCode == 401) {
+          if (kDebugMode && response.statusCode == 401) {
             debugPrint('[authdbg] 401 ${response.requestOptions.method} ${response.requestOptions.path} sessionToken=${_session.token != null} sentAuth=${response.requestOptions.headers['Authorization'] != null} body=${response.data}');
           }
           if (response.statusCode == 401 && _session.token != null) {
@@ -112,6 +120,32 @@ class KomeroApi {
 
   final Dio dio;
   final SessionController _session;
+
+  /// Whether the last request could not reach the server at all. Any answer,
+  /// an error included, is a connection.
+  static final offline = ValueNotifier<bool>(false);
+
+  static bool _unreachable(DioException e) =>
+      e.type == DioExceptionType.connectionError ||
+      e.type == DioExceptionType.connectionTimeout;
+
+  /// Asks for the server and nothing of it, to notice the signal coming back.
+  /// Without the session: a 401 here must not sign anybody out.
+  static Future<void> ping() async {
+    try {
+      await Dio(
+        BaseOptions(
+          baseUrl: kApiBaseUrl,
+          connectTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
+          validateStatus: (_) => true,
+        ),
+      ).head<void>('');
+      offline.value = false;
+    } catch (_) {
+      // Still nothing; the next one asks again.
+    }
+  }
 
   /// `MAIN: 0` marks an endpoint that reads the per-tenant database
   /// (`/tenant/config/*`). `MAIN: 1` is platform-level only. Sending the wrong
@@ -157,6 +191,38 @@ class KomeroApi {
       if (hit is! T) rethrow;
     }
   }
+
+  /// A GET that answers with the copy on disk only when the server cannot be
+  /// reached. Unlike [cachedOnce], a refusal (404, 403) is still a refusal.
+  Future<T> getOrCached<T>(String path, {Map<String, dynamic>? query}) async {
+    try {
+      final fresh = await get<T>(path, query: query);
+
+      if (fresh is Object) writeCached(path, fresh, query: query);
+
+      return fresh;
+    } on ApiException catch (e) {
+      if (e.status != 0) rethrow;
+
+      final copy = await readCached(path, query: query);
+
+      if (copy is T) return copy;
+
+      rethrow;
+    }
+  }
+
+  Future<Object?> readCached(String path, {Map<String, dynamic>? query}) =>
+      ResponseCache.read(ResponseCache.keyFor(_session.domain, path, query));
+
+  void writeCached(
+    String path,
+    Object value, {
+    Map<String, dynamic>? query,
+  }) => ResponseCache.write(
+    ResponseCache.keyFor(_session.domain, path, query),
+    value,
+  );
 
   /// [cached] as a single answer: the network's when it comes, the copy on
   /// disk when it does not. Throws like a plain GET when there is neither.
@@ -213,6 +279,14 @@ class KomeroApi {
     Object? body,
     Map<String, dynamic>? query,
   }) async {
+    // An older write to the same place is still waiting. Sent now, this one
+    // would be overwritten when that one finally goes out.
+    if (!await drain(path)) {
+      await park(method, path, label: label, body: body, query: query);
+
+      throw WriteQueued();
+    }
+
     try {
       await _send<void>(
         () => dio.request(
@@ -226,21 +300,40 @@ class KomeroApi {
       // Status 0 is this client's own "the request never reached anyone".
       if (e.status != 0) rethrow;
 
-      await OfflineQueue.add(
-        PendingWrite(
-          id: DateTime.now().microsecondsSinceEpoch.toString(),
-          label: label,
-          method: method,
-          path: path,
-          domain: _session.domain ?? '',
-          body: body,
-          query: query,
-        ),
-      );
+      await park(method, path, label: label, body: body, query: query);
 
       throw WriteQueued();
     }
   }
+
+  /// Sends the parked writes if any is for a path starting with [prefix].
+  /// False when some of them still have no signal to go out on.
+  Future<bool> drain(String prefix) async {
+    bool waiting() =>
+        OfflineQueue.pending.value.any((w) => w.path.startsWith(prefix));
+
+    if (waiting()) await OfflineQueue.flush(replay);
+
+    return !waiting();
+  }
+
+  Future<void> park(
+    String method,
+    String path, {
+    required String label,
+    Object? body,
+    Map<String, dynamic>? query,
+  }) => OfflineQueue.add(
+    PendingWrite(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      label: label,
+      method: method,
+      path: path,
+      domain: _session.domain ?? '',
+      body: body,
+      query: query,
+    ),
+  );
 
   /// Sends one write back out of the queue, with the store header it was
   /// written for rather than the one currently on screen.
@@ -264,7 +357,7 @@ class KomeroApi {
       // server's final answer, and repeating it tomorrow will not change it.
       if (e.status == 0) rethrow;
 
-      throw PendingWriteRejected(e.message);
+      throw PendingWriteRejected(e.message, errorCode: e.errorCode);
     }
   }
 
@@ -277,7 +370,7 @@ class KomeroApi {
     try {
       res = await run();
     } on DioException catch (e) {
-      debugPrint('[authdbg] dio ${e.type} ${e.requestOptions.method} ${e.requestOptions.path}: ${e.message} ${e.error}');
+      if (kDebugMode) debugPrint('[authdbg] dio ${e.type} ${e.requestOptions.method} ${e.requestOptions.path}: ${e.message} ${e.error}');
       throw ApiException(0, e.message ?? 'Network error');
     }
 

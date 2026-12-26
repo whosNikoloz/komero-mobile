@@ -26,7 +26,12 @@ class OfflineQueue {
   static final pending = ValueNotifier<List<PendingWrite>>(const []);
 
   static Future<File>? _file;
-  static bool _flushing = false;
+  static Future<void>? _flushing;
+
+  /// Writes the server refused when they were finally sent. They are dropped,
+  /// so whoever listens has to tell the operator the work did not land.
+  static final _dropped = StreamController<DroppedWrite>.broadcast(sync: true);
+  static Stream<DroppedWrite> get dropped => _dropped.stream;
 
   static Future<File> _handle() => _file ??= Future(() async {
     final dir = await getApplicationSupportDirectory();
@@ -89,31 +94,37 @@ class OfflineQueue {
   /// is worse than a queue that waits. A write the server *rejects* (a 4xx —
   /// the order moved on, the product is gone) is dropped rather than retried
   /// forever; it is never going to succeed.
-  static Future<void> flush(
+  ///
+  /// A second caller joins the flush already running, so whoever awaits this
+  /// knows the queue has been worked through.
+  static Future<void> flush(Future<void> Function(PendingWrite write) send) {
+    if (pending.value.isEmpty) return Future.value();
+
+    return _flushing ??= _flush(send).whenComplete(() => _flushing = null);
+  }
+
+  static Future<void> _flush(
     Future<void> Function(PendingWrite write) send,
   ) async {
-    if (_flushing || pending.value.isEmpty) return;
+    while (pending.value.isNotEmpty) {
+      final write = pending.value.first;
 
-    _flushing = true;
-
-    try {
-      for (final write in [...pending.value]) {
-        try {
-          await send(write);
-          await _remove(write.id);
-        } on PendingWriteRejected catch (e) {
-          debugPrint('[queue] dropping ${write.label}: ${e.message}');
-          await _remove(write.id);
-        } catch (_) {
-          // Still offline. Leave this one and everything behind it.
-          break;
-        }
+      try {
+        await send(write);
+        await _remove(write.id);
+      } on PendingWriteRejected catch (e) {
+        debugPrint('[queue] dropping ${write.label}: ${e.message}');
+        await _remove(write.id);
+        _dropped.add((write: write, reason: e));
+      } catch (_) {
+        // Still offline. Leave this one and everything behind it.
+        return;
       }
-    } finally {
-      _flushing = false;
     }
   }
 }
+
+typedef DroppedWrite = ({PendingWrite write, PendingWriteRejected reason});
 
 /// One unsent write.
 @immutable
@@ -170,7 +181,8 @@ class PendingWrite {
 /// The server answered, and said no. Thrown by the sender so [OfflineQueue]
 /// knows to drop the write instead of keeping it forever.
 class PendingWriteRejected implements Exception {
-  const PendingWriteRejected(this.message);
+  const PendingWriteRejected(this.message, {this.errorCode});
 
   final String message;
+  final String? errorCode;
 }

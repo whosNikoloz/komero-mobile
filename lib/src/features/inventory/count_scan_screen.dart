@@ -10,6 +10,7 @@ import '../../l10n_ext.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../../models/inventory.dart';
+import 'scan_pane.dart';
 
 /// Counting a shelf with the camera, against a count sheet that lives on the
 /// server.
@@ -37,16 +38,7 @@ class CountScanScreen extends ConsumerStatefulWidget {
 class _CountScanScreenState extends ConsumerState<CountScanScreen> {
   final _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
-    formats: const [
-      BarcodeFormat.ean13,
-      BarcodeFormat.ean8,
-      BarcodeFormat.upcA,
-      BarcodeFormat.upcE,
-      BarcodeFormat.itf14,
-      BarcodeFormat.code128,
-      BarcodeFormat.code39,
-      BarcodeFormat.qrCode,
-    ],
+    formats: kProductCodes,
   );
 
   /// What this session has scanned, newest first — the one just scanned is
@@ -231,84 +223,11 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
           // Deliberately short: the camera is a tool here, not the screen.
           // What matters is the list of what has been counted so far, and it
           // is what an operator checks between scans.
-          SizedBox(
-            height: 190,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ColoredBox(
-                  color: Colors.black,
-                  child: MobileScanner(
-                    controller: _controller,
-                    onDetect: _onDetect,
-                    errorBuilder: (context, error) => Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          error.errorCode ==
-                                  MobileScannerErrorCode.permissionDenied
-                              ? l.cameraPermissionNeeded
-                              : l.somethingWentWrong,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Center(
-                  child: Container(
-                    width: 210,
-                    height: 110,
-                    decoration: BoxDecoration(
-                      // Theme exception, as in the scanner: this sits over a
-                      // live camera feed, so the contrast has to hold against
-                      // whatever the lens is pointed at.
-                      border: Border.all(color: Colors.white70, width: 2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                if (_busy)
-                  const Align(
-                    alignment: Alignment.topCenter,
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (_error case final message?)
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Container(
-                      margin: const EdgeInsets.all(12),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.error,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        message,
-                        style: TextStyle(
-                          color: c.onOverlay,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          ScanPane(
+            controller: _controller,
+            onDetect: _onDetect,
+            busy: _busy,
+            error: _error,
           ),
           Expanded(
             child: _scans.isEmpty
@@ -387,7 +306,7 @@ class _ScanRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: c.text,
                   ),
@@ -398,19 +317,19 @@ class _ScanRow extends StatelessWidget {
                     if (scan.pending)
                       Text(
                         l.savedOffline,
-                        style: TextStyle(fontSize: 11.5, color: c.warning),
+                        style: TextStyle(fontSize: 12, color: c.warning),
                       )
                     else ...[
                       Text(
                         '${l.expectedQty} ${scan.current}',
-                        style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                        style: TextStyle(fontSize: 12, color: c.textMuted),
                       ),
                       if (difference != null && difference != 0) ...[
                         const SizedBox(width: 8),
                         Text(
                           difference > 0 ? '+$difference' : '$difference',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: difference > 0 ? c.success : c.warning,
                           ),
@@ -437,7 +356,7 @@ class _ScanRow extends StatelessWidget {
               ),
               Text(
                 l.counted,
-                style: TextStyle(fontSize: 11, height: 1.2, color: c.textMuted),
+                style: TextStyle(fontSize: 12, height: 1.2, color: c.textMuted),
               ),
             ],
           ),
@@ -488,7 +407,7 @@ class _DoneBar extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     l.counted,
-                    style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                    style: TextStyle(fontSize: 12, color: c.textMuted),
                   ),
                 ],
               ),
@@ -555,7 +474,7 @@ class _QuantityFormState extends State<_QuantityForm> {
       children: [
         Row(
           children: [
-            IconButton.outlined(
+            IconButton.filledTonal(
               onPressed: () => _step(-1),
               icon: const Icon(Icons.remove),
             ),
@@ -576,7 +495,7 @@ class _QuantityFormState extends State<_QuantityForm> {
               ),
             ),
             const SizedBox(width: 12),
-            IconButton.outlined(
+            IconButton.filledTonal(
               onPressed: () => _step(1),
               icon: const Icon(Icons.add),
             ),

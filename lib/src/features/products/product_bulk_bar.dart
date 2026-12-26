@@ -11,6 +11,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/product.dart';
+import '../../widgets/common.dart';
 import '../../widgets/editor.dart';
 import '../../widgets/sheet.dart';
 import '../dashboard/sales_export.dart' show escapeCsvField;
@@ -212,7 +213,7 @@ class _ProductBulkBarState extends ConsumerState<ProductBulkBar> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: c.onOverlay,
                   ),
@@ -361,24 +362,11 @@ class _PriceBodyState extends State<_PriceBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<BulkPriceMode>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: BulkPriceMode.percent,
-              label: Text(l.bulkPricePercent),
-            ),
-            ButtonSegment(
-              value: BulkPriceMode.amount,
-              label: Text(l.bulkPriceAmount),
-            ),
-            ButtonSegment(
-              value: BulkPriceMode.set,
-              label: Text(l.bulkPriceSet),
-            ),
-          ],
-          selected: {_mode},
-          onSelectionChanged: (s) => setState(() => _mode = s.first),
+        SegmentedSwitch(
+          labels: [l.bulkPricePercent, l.bulkPriceAmount, l.bulkPriceSet],
+          selected: _mode.index,
+          onSelect: (i) =>
+              setState(() => _mode = BulkPriceMode.values[i]),
         ),
         const SizedBox(height: 16),
         TextField(

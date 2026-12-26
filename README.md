@@ -11,6 +11,17 @@ flutter run
 flutter run --dart-define=KOMERO_API_URL=https://staging.api.komero.ge/
 ```
 
+## An APK to hand out
+
+```bash
+flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm
+```
+
+Send `app-arm64-v8a-release.apk` (any phone of the last eight years or so);
+`app-armeabi-v7a-release.apk` is for older ones. A plain `flutter build apk`
+packs every processor into one file, emulators included, and is three times
+the size. For Google Play build an `appbundle`: it does the split by itself.
+
 ## How auth works
 
 Two independent things travel on every request:

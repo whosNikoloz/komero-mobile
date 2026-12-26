@@ -161,7 +161,7 @@ class _PullToPreviewState extends State<PullToPreview> {
                     const SizedBox(width: 6),
                     Text(
                       context.l.pullToPreview,
-                      style: TextStyle(fontSize: 13, color: c.textSecondary),
+                      style: TextStyle(fontSize: 14, color: c.textSecondary),
                     ),
                   ],
                 ),

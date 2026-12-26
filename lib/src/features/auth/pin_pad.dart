@@ -194,7 +194,11 @@ class _CreatePinScreenState extends State<CreatePinScreen> {
 
     return Scaffold(
       backgroundColor: c.background,
-      appBar: AppBar(backgroundColor: c.background, elevation: 0),
+      appBar: AppBar(
+        backgroundColor: c.background,
+        foregroundColor: c.text,
+        shape: const Border(),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -217,7 +221,7 @@ class _CreatePinScreenState extends State<CreatePinScreen> {
                   _mismatch ? l.pinMismatch : l.pinCreateHint,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     color: _mismatch ? c.error : c.textMuted,
                   ),
                 ),

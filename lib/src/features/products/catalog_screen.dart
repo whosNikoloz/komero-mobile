@@ -13,6 +13,7 @@ import '../../widgets/translations_sheet.dart';
 import '../../widgets/sheet.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
 
 /// The parts of the catalog that are lists of names: categories, brands and
 /// variant groups. They differ only in which endpoints they call, so they are
@@ -56,7 +57,7 @@ void invalidateCatalog(WidgetRef ref, CatalogKind kind) {
   }
 }
 
-final catalogListProvider = FutureProvider.family<List<NamedRef>, CatalogKind>((
+final catalogListProvider = StreamProvider.family<List<NamedRef>, CatalogKind>((
   ref,
   kind,
 ) {
@@ -64,9 +65,9 @@ final catalogListProvider = FutureProvider.family<List<NamedRef>, CatalogKind>((
   final products = ref.watch(productRepositoryProvider);
 
   return switch (kind) {
-    CatalogKind.categories => products.categories(),
-    CatalogKind.brands => products.brands(),
-    CatalogKind.groups => catalog.productGroups(),
+    CatalogKind.categories => products.categoriesLive(),
+    CatalogKind.brands => products.brandsLive(),
+    CatalogKind.groups => catalog.productGroupsLive(),
   };
 });
 
@@ -163,7 +164,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: TextField(
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
@@ -173,7 +174,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             ),
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: PullRefresh(
               onRefresh: () async {
                 invalidateCatalog(ref, kind);
                 await ref.read(catalogListProvider(kind).future);
@@ -206,7 +207,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     padding: const EdgeInsets.only(bottom: 24),
                     itemCount: matches.length,
                     separatorBuilder: (_, _) =>
-                        Divider(height: 1, indent: 16, color: c.border),
+                        Divider(height: 1, indent: 20, color: c.border),
                     itemBuilder: (_, i) {
                       final item = matches[i].item;
                       final depth = matches[i].depth;
@@ -438,34 +439,31 @@ class _ParentRow extends ConsumerWidget {
         if (!_isSelfOrBelow(all, item, existing?.id)) item,
     ];
 
-    return Panel(
-      padding: EdgeInsets.zero,
-      child: ValueListenableBuilder<String?>(
-        valueListenable: parent,
-        builder: (context, picked, _) => EditorRow(
-          icon: Icons.account_tree_outlined,
-          label: l.parent,
-          // The whole trail, not just the parent's name: where a branch
-          // lands is the thing being decided here, and "Audio" alone does
-          // not say which "Audio".
-          value: _trail(all, picked) ?? l.topLevel,
-          onTap: () async {
-            final chosen = await pickOne<NamedRef>(
-              context,
-              title: l.parent,
-              items: options,
-              labelOf: (item) => item.name,
-              selected: _refOf(all, picked),
-              // "Nothing picked" means something specific here.
-              noneLabel: l.topLevel,
-              idOf: (item) => item.id,
-              parentOf: (item) => item.parentId,
-            );
+    return ValueListenableBuilder<String?>(
+      valueListenable: parent,
+      builder: (context, picked, _) => EditorRow(
+        icon: Icons.account_tree_outlined,
+        label: l.parent,
+        // The whole trail, not just the parent's name: where a branch
+        // lands is the thing being decided here, and "Audio" alone does
+        // not say which "Audio".
+        value: _trail(all, picked) ?? l.topLevel,
+        onTap: () async {
+          final chosen = await pickOne<NamedRef>(
+            context,
+            title: l.parent,
+            items: options,
+            labelOf: (item) => item.name,
+            selected: _refOf(all, picked),
+            // "Nothing picked" means something specific here.
+            noneLabel: l.topLevel,
+            idOf: (item) => item.id,
+            parentOf: (item) => item.parentId,
+          );
 
-            // null is "backed out"; a result carrying null is "top level".
-            if (chosen != null) parent.value = chosen.value?.id;
-          },
-        ),
+          // null is "backed out"; a result carrying null is "top level".
+          if (chosen != null) parent.value = chosen.value?.id;
+        },
       ),
     );
   }

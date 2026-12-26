@@ -14,6 +14,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import '../orders/order_detail_screen.dart';
 import '../auth/access.dart';
+import '../../widgets/press.dart';
 
 /// How many customers the list has asked for. `api/Customer` is paged and has
 /// no search parameter, so "load more" raises this rather than stitching pages
@@ -72,7 +73,7 @@ class CustomersScreen extends ConsumerWidget {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             child: TextField(
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search, size: 20),
@@ -84,7 +85,7 @@ class CustomersScreen extends ConsumerWidget {
             ),
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: PullRefresh(
               onRefresh: () async {
                 ref.invalidate(customersProvider);
                 await ref.read(customersProvider.future);
@@ -117,7 +118,7 @@ class CustomersScreen extends ConsumerWidget {
                     // "load more" when the server has more than we asked for.
                     itemCount: rows.length + 1,
                     separatorBuilder: (_, _) =>
-                        Divider(height: 1, indent: 16, color: c.border),
+                        Divider(height: 1, indent: 20, color: c.border),
                     itemBuilder: (_, i) => i == rows.length
                         ? _Footer(total: page.total, shown: page.items.length)
                         : _CustomerTile(customer: rows[i]),
@@ -144,7 +145,7 @@ class _Footer extends ConsumerWidget {
     final c = context.c;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Column(
         children: [
           Text(
@@ -180,7 +181,7 @@ class _CustomerTile extends StatelessWidget {
     ].join(' · ');
 
     return ListTile(
-      contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+      contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
       title: Text(
         customer.name,
         maxLines: 1,
@@ -243,142 +244,134 @@ class CustomerDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(customer.name)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  customer.name,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: c.text,
-                  ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                customer.name,
+                style: TextStyle(
+                  fontSize: 26,
+                  letterSpacing: -0.6,
+                  fontWeight: FontWeight.w700,
+                  color: c.text,
                 ),
-                if (customer.joinDate case final joined?) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    l.customerSince(shortDate(joined, locale: tag)),
-                    style: TextStyle(fontSize: 12, color: c.textMuted),
+              ),
+              if (customer.joinDate case final joined?) ...[
+                const SizedBox(height: 4),
+                Text(
+                  l.customerSince(shortDate(joined, locale: tag)),
+                  style: TextStyle(fontSize: 14, color: c.textMuted),
+                ),
+              ],
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Figure(
+                      label: l.totalSpent,
+                      value: money(customer.totalSpent, locale: tag),
+                    ),
+                  ),
+                  Expanded(
+                    child: _Figure(
+                      label: l.orders,
+                      value: '${customer.ordersCount.toInt()}',
+                    ),
                   ),
                 ],
-                const SizedBox(height: 14),
+              ),
+              if (customer.phone.isNotEmpty || customer.email.isNotEmpty) ...[
+                const SizedBox(height: 20),
                 Row(
                   children: [
-                    Expanded(
-                      child: _Figure(
-                        label: l.totalSpent,
-                        value: money(customer.totalSpent, locale: tag),
+                    if (customer.phone.isNotEmpty)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _launch('tel:${customer.phone}'),
+                          icon: const Icon(Icons.call_outlined, size: 18),
+                          label: Text(l.callCustomer),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: _Figure(
-                        label: l.orders,
-                        value: '${customer.ordersCount.toInt()}',
+                    if (customer.phone.isNotEmpty &&
+                        customer.email.isNotEmpty)
+                      const SizedBox(width: 10),
+                    if (customer.email.isNotEmpty)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              _launch('mailto:${customer.email}'),
+                          icon: const Icon(Icons.mail_outline, size: 18),
+                          label: Text(l.emailCustomer),
+                        ),
                       ),
-                    ),
                   ],
                 ),
-                if (customer.phone.isNotEmpty || customer.email.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      if (customer.phone.isNotEmpty)
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _launch('tel:${customer.phone}'),
-                            icon: const Icon(Icons.call_outlined, size: 18),
-                            label: Text(l.callCustomer),
-                          ),
-                        ),
-                      if (customer.phone.isNotEmpty &&
-                          customer.email.isNotEmpty)
-                        const SizedBox(width: 10),
-                      if (customer.email.isNotEmpty)
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                _launch('mailto:${customer.email}'),
-                            icon: const Icon(Icons.mail_outline, size: 18),
-                            label: Text(l.emailCustomer),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 26),
           SectionTitle(l.orders),
           AsyncView(
             value: orders,
             loading: const SkeletonList(rows: 3, padding: EdgeInsets.zero),
             onRetry: () => ref.invalidate(customerOrdersProvider(customer.id)),
             data: (list) => list.isEmpty
-                ? Panel(
-                    child: Text(
-                      l.noResults,
-                      style: TextStyle(fontSize: 13, color: c.textMuted),
-                    ),
+                ? Text(
+                    l.noResults,
+                    style: TextStyle(fontSize: 15, color: c.textMuted),
                   )
-                : Panel(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (final (i, o) in list.indexed)
-                          Container(
-                            decoration: BoxDecoration(
-                              border: i == list.length - 1
-                                  ? null
-                                  : Border(bottom: BorderSide(color: c.border)),
+                : Column(
+                    children: [
+                      for (final (i, o) in list.indexed)
+                        Container(
+                          decoration: BoxDecoration(
+                            border: i == list.length - 1
+                                ? null
+                                : Border(bottom: BorderSide(color: c.border)),
+                          ),
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              l.orderNumber(o.id.split('-').first),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: c.text,
+                              ),
                             ),
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
+                            subtitle: Text(
+                              shortDate(o.date, locale: tag),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: c.textMuted,
                               ),
-                              title: Text(
-                                l.orderNumber(o.id.split('-').first),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.text,
-                                ),
-                              ),
-                              subtitle: Text(
-                                shortDate(o.date, locale: tag),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: c.textMuted,
-                                ),
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    money(o.total, locale: tag),
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: c.text,
-                                    ),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  money(o.total, locale: tag),
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.text,
                                   ),
-                                  const SizedBox(width: 8),
-                                  StatusBadge(o.status),
-                                ],
-                              ),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      OrderDetailScreen(orderId: o.id),
                                 ),
+                                const SizedBox(width: 8),
+                                StatusBadge(o.status),
+                              ],
+                            ),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    OrderDetailScreen(orderId: o.id),
                               ),
                             ),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
           ),
         ],
@@ -409,13 +402,13 @@ class _Figure extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: 24,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.4,
             color: c.text,
           ),
         ),
-        Text(label, style: TextStyle(fontSize: 11, color: c.textMuted)),
+        Text(label, style: TextStyle(fontSize: 13, color: c.textMuted)),
       ],
     );
   }

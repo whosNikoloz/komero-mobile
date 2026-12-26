@@ -613,3 +613,94 @@ class AiCartRecovery {
         orderSessions: (j['orderSessions'] ?? 0) as num,
       );
 }
+
+enum AiConversationFilter {
+  all('all'),
+  noProducts('no_products'),
+  errors('errors'),
+  orders('orders');
+
+  const AiConversationFilter(this.wire);
+
+  final String wire;
+}
+
+/// One storefront AI chat in the list. Contact details are already taken out
+/// by the server, and it is tied to no customer.
+class AiConversationSummary {
+  AiConversationSummary.fromJson(Map j)
+    : id = '${j['conversationId'] ?? ''}',
+      lastAt = DateTime.tryParse('${j['lastAt']}'),
+      turns = ((j['turns'] ?? 0) as num).toInt(),
+      firstQuestion = '${j['firstQuestion'] ?? ''}',
+      turnsWithoutProducts = (j['turnsWithoutProducts'] ?? 0) as num,
+      errors = (j['errors'] ?? 0) as num,
+      orderLookups = (j['orderLookups'] ?? 0) as num,
+      ordered = j['ordered'] == true;
+
+  final String id;
+  final DateTime? lastAt;
+  final int turns;
+  final String firstQuestion;
+  final num turnsWithoutProducts;
+  final num errors;
+
+  /// Turns where the AI read the signed-in shopper's orders.
+  final num orderLookups;
+
+  /// The visit placed an order after the chat started.
+  final bool ordered;
+}
+
+class AiConversation {
+  AiConversation.fromJson(Map j)
+    : device = j['device'] as String?,
+      ordered = j['ordered'] == true,
+      turns = [
+        for (final t in (j['turns'] ?? const []) as List)
+          AiConversationTurn.fromJson(t as Map),
+      ];
+
+  final String? device;
+  final bool ordered;
+  final List<AiConversationTurn> turns;
+}
+
+class AiConversationTurn {
+  AiConversationTurn.fromJson(Map j)
+    : at = DateTime.tryParse('${j['at']}'),
+      question = '${j['question'] ?? ''}',
+      answer = j['answer'] as String?,
+      products = [
+        for (final p in (j['products'] ?? const []) as List)
+          AiConversationProduct.fromJson(p as Map),
+      ],
+      usedOrderTool = j['usedOrderTool'] == true,
+      outcome = '${j['outcome'] ?? 'ok'}',
+      latencyMs = (j['latencyMs'] ?? 0) as num;
+
+  final DateTime? at;
+  final String question;
+
+  /// What the shopper saw; null when the call failed before any text.
+  final String? answer;
+  final List<AiConversationProduct> products;
+  final bool usedOrderTool;
+
+  /// `ok`, `error`, or `cancelled` when the shopper left first.
+  final String outcome;
+  final num latencyMs;
+}
+
+class AiConversationProduct {
+  AiConversationProduct.fromJson(Map j)
+    : id = '${j['productId'] ?? ''}',
+      name = j['name'] as String?,
+      image = j['image'] as String?;
+
+  final String id;
+
+  /// Null once the product is deleted.
+  final String? name;
+  final String? image;
+}

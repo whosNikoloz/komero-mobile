@@ -33,6 +33,32 @@ extension OrderLabels on L {
       };
 }
 
+extension TransferLabels on L {
+  String transferStatusLabel(TransferStatus status) => switch (status) {
+        TransferStatus.draft => transferStatusDraft,
+        TransferStatus.submitted => transferStatusSubmitted,
+        TransferStatus.collected => transferStatusCollected,
+        TransferStatus.received => transferStatusReceived,
+        TransferStatus.unknown => reasonOther,
+      };
+
+  /// The refusals people meet while working, which the server words in
+  /// English. Null for anything else: show its own message.
+  String? transferError(String? errorCode) => switch (errorCode) {
+        'insufficient_stock' => transferErrorStock,
+        'product_not_found' => transferErrorUnknownCode,
+        'product_not_in_transfer' => transferErrorNotInOrder,
+        'more_than_sent' => transferErrorMoreThanSent,
+        'transfer_step_finished' ||
+        'transfer_wrong_step' ||
+        'transfer_not_draft' => transferErrorStepFinished,
+        'transfer_not_found' => transferErrorNotFound,
+        'branch_denied' => transferErrorOtherBranch,
+        'same_location' => sameLocationError,
+        _ => null,
+      };
+}
+
 extension InventoryLabels on L {
   /// Why a stock number changed, in the operator's language.
   String movementReasonLabel(StockMovementReason reason) => switch (reason) {

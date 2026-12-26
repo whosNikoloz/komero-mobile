@@ -616,9 +616,6 @@ class LEn extends L {
   String get transferQuantity => 'Quantity';
 
   @override
-  String get transferCreated => 'Stock moved';
-
-  @override
   String get sameLocationError => 'Pick two different locations';
 
   @override
@@ -2140,5 +2137,226 @@ class LEn extends L {
       'other': 'Other',
     });
     return '$_temp0';
+  }
+
+  @override
+  String get offlineBanner => 'You are offline. This is the last saved data.';
+
+  @override
+  String get transferStatusDraft => 'Preparing';
+
+  @override
+  String get transferStatusSubmitted => 'Sent to warehouse';
+
+  @override
+  String get transferStatusCollected => 'Collected';
+
+  @override
+  String get transferStatusReceived => 'Received';
+
+  @override
+  String get transferCreate => 'Create';
+
+  @override
+  String get transferSubmit => 'Send to warehouse';
+
+  @override
+  String get transferCollect => 'Collecting finished';
+
+  @override
+  String get transferReceive => 'Counting finished';
+
+  @override
+  String get transferFull => 'In full';
+
+  @override
+  String get transferOrdered => 'Ordered';
+
+  @override
+  String get transferSent => 'Sent';
+
+  @override
+  String get transferCollectedQty => 'Collected';
+
+  @override
+  String get transferArrived => 'Arrived';
+
+  @override
+  String get transferDifference => 'Difference';
+
+  @override
+  String get transferLeft => 'Left';
+
+  @override
+  String get transferDifferences => 'Differences';
+
+  @override
+  String get transferSender => 'Sender';
+
+  @override
+  String get transferReceiver => 'Receiver';
+
+  @override
+  String get transferAllProducts => 'Products';
+
+  @override
+  String get transferInOrder => 'In the order';
+
+  @override
+  String get transferSenderStock => 'Sender\'s stock';
+
+  @override
+  String get transferReceiverStock => 'Receiver\'s stock';
+
+  @override
+  String get transferNegativeStock => 'Negative';
+
+  @override
+  String get transferNoLines => 'Nothing is in the order yet';
+
+  @override
+  String get transferErrorStock =>
+      'The sender does not have enough of the products marked red';
+
+  @override
+  String get transferErrorUnknownCode => 'No product has this barcode';
+
+  @override
+  String get transferErrorNotInOrder => 'This product is not in the order';
+
+  @override
+  String get transferErrorMoreThanSent => 'More cannot arrive than was sent';
+
+  @override
+  String get transferErrorStepFinished =>
+      'This step was already finished. Showing the current state.';
+
+  @override
+  String get transferErrorNotFound => 'This transfer no longer exists';
+
+  @override
+  String get transferErrorOtherBranch =>
+      'This step belongs to the other branch';
+
+  @override
+  String get transferNotSaved => 'Not saved';
+
+  @override
+  String get transferNeedsConnection =>
+      'This needs a connection. Your quantities are kept.';
+
+  @override
+  String get transferFixRed => 'Correct the quantities marked red first';
+
+  @override
+  String get transferLeaveTitle => 'Leave without saving?';
+
+  @override
+  String get transferLeaveBody => 'Some quantities are not saved.';
+
+  @override
+  String get transferLeave => 'Leave';
+
+  @override
+  String get transferDeleteBody =>
+      'The products in it are lost. Stock does not change.';
+
+  @override
+  String transferEmptyBecomeZero(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products have no quantity and will be saved as 0.',
+      one: '1 product has no quantity and will be saved as 0.',
+    );
+    return '$_temp0 This cannot be undone.';
+  }
+
+  @override
+  String transferProgressDraft(int count, int units) {
+    return 'Products: $count · units: $units';
+  }
+
+  @override
+  String transferProgressCollected(int entered, int lines) {
+    return 'Collected $entered / $lines';
+  }
+
+  @override
+  String transferProgressCounted(int entered, int lines) {
+    return 'Counted $entered / $lines';
+  }
+
+  @override
+  String get aiConversations => 'AI chats';
+
+  @override
+  String get aiConversation => 'Conversation';
+
+  @override
+  String get aiConvSearch => 'Search questions and answers';
+
+  @override
+  String get aiConvNoProducts => 'Answered without products';
+
+  @override
+  String get aiConvWithErrors => 'Failed';
+
+  @override
+  String get aiConvOrderQuestions => 'Order questions';
+
+  @override
+  String get aiConvEmpty => 'No conversations in this period';
+
+  @override
+  String aiConvQuestions(int count) {
+    return 'questions: $count';
+  }
+
+  @override
+  String get aiConvNoProduct => 'no products';
+
+  @override
+  String get aiConvFailed => 'failed';
+
+  @override
+  String get aiConvOrderLookup => 'order lookup';
+
+  @override
+  String get aiConvOrdered => 'ordered';
+
+  @override
+  String get aiConvOrderedAfter => 'ordered after this chat';
+
+  @override
+  String get aiConvReadOnly => 'read-only';
+
+  @override
+  String get aiConvLeftEarly => 'The customer left before the answer arrived.';
+
+  @override
+  String get aiConvNoAnswer => 'No answer: the AI call failed.';
+
+  @override
+  String get aiConvDeletedProduct => 'deleted product';
+
+  @override
+  String get aiConvCancelled => 'left early';
+
+  @override
+  String aiConvCount(int count) {
+    return 'conversations: $count';
+  }
+
+  @override
+  String get transferSenderHasNone =>
+      'The sender has nothing like this in stock';
+
+  @override
+  String get transferAnyStatus => 'All statuses';
+
+  @override
+  String transferCount(int count) {
+    return 'transfers: $count';
   }
 }

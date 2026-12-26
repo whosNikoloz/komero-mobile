@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -29,15 +30,49 @@ class ResponseCache {
 
   /// In front of the disk, so flipping back to a tab does not even wait on a
   /// file read.
+  /// The last [_maxHot] used, oldest first.
   static final _hot = <String, Object>{};
+  static const _maxHot = 80;
+
+  static void _keep(String key, Object value) {
+    _hot
+      ..remove(key)
+      ..[key] = value;
+
+    if (_hot.length > _maxHot) _hot.remove(_hot.keys.first);
+  }
 
   static Future<Directory>? _dir;
 
   static Future<Directory> _directory() => _dir ??= Future(() async {
     final base = await getApplicationSupportDirectory();
 
-    return Directory('${base.path}/$_dirName').create(recursive: true);
+    final dir = await Directory(
+      '${base.path}/$_dirName',
+    ).create(recursive: true);
+
+    unawaited(prune(dir));
+
+    return dir;
   });
+
+  /// Every search and filter leaves a file. Those nobody opened for two weeks,
+  /// and the oldest past [keep], go; once per launch is plenty.
+  static Future<void> prune(Directory dir, {int keep = 300}) async {
+    try {
+      final files = [
+        await for (final file in dir.list())
+          if (file is File) (file, (await file.stat()).modified),
+      ]..sort((a, b) => b.$2.compareTo(a.$2));
+      final old = DateTime.now().subtract(const Duration(days: 14));
+
+      for (final (i, (file, modified)) in files.indexed) {
+        if (i >= keep || modified.isBefore(old)) await file.delete();
+      }
+    } catch (_) {
+      // Signed out meanwhile, or a file held open: the next launch does it.
+    }
+  }
 
   /// Keyed by store as well as by request: the same operator token reaches
   /// every store they run, so one store's products must never answer for
@@ -58,7 +93,11 @@ class ResponseCache {
   static Future<Object?> read(String key) async {
     final hot = _hot[key];
 
-    if (hot != null) return hot;
+    if (hot != null) {
+      _keep(key, hot);
+
+      return hot;
+    }
 
     try {
       final file = File('${(await _directory()).path}/${_fileName(key)}');
@@ -67,7 +106,9 @@ class ResponseCache {
 
       final value = jsonDecode(await file.readAsString()) as Object;
 
-      return _hot[key] = value;
+      _keep(key, value);
+
+      return value;
     } catch (_) {
       // A cache that cannot be read is a cache miss, never an error.
       return null;
@@ -76,10 +117,11 @@ class ResponseCache {
 
   /// Fire and forget — the caller already has the fresh value on screen.
   static Future<void> write(String key, Object value) async {
-    _hot[key] = value;
+    _keep(key, value);
 
     try {
-      final body = jsonEncode(value);
+      // Not on the UI thread: this runs just as the rows are being drawn.
+      final body = await Isolate.run(() => jsonEncode(value));
 
       if (body.length > _maxBytes) return;
 

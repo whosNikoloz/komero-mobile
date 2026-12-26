@@ -97,7 +97,7 @@ class _KomeroSheet extends StatelessWidget {
           children: [
             const _DragHandle(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
               child: Row(
                 children: [
                   Expanded(
@@ -107,8 +107,10 @@ class _KomeroSheet extends StatelessWidget {
                         Text(
                           title,
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 24,
+                            height: 1.2,
                             fontWeight: FontWeight.w700,
+                            letterSpacing: -0.5,
                             color: c.text,
                           ),
                         ),
@@ -116,7 +118,7 @@ class _KomeroSheet extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             subtitle!,
-                            style: TextStyle(fontSize: 13, color: c.textMuted),
+                            style: TextStyle(fontSize: 15, color: c.textMuted),
                           ),
                         ],
                       ],
@@ -135,10 +137,7 @@ class _KomeroSheet extends StatelessWidget {
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + media.padding.bottom),
-                decoration: BoxDecoration(
-                  color: c.card,
-                  border: Border(top: BorderSide(color: c.border)),
-                ),
+                color: c.card,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -169,10 +168,10 @@ class _DragHandle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 10, bottom: 8),
       child: Container(
-        width: 36,
-        height: 4,
+        width: 38,
+        height: 5,
         decoration: BoxDecoration(
-          color: context.c.borderStrong,
+          color: context.c.textDisabled,
           borderRadius: BorderRadius.circular(999),
         ),
       ),
@@ -199,7 +198,7 @@ Future<bool> confirmSheet(
         : Text(
             message,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               height: 1.45,
               color: context.c.textSecondary,
             ),

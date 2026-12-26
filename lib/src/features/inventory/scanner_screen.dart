@@ -7,11 +7,11 @@ import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/inventory.dart';
-import '../../models/me.dart';
 import '../../widgets/common.dart';
 import 'inventory_screen.dart' show reloadStock;
 import 'product_stock_sheet.dart';
 import 'stock_adjust_sheet.dart';
+import '../../widgets/press.dart';
 
 /// Phone camera as a barcode scanner.
 ///
@@ -274,7 +274,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                               _message!,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 13,
+                                fontSize: 14,
                               ),
                             ),
                           ),
@@ -295,36 +295,26 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _rapidCount,
-                    onChanged: (v) => setState(() => _rapidCount = v),
+                    onChanged: ticked((v) => setState(() => _rapidCount = v)),
                     title: Text(
                       l.countStock,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: c.text,
                       ),
                     ),
                     subtitle: Text(
                       _rapidCount ? l.receiveStock : l.scanToFind,
-                      style: TextStyle(fontSize: 12, color: c.textMuted),
+                      style: TextStyle(fontSize: 13, color: c.textMuted),
                     ),
                   ),
                   if (_rapidCount)
-                    SegmentedButton<int>(
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: 1,
-                          label: SegmentLabel(l.addQuantity),
-                        ),
-                        ButtonSegment(
-                          value: -1,
-                          label: SegmentLabel(l.removeQuantity),
-                        ),
-                      ],
-                      selected: {_delta},
-                      onSelectionChanged: (s) =>
-                          setState(() => _delta = s.first),
+                    SegmentedSwitch(
+                      labels: [l.addQuantity, l.removeQuantity],
+                      selected: _delta == 1 ? 0 : 1,
+                      onSelect: (i) =>
+                          setState(() => _delta = i == 0 ? 1 : -1),
                     ),
                 ],
               ),

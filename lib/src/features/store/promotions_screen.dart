@@ -11,9 +11,10 @@ import '../../widgets/sheet.dart';
 import '../../widgets/select.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
 
-final promotionsProvider = FutureProvider<List<Promotion>>(
-  (ref) => ref.watch(promotionRepositoryProvider).list(),
+final promotionsProvider = StreamProvider<List<Promotion>>(
+  (ref) => ref.watch(promotionRepositoryProvider).listLive(),
 );
 
 /// Discounts and promo codes. The web panel builds the complicated ones —
@@ -39,7 +40,7 @@ class PromotionsScreen extends ConsumerWidget {
         ),
         const SizedBox(width: 4),
       ],
-      body: RefreshIndicator(
+      body: PullRefresh(
         onRefresh: () async {
           ref.invalidate(promotionsProvider);
           await ref.read(promotionsProvider.future);
@@ -60,7 +61,7 @@ class PromotionsScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
               itemCount: items.length,
               separatorBuilder: (_, _) =>
-                  Divider(height: 1, indent: 16, color: c.border),
+                  Divider(height: 1, indent: 20, color: c.border),
               itemBuilder: (_, i) => _PromotionTile(promotion: items[i]),
             );
           },
@@ -124,7 +125,7 @@ class _PromotionTileState extends ConsumerState<_PromotionTile> {
     };
 
     return ListTile(
-      contentPadding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+      contentPadding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
       title: Text(
         p.name,
         maxLines: 1,
@@ -148,7 +149,7 @@ class _PromotionTileState extends ConsumerState<_PromotionTile> {
                     : (p.summary.isEmpty ? l.automaticDiscount : p.summary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: c.textMuted),
+                style: TextStyle(fontSize: 13, color: c.textMuted),
               ),
             ),
           ],
@@ -259,20 +260,11 @@ class _NewDiscountFormState extends ConsumerState<_NewDiscountForm> {
           decoration: InputDecoration(labelText: l.name),
         ),
         const SizedBox(height: 12),
-        SegmentedButton<DiscountKind>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: DiscountKind.percent,
-              label: SegmentLabel(l.percentOff),
-            ),
-            ButtonSegment(
-              value: DiscountKind.amount,
-              label: SegmentLabel(l.amountOff),
-            ),
-          ],
-          selected: {_kind},
-          onSelectionChanged: (s) => setState(() => _kind = s.first),
+        SegmentedSwitch(
+          labels: [l.percentOff, l.amountOff],
+          selected: _kind.index,
+          onSelect: (i) =>
+              setState(() => _kind = DiscountKind.values[i]),
         ),
         const SizedBox(height: 12),
         TextField(

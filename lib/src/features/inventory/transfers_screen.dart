@@ -5,27 +5,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
-import '../../models/excel.dart';
 import '../../models/inventory.dart';
 import '../../models/me.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/common.dart';
-import 'excel_button.dart';
+import '../../widgets/select.dart';
+import '../auth/access.dart';
 import 'inventory_screen.dart'
     show InventorySection, inventorySwitcher, selectedLocationProvider;
 import 'location_chip.dart';
 import 'paged_list.dart';
+import 'transfer_detail_screen.dart';
 import 'transfer_screen.dart';
-import '../auth/access.dart';
 
-/// Moves between branches: what has already gone where, and the button that
-/// sends the next one.
+/// Every transfer and where it stands, and the button that orders the next.
 ///
-/// The write side of this already existed as a screen of its own
-/// ([TransferScreen]); what was missing is the half an operator asks for the
-/// morning after — "did the shoes actually leave the warehouse". The branch
-/// filter shows every move into *or* out of that branch, which is how the
-/// backend reads `locationId` here.
+/// The branch filter shows every move into *or* out of that branch, which is
+/// how the backend reads `locationId` here.
 class TransfersScreen extends ConsumerStatefulWidget {
   const TransfersScreen({super.key});
 
@@ -34,16 +30,36 @@ class TransfersScreen extends ConsumerStatefulWidget {
 }
 
 class _TransfersScreenState extends ConsumerState<TransfersScreen> {
-  /// Bumped after a move is created, so the list starts again at page 1 and
-  /// shows what was just sent at the top of it.
+  /// Bumped after a transfer was open, so the list starts again at page 1 and
+  /// shows the status it was left in.
   int _reload = 0;
+
+  /// Null is every status.
+  TransferStatus? _status;
+
+  Future<void> _create() async {
+    HapticFeedback.lightImpact();
+
+    final created = await Navigator.of(context).push<TransferOrder>(
+      MaterialPageRoute(builder: (_) => const TransferScreen()),
+    );
+
+    if (created != null && mounted) await _open(created.id);
+  }
+
+  Future<void> _open(String id) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => TransferDetailScreen(transferId: id)),
+    );
+
+    if (mounted) setState(() => _reload++);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     final locationId = ref.watch(selectedLocationProvider);
     final repo = ref.watch(inventoryRepositoryProvider);
-    final canManage = ref.allowed(Perm.inventoryTransfer);
 
     return AppScaffold(
       title: l.invTransfers,
@@ -53,18 +69,10 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
       // this tab put their one action there, and the extended button covered
       // the rows an operator scrolls to.
       actions: [
-        if (canManage)
+        if (ref.allowed(Perm.inventoryTransfer))
           IconButton(
             tooltip: l.newTransfer,
-            onPressed: () async {
-              HapticFeedback.lightImpact();
-
-              await Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const TransferScreen()));
-
-              if (mounted) setState(() => _reload++);
-            },
+            onPressed: _create,
             icon: const Icon(Icons.add),
           ),
         const SizedBox(width: 4),
@@ -72,31 +80,59 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
       body: Column(
         children: [
           const SizedBox(height: 8),
-          // Nothing to filter by but the branch, so the pill stands on its
-          // own rather than beside an empty control.
-          const Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: LocationChip(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SelectPill<TransferStatus?>(
+                    title: l.status,
+                    expand: true,
+                    value: _status,
+                    options: [
+                      SelectOption(value: null, label: l.transferAnyStatus),
+                      for (final status in TransferStatus.values)
+                        if (status != TransferStatus.unknown)
+                          SelectOption(
+                            value: status,
+                            label: l.transferStatusLabel(status),
+                          ),
+                    ],
+                    onChanged: (status) => setState(() => _status = status),
+                  ),
+                ),
+                const LocationChip(),
+              ],
             ),
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: PagedList<StockTransfer>(
-              key: ValueKey('$locationId|$_reload'),
-              fetch: (page) =>
-                  repo.transfers(locationId: locationId, page: page),
-              emptyMessage: l.transfersEmpty,
+            child: PagedList<TransferOrder>(
+              key: ValueKey('$locationId|$_status|$_reload'),
+              firstLive: _status == null
+                  ? () => repo.transfersLive(locationId: locationId)
+                  : null,
+              fetch: (page) => repo.transfers(
+                locationId: locationId,
+                status: _status,
+                page: page,
+              ),
+              emptyMessage: _status == null ? l.transfersEmpty : l.noResults,
+              countLabel: l.transferCount,
               emptyIcon: Icons.swap_horiz,
               separator: (context) => Divider(
                 height: 1,
                 thickness: 1,
-                indent: 16,
+                indent: 20,
                 color: context.c.border,
               ),
-              itemBuilder: (context, transfer) =>
-                  _TransferRow(transfer: transfer),
+              itemBuilder: (context, transfer) => _TransferRow(
+                transfer: transfer,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _open(transfer.id);
+                },
+              ),
             ),
           ),
         ],
@@ -105,54 +141,66 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
   }
 }
 
-class _TransferRow extends StatefulWidget {
-  const _TransferRow({required this.transfer});
+/// Grey, orange, blue, green: the same four as the web admin.
+class TransferStatusDot extends StatelessWidget {
+  const TransferStatusDot(this.status, {super.key});
 
-  final StockTransfer transfer;
+  final TransferStatus status;
 
   @override
-  State<_TransferRow> createState() => _TransferRowState();
+  Widget build(BuildContext context) {
+    final c = context.c;
+
+    return StatusDot(
+      label: context.l.transferStatusLabel(status),
+      color: switch (status) {
+        TransferStatus.draft || TransferStatus.unknown => c.textMuted,
+        TransferStatus.submitted => c.warning,
+        TransferStatus.collected => c.info,
+        TransferStatus.received => c.success,
+      },
+    );
+  }
 }
 
-class _TransferRowState extends State<_TransferRow> {
-  bool _open = false;
+class _TransferRow extends StatelessWidget {
+  const _TransferRow({required this.transfer, required this.onTap});
+
+  final TransferOrder transfer;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final l = context.l;
-    final t = widget.transfer;
+    final t = transfer;
+
+    Widget branch(String? name) => Flexible(
+      child: Text(
+        name ?? l.location,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: c.text,
+        ),
+      ),
+    );
 
     return InkWell(
-      // The lines are the detail of the row, so they open inside it rather
-      // than on a screen of their own — a move is three products, not a
-      // document.
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _open = !_open);
-      },
+      onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+        child: Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Row(
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Flexible(
-                        child: Text(
-                          t.fromLocationName ?? l.location,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: c.text,
-                          ),
-                        ),
-                      ),
+                      branch(t.fromLocationName),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         child: Icon(
@@ -161,100 +209,39 @@ class _TransferRowState extends State<_TransferRow> {
                           color: c.textMuted,
                         ),
                       ),
-                      Flexible(
-                        child: Text(
-                          t.toLocationName ?? l.location,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: c.text,
-                          ),
-                        ),
-                      ),
+                      branch(t.toLocationName),
                     ],
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  '${t.totalQuantity}',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: c.text,
+                  const SizedBox(height: 4),
+                  TransferStatusDot(t.status),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      shortDate(t.createdAt),
+                      l.resultCount(t.products),
+                    ].join('  ·  '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: c.textMuted),
                   ),
-                ),
-                Icon(
-                  _open ? Icons.expand_less : Icons.expand_more,
-                  size: 18,
-                  color: c.textDisabled,
-                ),
-              ],
-            ),
-            const SizedBox(height: 3),
-            Text(
-              [
-                shortDate(t.createdAt),
-                l.resultCount(t.lines.length),
-                if ((t.createdBy ?? '').isNotEmpty) t.createdBy!,
-              ].join('  ·  '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, color: c.textMuted),
-            ),
-            if (t.note case final note? when note.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                note,
-                maxLines: _open ? 4 : 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
-                  color: c.textSecondary,
-                ),
-              ),
-            ],
-            if (_open) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: InventoryExcelButton(
-                  dense: true,
-                  entity: InventoryExcel.transfers,
-                  request: () => {'documentId': t.id},
-                ),
-              ),
-              for (final line in t.lines)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          line.productName ?? line.productId,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: c.textSecondary,
-                          ),
-                        ),
+                  if (t.note case final note? when note.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      note,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontStyle: FontStyle.italic,
+                        color: c.textSecondary,
                       ),
-                      const SizedBox(width: 10),
-                      Text(
-                        '${line.quantity}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: c.text,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right, size: 18, color: c.textDisabled),
           ],
         ),
       ),

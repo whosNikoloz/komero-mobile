@@ -13,6 +13,7 @@ import '../shell/app_shell.dart' show kNavClearance;
 import 'order_detail_screen.dart';
 import 'order_filter.dart';
 import 'order_filter_sheet.dart';
+import '../../widgets/press.dart';
 
 /// Paged order list that appends as the operator scrolls.
 class OrdersController extends AsyncNotifier<List<OrderSummary>> {
@@ -108,7 +109,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         ),
         const SizedBox(width: 8),
       ],
-      body: RefreshIndicator(
+      body: PullRefresh(
         onRefresh: () async {
           ref.invalidate(ordersProvider);
           await ref.read(ordersProvider.future);
@@ -144,12 +145,12 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               // width of the sheet and a hairline separates them, which is how
               // a list of records reads on a phone. Boxing every order in its
               // own rounded panel made ten orders look like ten adverts.
-              padding: const EdgeInsets.only(bottom: kNavClearance),
+              padding: const EdgeInsets.only(top: 8, bottom: kNavClearance),
               itemCount: list.length + 1,
               separatorBuilder: (_, _) => Divider(
                 height: 1,
                 thickness: 1,
-                indent: 16,
+                indent: 20,
                 color: context.c.border,
               ),
               itemBuilder: (context, i) {
@@ -207,7 +208,7 @@ class _OrderRow extends StatelessWidget {
         MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+        padding: const EdgeInsets.fromLTRB(20, 11, 20, 11),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -222,7 +223,7 @@ class _OrderRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       height: 1.2,
                       color: c.text,
@@ -238,7 +239,7 @@ class _OrderRow extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             height: 1.2,
                             color: c.textMuted,
                           ),
@@ -256,7 +257,7 @@ class _OrderRow extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             height: 1.2,
                             fontWeight: FontWeight.w600,
                             color: c.warning,
@@ -275,7 +276,7 @@ class _OrderRow extends StatelessWidget {
                 Text(
                   money(order.total, locale: tag),
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
                     color: c.text,

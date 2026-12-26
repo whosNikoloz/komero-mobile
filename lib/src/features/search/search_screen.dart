@@ -260,9 +260,8 @@ class _SearchField extends StatelessWidget {
       decoration: BoxDecoration(
         // Same reason as the cancel button: a white field on a white page is
         // a cursor floating next to a magnifier.
-        color: c.surface,
+        color: c.surfaceHover,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
@@ -366,9 +365,8 @@ class _CircleButton extends StatelessWidget {
           decoration: BoxDecoration(
             // Not inputBackground: that is white, and so is the page behind
             // it, so the button was a floating glyph with no button under it.
-            color: c.surface,
+            color: c.surfaceHover,
             shape: BoxShape.circle,
-            border: Border.all(color: c.border),
           ),
           child: Icon(icon, size: 20, color: c.text),
         ),
@@ -439,14 +437,14 @@ class _RecentList extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 8, 6),
+          padding: const EdgeInsets.fromLTRB(20, 16, 8, 6),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   l.recentSearches.toUpperCase(),
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.7,
                     color: c.textMuted,
@@ -509,7 +507,7 @@ class _Results extends StatelessWidget {
             subtitleLeading: ProductPriceText(
               price: p.price,
               discountPrice: p.discountPrice,
-              fontSize: 12.5,
+              fontSize: 13,
               color: c.textMuted,
             ),
             subtitle: p.sku?.isNotEmpty == true ? p.sku! : null,
@@ -594,13 +592,13 @@ class _SectionLabel extends StatelessWidget {
     final c = context.c;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
       child: Row(
         children: [
           Text(
             text.toUpperCase(),
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.7,
               color: c.textMuted,
@@ -611,7 +609,7 @@ class _SectionLabel extends StatelessWidget {
             Text(
               '$count',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: c.textDisabled,
               ),
@@ -655,7 +653,7 @@ class _Hit extends StatelessWidget {
         onTap();
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
         child: Row(
           children: [
             leading,
@@ -669,7 +667,7 @@ class _Hit extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w500,
                       height: 1.2,
                       color: c.text,
@@ -687,7 +685,7 @@ class _Hit extends StatelessWidget {
                           Text(
                             '  •  ',
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               color: c.textDisabled,
                             ),
                           ),
@@ -698,7 +696,7 @@ class _Hit extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13,
                                 color: c.textMuted,
                               ),
                             ),

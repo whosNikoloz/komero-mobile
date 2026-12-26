@@ -191,7 +191,7 @@ class _CalendarButton extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap();
           },
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(SegmentedSwitch.height / 2),
           child: Container(
             width: SegmentedSwitch.height,
             height: SegmentedSwitch.height,
@@ -199,13 +199,12 @@ class _CalendarButton extends StatelessWidget {
               color: selected
                   ? c.primary.withValues(alpha: 0.12)
                   : c.surfaceHover,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: selected ? c.primary : c.border),
+              borderRadius: BorderRadius.circular(SegmentedSwitch.height / 2),
             ),
             child: Icon(
               Icons.date_range_rounded,
-              size: 17,
-              color: selected ? c.primary : c.textMuted,
+              size: 19,
+              color: selected ? c.primary : c.textSecondary,
             ),
           ),
         ),

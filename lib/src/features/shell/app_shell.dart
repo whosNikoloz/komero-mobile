@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
 
 /// What a tab's scroll view leaves below its last row to clear the floating
 /// nav: the pill, the padding around it, and a little air. The nav floats over
@@ -58,10 +60,14 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
+  late final StreamSubscription<DroppedWrite> _dropped;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _dropped = OfflineQueue.dropped.listen(_onDropped);
+    KomeroApi.offline.addListener(_onSignal);
     // Whatever is left over from last time goes out as soon as there is an
     // app to send it from.
     WidgetsBinding.instance.addPostFrameCallback((_) => _flushQueue());
@@ -70,6 +76,8 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _dropped.cancel();
+    KomeroApi.offline.removeListener(_onSignal);
     super.dispose();
   }
 
@@ -80,6 +88,28 @@ class _AppShellState extends ConsumerState<AppShell>
     // and more reliable than watching connectivity, which reports a captive
     // wifi portal as a connection.
     if (state == AppLifecycleState.resumed) _flushQueue();
+  }
+
+  /// Work saved offline that the server then refused: it is gone from the
+  /// queue, and only the operator can do something about it.
+  void _onDropped(DroppedWrite dropped) {
+    if (!mounted) return;
+
+    final reason = dropped.reason;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${dropped.write.label}: '
+          '${context.l.transferError(reason.errorCode) ?? reason.message}',
+        ),
+      ),
+    );
+  }
+
+  /// The signal is back: whatever was made without it goes out now.
+  void _onSignal() {
+    if (!KomeroApi.offline.value) _flushQueue();
   }
 
   Future<void> _flushQueue() async {
@@ -240,7 +270,7 @@ class _PendingBar extends StatelessWidget {
                     child: Text(
                       l.pendingWrites(pending.length),
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: c.textSecondary,
                       ),
@@ -306,12 +336,7 @@ const _tabPermissions = <List<String>>[
   [Perm.analyticsView],
   [Perm.ordersView],
   [Perm.inventoryView],
-  [
-    Perm.productsView,
-    'categories.view',
-    'brands.view',
-    'groups.view',
-  ],
+  [Perm.productsView, 'categories.view', 'brands.view', 'groups.view'],
   [],
 ];
 
@@ -350,6 +375,10 @@ class _FloatingNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l;
     final account = items[_accountIndex];
+    final shown = [
+      for (var i = 0; i < items.length; i++)
+        if (i != _accountIndex && open[i]) i,
+    ];
 
     return SafeArea(
       top: false,
@@ -368,17 +397,22 @@ class _FloatingNav extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _Floating(
-                child: Row(
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    for (final (i, item) in items.indexed)
-                      if (i != _accountIndex && open[i])
-                        Expanded(
-                          child: _NavButton(
-                            item: item,
-                            isSelected: i == index,
-                            onTap: () => onSelect(i),
+                    if (shown.isNotEmpty) _marker(context, shown),
+                    Row(
+                      children: [
+                        for (final i in shown)
+                          Expanded(
+                            child: _NavButton(
+                              item: items[i],
+                              isSelected: i == index,
+                              onTap: () => onSelect(i),
+                            ),
                           ),
-                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -394,6 +428,39 @@ class _FloatingNav extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// The one disc under the selected icon: it travels to the next one instead
+  /// of going out here and coming on there. On the account it fades where it is.
+  Widget _marker(BuildContext context, List<int> shown) {
+    final at = shown.indexOf(index);
+    final still = MediaQuery.disableAnimationsOf(context);
+
+    return AnimatedOpacity(
+      opacity: at < 0 ? 0 : 1,
+      duration: const Duration(milliseconds: 160),
+      child: AnimatedAlign(
+        duration: Duration(milliseconds: still ? 0 : 380),
+        curve: const Cubic(0.16, 1, 0.3, 1),
+        alignment: Alignment(
+          shown.length == 1 || at < 0 ? 0 : at / (shown.length - 1) * 2 - 1,
+          0,
+        ),
+        child: FractionallySizedBox(
+          widthFactor: 1 / shown.length,
+          child: Center(
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: context.c.primary.withValues(alpha: 0.13),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -469,14 +536,19 @@ class _IconTap extends StatelessWidget {
       button: true,
       child: Tooltip(
         message: label,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Center(
-            child: Icon(
-              icon,
-              size: 23,
-              color: isSelected ? c.primary : c.textSecondary,
+        child: Press(
+          scale: 0.86,
+          child: InkWell(
+            onTap: onTap,
+            // The icon giving way is the answer; a grey plate would be a second.
+            highlightColor: Colors.transparent,
+            customBorder: const CircleBorder(),
+            child: Center(
+              child: Icon(
+                icon,
+                size: 23,
+                color: isSelected ? c.primary : c.textSecondary,
+              ),
             ),
           ),
         ),
@@ -506,24 +578,17 @@ class _NavButton extends StatelessWidget {
       button: true,
       child: Tooltip(
         message: item.label,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? c.primary.withValues(alpha: 0.14)
-                    : Colors.transparent,
-                shape: BoxShape.circle,
-              ),
+        child: Press(
+          scale: 0.86,
+          child: InkWell(
+            onTap: onTap,
+            // The icon giving way is the answer; a grey plate would be a second.
+            highlightColor: Colors.transparent,
+            customBorder: const CircleBorder(),
+            child: Center(
               child: Icon(
                 isSelected ? item.selected : item.icon,
-                size: 23,
+                size: 24,
                 color: isSelected ? c.primary : c.textMuted,
               ),
             ),

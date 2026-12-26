@@ -1215,12 +1215,6 @@ abstract class L {
   /// **'Quantity'**
   String get transferQuantity;
 
-  /// No description provided for @transferCreated.
-  ///
-  /// In en, this message translates to:
-  /// **'Stock moved'**
-  String get transferCreated;
-
   /// No description provided for @sameLocationError.
   ///
   /// In en, this message translates to:
@@ -3902,6 +3896,396 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{category, select, Accounting{Accounting} Payment{Payments} Shipping{Delivery} Marketing{Marketing} Analytics{Analytics} Storage{File storage} Authentication{Customer sign-in} Messaging{Messaging} Document{Documents} Widget{Widgets} other{Other}}'**
   String integrationCategory(String category);
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. This is the last saved data.'**
+  String get offlineBanner;
+
+  /// No description provided for @transferStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing'**
+  String get transferStatusDraft;
+
+  /// No description provided for @transferStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to warehouse'**
+  String get transferStatusSubmitted;
+
+  /// No description provided for @transferStatusCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected'**
+  String get transferStatusCollected;
+
+  /// No description provided for @transferStatusReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get transferStatusReceived;
+
+  /// No description provided for @transferCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get transferCreate;
+
+  /// No description provided for @transferSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to warehouse'**
+  String get transferSubmit;
+
+  /// No description provided for @transferCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Collecting finished'**
+  String get transferCollect;
+
+  /// No description provided for @transferReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting finished'**
+  String get transferReceive;
+
+  /// No description provided for @transferFull.
+  ///
+  /// In en, this message translates to:
+  /// **'In full'**
+  String get transferFull;
+
+  /// No description provided for @transferOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered'**
+  String get transferOrdered;
+
+  /// No description provided for @transferSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get transferSent;
+
+  /// No description provided for @transferCollectedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected'**
+  String get transferCollectedQty;
+
+  /// No description provided for @transferArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived'**
+  String get transferArrived;
+
+  /// No description provided for @transferDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get transferDifference;
+
+  /// No description provided for @transferLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get transferLeft;
+
+  /// No description provided for @transferDifferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Differences'**
+  String get transferDifferences;
+
+  /// No description provided for @transferSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender'**
+  String get transferSender;
+
+  /// No description provided for @transferReceiver.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver'**
+  String get transferReceiver;
+
+  /// No description provided for @transferAllProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get transferAllProducts;
+
+  /// No description provided for @transferInOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'In the order'**
+  String get transferInOrder;
+
+  /// No description provided for @transferSenderStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender\'s stock'**
+  String get transferSenderStock;
+
+  /// No description provided for @transferReceiverStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver\'s stock'**
+  String get transferReceiverStock;
+
+  /// No description provided for @transferNegativeStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative'**
+  String get transferNegativeStock;
+
+  /// No description provided for @transferNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is in the order yet'**
+  String get transferNoLines;
+
+  /// No description provided for @transferErrorStock.
+  ///
+  /// In en, this message translates to:
+  /// **'The sender does not have enough of the products marked red'**
+  String get transferErrorStock;
+
+  /// No description provided for @transferErrorUnknownCode.
+  ///
+  /// In en, this message translates to:
+  /// **'No product has this barcode'**
+  String get transferErrorUnknownCode;
+
+  /// No description provided for @transferErrorNotInOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is not in the order'**
+  String get transferErrorNotInOrder;
+
+  /// No description provided for @transferErrorMoreThanSent.
+  ///
+  /// In en, this message translates to:
+  /// **'More cannot arrive than was sent'**
+  String get transferErrorMoreThanSent;
+
+  /// No description provided for @transferErrorStepFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'This step was already finished. Showing the current state.'**
+  String get transferErrorStepFinished;
+
+  /// No description provided for @transferErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This transfer no longer exists'**
+  String get transferErrorNotFound;
+
+  /// No description provided for @transferErrorOtherBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'This step belongs to the other branch'**
+  String get transferErrorOtherBranch;
+
+  /// No description provided for @transferNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved'**
+  String get transferNotSaved;
+
+  /// No description provided for @transferNeedsConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs a connection. Your quantities are kept.'**
+  String get transferNeedsConnection;
+
+  /// No description provided for @transferFixRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the quantities marked red first'**
+  String get transferFixRed;
+
+  /// No description provided for @transferLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get transferLeaveTitle;
+
+  /// No description provided for @transferLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Some quantities are not saved.'**
+  String get transferLeaveBody;
+
+  /// No description provided for @transferLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get transferLeave;
+
+  /// No description provided for @transferDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The products in it are lost. Stock does not change.'**
+  String get transferDeleteBody;
+
+  /// No description provided for @transferEmptyBecomeZero.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product has no quantity and will be saved as 0.} other{{count} products have no quantity and will be saved as 0.}} This cannot be undone.'**
+  String transferEmptyBecomeZero(int count);
+
+  /// No description provided for @transferProgressDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Products: {count} · units: {units}'**
+  String transferProgressDraft(int count, int units);
+
+  /// No description provided for @transferProgressCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected {entered} / {lines}'**
+  String transferProgressCollected(int entered, int lines);
+
+  /// No description provided for @transferProgressCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted {entered} / {lines}'**
+  String transferProgressCounted(int entered, int lines);
+
+  /// No description provided for @aiConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'AI chats'**
+  String get aiConversations;
+
+  /// No description provided for @aiConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation'**
+  String get aiConversation;
+
+  /// No description provided for @aiConvSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search questions and answers'**
+  String get aiConvSearch;
+
+  /// No description provided for @aiConvNoProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered without products'**
+  String get aiConvNoProducts;
+
+  /// No description provided for @aiConvWithErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get aiConvWithErrors;
+
+  /// No description provided for @aiConvOrderQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Order questions'**
+  String get aiConvOrderQuestions;
+
+  /// No description provided for @aiConvEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations in this period'**
+  String get aiConvEmpty;
+
+  /// No description provided for @aiConvQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'questions: {count}'**
+  String aiConvQuestions(int count);
+
+  /// No description provided for @aiConvNoProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'no products'**
+  String get aiConvNoProduct;
+
+  /// No description provided for @aiConvFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'failed'**
+  String get aiConvFailed;
+
+  /// No description provided for @aiConvOrderLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'order lookup'**
+  String get aiConvOrderLookup;
+
+  /// No description provided for @aiConvOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'ordered'**
+  String get aiConvOrdered;
+
+  /// No description provided for @aiConvOrderedAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'ordered after this chat'**
+  String get aiConvOrderedAfter;
+
+  /// No description provided for @aiConvReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'read-only'**
+  String get aiConvReadOnly;
+
+  /// No description provided for @aiConvLeftEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer left before the answer arrived.'**
+  String get aiConvLeftEarly;
+
+  /// No description provided for @aiConvNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer: the AI call failed.'**
+  String get aiConvNoAnswer;
+
+  /// No description provided for @aiConvDeletedProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'deleted product'**
+  String get aiConvDeletedProduct;
+
+  /// No description provided for @aiConvCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'left early'**
+  String get aiConvCancelled;
+
+  /// No description provided for @aiConvCount.
+  ///
+  /// In en, this message translates to:
+  /// **'conversations: {count}'**
+  String aiConvCount(int count);
+
+  /// No description provided for @transferSenderHasNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The sender has nothing like this in stock'**
+  String get transferSenderHasNone;
+
+  /// No description provided for @transferAnyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get transferAnyStatus;
+
+  /// No description provided for @transferCount.
+  ///
+  /// In en, this message translates to:
+  /// **'transfers: {count}'**
+  String transferCount(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

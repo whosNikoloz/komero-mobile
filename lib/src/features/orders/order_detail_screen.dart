@@ -46,6 +46,8 @@ class OrderDetailScreen extends ConsumerWidget {
   }
 }
 
+const _pagePadding = EdgeInsets.fromLTRB(20, 20, 20, 32);
+
 class _OrderBody extends ConsumerWidget {
   const _OrderBody({required this.order});
 
@@ -63,301 +65,295 @@ class _OrderBody extends ConsumerWidget {
       Perm.ordersInvoice,
     ].any(ref.allowed);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-      children: [
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.orderNumber(
-                        order.orderNumber ?? order.id.split('-').first,
-                      ),
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: c.text,
-                      ),
+    final content = <Widget>[
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.orderNumber(
+                      order.orderNumber ?? order.id.split('-').first,
+                    ),
+                    style: TextStyle(
+                      fontSize: 26,
+                      letterSpacing: -0.6,
+                      fontWeight: FontWeight.w700,
+                      color: c.text,
                     ),
                   ),
-                  StatusBadge(order.status),
+                ),
+                StatusBadge(order.status),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              shortDate(order.date, locale: tag),
+              style: TextStyle(fontSize: 14, color: c.textMuted),
+            ),
+            if (order.channel != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    order.channel == OrderChannel.pos
+                        ? Icons.point_of_sale_outlined
+                        : Icons.language,
+                    size: 14,
+                    color: c.textMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    l.orderChannelLabel(order.channel!),
+                    style: TextStyle(fontSize: 14, color: c.textSecondary),
+                  ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                shortDate(order.date, locale: tag),
-                style: TextStyle(fontSize: 12, color: c.textMuted),
+            ],
+            if (order.trackingNumber != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    Icons.local_shipping_outlined,
+                    size: 14,
+                    color: c.textMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: SelectableText(
+                      order.trackingNumber!,
+                      style: TextStyle(fontSize: 14, color: c.textSecondary),
+                    ),
+                  ),
+                ],
               ),
-              if (order.channel != null) ...[
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Icon(
-                      order.channel == OrderChannel.pos
-                          ? Icons.point_of_sale_outlined
-                          : Icons.language,
-                      size: 14,
-                      color: c.textMuted,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l.orderChannelLabel(order.channel!),
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                  ],
+            ],
+          ],
+        ),
+        const SizedBox(height: 26),
+        if (order.customer != null) ...[
+          SectionTitle(l.customer),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // A company order is billed to the company, so the company is
+              // the name on the card and the person is the contact under it.
+              Text(
+                order.isCompany && order.companyLabel.isNotEmpty
+                    ? order.companyLabel
+                    : order.customer!.fullName.isEmpty
+                    ? l.guestOrder
+                    : order.customer!.fullName,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: c.text,
                 ),
-              ],
-              if (order.trackingNumber != null) ...[
-                const SizedBox(height: 10),
+              ),
+              if (order.isCompany) ...[
+                const SizedBox(height: 6),
                 Row(
                   children: [
                     Icon(
-                      Icons.local_shipping_outlined,
+                      Icons.business_outlined,
                       size: 14,
                       color: c.textMuted,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: SelectableText(
-                        order.trackingNumber!,
-                        style: TextStyle(fontSize: 12, color: c.textSecondary),
+                      child: Text(
+                        (order.companyIdCode ?? '').isEmpty
+                            ? l.legalEntity
+                            : '${l.legalEntity} · ${l.companyIdCode}: '
+                                  '${order.companyIdCode}',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: c.textSecondary,
+                        ),
                       ),
                     ),
                   ],
                 ),
+                if (order.customer!.fullName.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    order.customer!.fullName,
+                    style: TextStyle(fontSize: 15, color: c.textSecondary),
+                  ),
+                ],
               ],
+              if (order.customer!.email.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  order.customer!.email,
+                  style: TextStyle(fontSize: 15, color: c.textSecondary),
+                ),
+              ],
+              if (order.customer!.phoneNumber.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  order.customer!.phoneNumber,
+                  style: TextStyle(fontSize: 15, color: c.textSecondary),
+                ),
+              ],
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  if (order.customer!.phoneNumber.isNotEmpty)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            _launch('tel:${order.customer!.phoneNumber}'),
+                        icon: const Icon(Icons.phone_outlined, size: 18),
+                        label: Text(l.callCustomer),
+                      ),
+                    ),
+                  if (order.customer!.phoneNumber.isNotEmpty &&
+                      order.customer!.email.isNotEmpty)
+                    const SizedBox(width: 10),
+                  if (order.customer!.email.isNotEmpty)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _launch(
+                          'mailto:${order.customer!.email}'
+                          '?subject=${Uri.encodeComponent(l.orderNumber(order.orderNumber ?? order.id))}',
+                        ),
+                        icon: const Icon(Icons.mail_outline, size: 18),
+                        label: Text(l.emailCustomer),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
-        ),
-        const SizedBox(height: 20),
-        if (order.customer != null) ...[
-          SectionTitle(l.customer),
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // A company order is billed to the company, so the company is
-                // the name on the card and the person is the contact under it.
-                Text(
-                  order.isCompany && order.companyLabel.isNotEmpty
-                      ? order.companyLabel
-                      : order.customer!.fullName.isEmpty
-                      ? l.guestOrder
-                      : order.customer!.fullName,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: c.text,
-                  ),
-                ),
-                if (order.isCompany) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.business_outlined,
-                        size: 14,
-                        color: c.textMuted,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          (order.companyIdCode ?? '').isEmpty
-                              ? l.legalEntity
-                              : '${l.legalEntity} · ${l.companyIdCode}: '
-                                    '${order.companyIdCode}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (order.customer!.fullName.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      order.customer!.fullName,
-                      style: TextStyle(fontSize: 13, color: c.textSecondary),
-                    ),
-                  ],
-                ],
-                if (order.customer!.email.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    order.customer!.email,
-                    style: TextStyle(fontSize: 13, color: c.textSecondary),
-                  ),
-                ],
-                if (order.customer!.phoneNumber.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    order.customer!.phoneNumber,
-                    style: TextStyle(fontSize: 13, color: c.textSecondary),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    if (order.customer!.phoneNumber.isNotEmpty)
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () =>
-                              _launch('tel:${order.customer!.phoneNumber}'),
-                          icon: const Icon(Icons.phone_outlined, size: 18),
-                          label: Text(l.callCustomer),
-                        ),
-                      ),
-                    if (order.customer!.phoneNumber.isNotEmpty &&
-                        order.customer!.email.isNotEmpty)
-                      const SizedBox(width: 10),
-                    if (order.customer!.email.isNotEmpty)
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _launch(
-                            'mailto:${order.customer!.email}'
-                            '?subject=${Uri.encodeComponent(l.orderNumber(order.orderNumber ?? order.id))}',
-                          ),
-                          icon: const Icon(Icons.mail_outline, size: 18),
-                          label: Text(l.emailCustomer),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 26),
         ],
         SectionTitle(l.items),
-        Panel(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (var i = 0; i < order.orderItems.length; i++)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    border: i == order.orderItems.length - 1
-                        ? null
-                        : Border(bottom: BorderSide(color: c.border)),
-                  ),
-                  child: Row(
-                    children: [
-                      EntityThumb(path: order.orderItems[i].image, size: 44),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              order.orderItems[i].name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 13, color: c.text),
-                            ),
-                            // Bought below zero stock: this is the line the
-                            // order is waiting on.
-                            if (order.orderItems[i].isPreOrder) ...[
-                              const SizedBox(height: 3),
-                              StatusDot(label: l.preOrder, color: c.warning),
-                            ],
-                            if (order.orderItems[i].sku != null) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                order.orderItems[i].sku!,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: c.textMuted,
-                                ),
-                              ),
-                            ],
+        Column(
+          children: [
+            for (var i = 0; i < order.orderItems.length; i++)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  border: i == order.orderItems.length - 1
+                      ? null
+                      : Border(bottom: BorderSide(color: c.border)),
+                ),
+                child: Row(
+                  children: [
+                    EntityThumb(
+                      path: order.orderItems[i].image,
+                      size: 56,
+                      zoomable: true,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            order.orderItems[i].name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 15, color: c.text),
+                          ),
+                          // Bought below zero stock: this is the line the
+                          // order is waiting on.
+                          if (order.orderItems[i].isPreOrder) ...[
+                            const SizedBox(height: 3),
+                            StatusDot(label: l.preOrder, color: c.warning),
                           ],
-                        ),
+                          if (order.orderItems[i].sku != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              order.orderItems[i].sku!,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: c.textMuted,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      Text(
-                        '${order.orderItems[i].quantity} × '
-                        '${money(order.orderItems[i].price, currency: order.currency, locale: tag)}',
-                        style: TextStyle(fontSize: 12, color: c.textSecondary),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '${order.orderItems[i].quantity} × '
+                      '${money(order.orderItems[i].price, currency: order.currency, locale: tag)}',
+                      style: TextStyle(fontSize: 14, color: c.textSecondary),
+                    ),
+                  ],
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 26),
         SectionTitle(l.payment),
-        Panel(
-          child: Column(
-            children: [
+        Column(
+          children: [
+            _MoneyRow(
+              label: l.subtotal,
+              value: money(
+                order.subtotal,
+                currency: order.currency,
+                locale: tag,
+              ),
+            ),
+            if (order.tax > 0)
               _MoneyRow(
-                label: l.subtotal,
+                label: l.tax,
                 value: money(
-                  order.subtotal,
+                  order.tax,
                   currency: order.currency,
                   locale: tag,
                 ),
               ),
-              if (order.tax > 0)
-                _MoneyRow(
-                  label: l.tax,
-                  value: money(
-                    order.tax,
-                    currency: order.currency,
-                    locale: tag,
-                  ),
-                ),
-              if (order.shippingCost > 0)
-                _MoneyRow(
-                  label: l.shipping,
-                  value: money(
-                    order.shippingCost,
-                    currency: order.currency,
-                    locale: tag,
-                  ),
-                ),
-              if (order.discount > 0)
-                _MoneyRow(
-                  label: l.discount,
-                  value:
-                      '−${money(order.discount, currency: order.currency, locale: tag)}',
-                  valueColor: c.success,
-                ),
-              Divider(height: 20, color: c.border),
+            if (order.shippingCost > 0)
               _MoneyRow(
-                label: l.total,
+                label: l.shipping,
                 value: money(
-                  order.total,
+                  order.shippingCost,
                   currency: order.currency,
                   locale: tag,
                 ),
-                bold: true,
               ),
-              if (order.paymentMethod != null ||
-                  order.paymentStatus != null) ...[
-                const SizedBox(height: 12),
-                if (order.paymentMethod != null)
-                  _MoneyRow(
-                    label: l.paymentMethod,
-                    value: order.paymentMethod!,
-                  ),
-                if (order.paymentStatus != null)
-                  _MoneyRow(
-                    label: l.paymentStatus,
-                    value: order.paymentStatus!,
-                  ),
-              ],
+            if (order.discount > 0)
+              _MoneyRow(
+                label: l.discount,
+                value:
+                    '−${money(order.discount, currency: order.currency, locale: tag)}',
+                valueColor: c.success,
+              ),
+            Divider(height: 20, color: c.border),
+            _MoneyRow(
+              label: l.total,
+              value: money(
+                order.total,
+                currency: order.currency,
+                locale: tag,
+              ),
+              bold: true,
+            ),
+            if (order.paymentMethod != null ||
+                order.paymentStatus != null) ...[
+              const SizedBox(height: 12),
+              if (order.paymentMethod != null)
+                _MoneyRow(
+                  label: l.paymentMethod,
+                  value: order.paymentMethod!,
+                ),
+              if (order.paymentStatus != null)
+                _MoneyRow(
+                  label: l.paymentStatus,
+                  value: order.paymentStatus!,
+                ),
             ],
-          ),
+          ],
         ),
         if (order.shippingAddress.isNotEmpty || order.hasPin) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 26),
           SectionTitle(l.deliveryLocation),
           DeliveryMap(
             address: order.shippingAddress,
@@ -366,37 +362,40 @@ class _OrderBody extends ConsumerWidget {
           ),
         ],
         if (order.trackingSteps.isNotEmpty) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 26),
           SectionTitle(l.trackingHistory),
-          Panel(child: _TrackingHistory(steps: order.trackingSteps)),
+          _TrackingHistory(steps: order.trackingSteps),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 26),
+        const PartBand(),
+        const SizedBox(height: 20),
         if (!canManage)
           Text(
             l.permissionDenied,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: c.textMuted),
-          )
-        else if (order.isPos)
+            style: TextStyle(fontSize: 14, color: c.textMuted),
+          ),
+        if (canManage && order.isPos)
           // A till sale's status is owned by the till, not by this app.
-          Panel(
-            child: Row(
-              children: [
-                Icon(Icons.info_outline, size: 18, color: c.textMuted),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l.posOrderReadOnly,
-                    style: TextStyle(fontSize: 12, color: c.textSecondary),
-                  ),
+          Row(
+            children: [
+              Icon(Icons.info_outline, size: 18, color: c.textMuted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l.posOrderReadOnly,
+                  style: TextStyle(fontSize: 14, color: c.textSecondary),
                 ),
-              ],
-            ),
+              ),
+            ],
           )
-        else
-          _OrderActions(order: order),
-      ],
-    );
+    ];
+
+    if (canManage && !order.isPos) {
+      return _OrderActions(order: order, content: content);
+    }
+
+    return ListView(padding: _pagePadding, children: content);
   }
 
   static Future<void> _launch(String uri) async {
@@ -424,14 +423,14 @@ class _MoneyRow extends StatelessWidget {
     final c = context.c;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
               style: TextStyle(
-                fontSize: bold ? 14 : 13,
+                fontSize: bold ? 17 : 15,
                 color: bold ? c.text : c.textSecondary,
                 fontWeight: bold ? FontWeight.w600 : null,
               ),
@@ -440,7 +439,7 @@ class _MoneyRow extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              fontSize: bold ? 16 : 13,
+              fontSize: bold ? 22 : 15,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
               color: valueColor ?? c.text,
             ),
@@ -459,9 +458,12 @@ class _MoneyRow extends StatelessWidget {
 /// only has `Order/update-order-status` with `Refunded`, which records the
 /// refund without moving money, and the copy says so.
 class _OrderActions extends ConsumerStatefulWidget {
-  const _OrderActions({required this.order});
+  const _OrderActions({required this.order, required this.content});
 
   final OrderDetail order;
+
+  /// The order itself, above the actions and scrolling with them.
+  final List<Widget> content;
 
   @override
   ConsumerState<_OrderActions> createState() => _OrderActionsState();
@@ -684,66 +686,73 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     };
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (primary case (final icon, final label, final run)) ...[
-          FilledButton.icon(
-            onPressed: _busy ? null : run,
-            icon: Icon(icon, size: 18),
-            label: Text(label),
-          ),
-          const SizedBox(height: 14),
-        ],
-        ActionGroup(
-          busy: _busy,
-          children: [
-            if (canRefundOnline && mayRefund)
-              ActionTile(
-                icon: Icons.currency_exchange_rounded,
-                label: l.refundPayment,
-                onTap: _busy ? null : _refundOnline,
-              ),
-            if (canRefund && mayRefund)
-              ActionTile(
-                icon: Icons.currency_exchange_rounded,
-                label: l.markRefunded,
-                // The one action here whose name does not say what it does:
-                // it records a refund, it does not send one.
-                note: l.refundWarning,
-                onTap: _busy
-                    ? null
-                    : () async {
-                        final ok = await confirmSheet(
-                          context,
-                          title: l.markRefunded,
-                          message: l.refundWarning,
-                          confirmLabel: l.markRefunded,
-                        );
+        Expanded(
+          child: ListView(
+            padding: _pagePadding,
+            children: [
+              ...widget.content,
+              ActionGroup(
+                busy: _busy,
+                children: [
+                  if (canRefundOnline && mayRefund)
+                    ActionTile(
+                      icon: Icons.currency_exchange_rounded,
+                      label: l.refundPayment,
+                      onTap: _busy ? null : _refundOnline,
+                    ),
+                  if (canRefund && mayRefund)
+                    ActionTile(
+                      icon: Icons.currency_exchange_rounded,
+                      label: l.markRefunded,
+                      // The one action here whose name does not say what it does:
+                      // it records a refund, it does not send one.
+                      note: l.refundWarning,
+                      onTap: _busy
+                          ? null
+                          : () async {
+                              final ok = await confirmSheet(
+                                context,
+                                title: l.markRefunded,
+                                message: l.refundWarning,
+                                confirmLabel: l.markRefunded,
+                              );
 
-                        if (ok) await _setStatus(OrderStatus.refunded);
-                      },
+                              if (ok) await _setStatus(OrderStatus.refunded);
+                            },
+                    ),
+                  if (ref.allowed(Perm.ordersInvoice))
+                    ActionTile(
+                      icon: Icons.receipt_long_rounded,
+                      label: l.invoice,
+                      onTap: _busy ? null : _invoice,
+                    ),
+                  if (mayStatus)
+                    ActionTile(
+                      icon: Icons.edit_rounded,
+                      label: l.updateStatus,
+                      onTap: _busy ? null : () => _edit(title: l.updateStatus),
+                    ),
+                  if (canCancel)
+                    ActionTile(
+                      icon: Icons.close_rounded,
+                      label: l.cancelOrder,
+                      destructive: true,
+                      onTap: _busy ? null : _cancel,
+                    ),
+                ],
               ),
-            if (ref.allowed(Perm.ordersInvoice))
-              ActionTile(
-                icon: Icons.receipt_long_rounded,
-                label: l.invoice,
-                onTap: _busy ? null : _invoice,
-              ),
-            if (mayStatus)
-              ActionTile(
-                icon: Icons.edit_rounded,
-                label: l.updateStatus,
-                onTap: _busy ? null : () => _edit(title: l.updateStatus),
-              ),
-            if (canCancel)
-              ActionTile(
-                icon: Icons.close_rounded,
-                label: l.cancelOrder,
-                destructive: true,
-                onTap: _busy ? null : _cancel,
-              ),
-          ],
+            ],
+          ),
         ),
+        if (primary case (final icon, final label, final run))
+          BottomAction(
+            child: FilledButton.icon(
+              onPressed: _busy ? null : run,
+              icon: Icon(icon, size: 20),
+              label: Text(label),
+            ),
+          ),
       ],
     );
   }

@@ -13,6 +13,7 @@ import '../dashboard/dashboard_screen.dart' show meProvider;
 import '../../widgets/select.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
 
 final operatorsProvider = FutureProvider<List<Operator>>(
   (ref) => ref.watch(operatorRepositoryProvider).list(),
@@ -45,7 +46,7 @@ class StaffScreen extends ConsumerWidget {
             child: Text(
               l.permissionDenied,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: c.textMuted),
+              style: TextStyle(fontSize: 14, color: c.textMuted),
             ),
           ),
         ),
@@ -65,7 +66,7 @@ class StaffScreen extends ConsumerWidget {
         ),
         const SizedBox(width: 4),
       ],
-      body: RefreshIndicator(
+      body: PullRefresh(
         onRefresh: () async {
           ref.invalidate(operatorsProvider);
           await ref.read(operatorsProvider.future);
@@ -85,7 +86,7 @@ class StaffScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
               itemCount: items.length,
               separatorBuilder: (_, _) =>
-                  Divider(height: 1, indent: 16, color: c.border),
+                  Divider(height: 1, indent: 20, color: c.border),
               itemBuilder: (_, i) => _OperatorTile(operator: items[i]),
             );
           },
@@ -149,7 +150,7 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
     final canManage = ref.allowed(Perm.usersManage);
 
     return ListTile(
-      contentPadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+      contentPadding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
       title: Row(
         children: [
           Flexible(
@@ -158,7 +159,7 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: op.isActive ? c.text : c.textMuted,
               ),
@@ -179,7 +180,7 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
         '${op.email} · $sub',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12, color: c.textMuted),
+        style: TextStyle(fontSize: 13, color: c.textMuted),
       ),
       trailing: _busy
           ? const SizedBox(
@@ -358,7 +359,7 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               widget.existing!.email,
-              style: TextStyle(fontSize: 13, color: c.textMuted),
+              style: TextStyle(fontSize: 14, color: c.textMuted),
             ),
           ),
         SwitchListTile(
@@ -366,15 +367,15 @@ class _OperatorFormState extends ConsumerState<_OperatorForm> {
           value: _asOwner,
           title: Text(
             l.roleOwner,
-            style: TextStyle(fontSize: 14, color: c.text),
+            style: TextStyle(fontSize: 15, color: c.text),
           ),
           subtitle: Text(
             l.ownerMeansEverything,
-            style: TextStyle(fontSize: 11.5, color: c.textMuted),
+            style: TextStyle(fontSize: 12, color: c.textMuted),
           ),
-          onChanged: _busy || !(me?.canMakeOwner ?? false)
+          onChanged: ticked(_busy || !(me?.canMakeOwner ?? false)
               ? null
-              : (v) => setState(() => _asOwner = v),
+              : (v) => setState(() => _asOwner = v)),
         ),
         if (!_asOwner) ...[
           const SizedBox(height: 8),

@@ -42,7 +42,7 @@ class KomeroByline extends StatelessWidget {
         Text(
           'Komero',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: c.textMuted,
             letterSpacing: 0.2,
@@ -158,7 +158,7 @@ class StoreIdentity extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: subInk,
                   height: 1.3,

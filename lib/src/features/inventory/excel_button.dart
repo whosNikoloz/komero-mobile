@@ -78,7 +78,7 @@ class _InventoryExcelButtonState extends ConsumerState<InventoryExcelButton> {
         outcome = await _waitFor(job, repo, l);
       }
 
-      if (outcome case ExcelFile file) await _share(file);
+      if (outcome case ExcelFile file) await shareExcel(file);
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
@@ -129,25 +129,6 @@ class _InventoryExcelButtonState extends ConsumerState<InventoryExcelButton> {
     throw ApiException(0, l.serverProblem);
   }
 
-  Future<void> _share(ExcelFile excel) async {
-    final path = '${(await getTemporaryDirectory()).path}/${excel.fileName}';
-
-    await File(path).writeAsBytes(excel.bytes, flush: true);
-
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile(
-            path,
-            mimeType:
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          ),
-        ],
-        fileNameOverrides: [excel.fileName],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l;
@@ -178,4 +159,24 @@ class _InventoryExcelButtonState extends ConsumerState<InventoryExcelButton> {
       icon: icon,
     );
   }
+}
+
+/// Hands the file to whatever the operator sends files with.
+Future<void> shareExcel(ExcelFile excel) async {
+  final path = '${(await getTemporaryDirectory()).path}/${excel.fileName}';
+
+  await File(path).writeAsBytes(excel.bytes, flush: true);
+
+  await SharePlus.instance.share(
+    ShareParams(
+      files: [
+        XFile(
+          path,
+          mimeType:
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+      ],
+      fileNameOverrides: [excel.fileName],
+    ),
+  );
 }

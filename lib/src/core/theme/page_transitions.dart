@@ -1,25 +1,22 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-/// Shopify-style page change: the two pages cross-fade in place with only a
-/// short nudge, so the black header dissolves instead of sliding away — plus
-/// the iOS swipe-from-the-left-edge back gesture, which a custom builder would
-/// otherwise lose (Flutter's detector is private to
-/// [CupertinoPageTransitionsBuilder]).
-class RiseUpPageTransitionsBuilder extends PageTransitionsBuilder {
-  const RiseUpPageTransitionsBuilder();
-
-  // ponytail: short + fast is what reads as smooth; travel, not duration, was
-  // what made the old version feel heavy.
-  static const _travel = 0.04; // fraction of screen height
+/// The iPhone's push: the new page comes in from the right over the old one,
+/// which gives way at a third of the speed, and both follow the finger on the
+/// way back. A page opened as a dialog rises from the bottom instead.
+///
+/// The motion is Flutter's own; the gesture is ours for its wider edge.
+class PushPageTransitionsBuilder extends PageTransitionsBuilder {
+  const PushPageTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 220);
+  Duration get transitionDuration => const Duration(milliseconds: 420);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 180);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 360);
 
   @override
   Widget buildTransitions<T>(
@@ -29,38 +26,32 @@ class RiseUpPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // Mid-drag the motion must follow the finger, so the curves are dropped.
+    // Mid-drag the page must stay under the finger, so the curves are dropped.
     final dragging = route?.popGestureInProgress ?? false;
-    final enter = dragging
-        ? animation
-        : CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          );
-    final exit = dragging
-        ? secondaryAnimation
-        : CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOut);
 
-    return SlideTransition(
-      // The page underneath drifts up a hair and fades out behind the new one.
-      position: Tween<Offset>(
-        begin: Offset.zero,
-        end: const Offset(0, -_travel * 0.6),
-      ).animate(exit),
-      child: FadeTransition(
-        opacity: Tween<double>(begin: 1, end: 0).animate(exit),
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, _travel),
-            end: Offset.zero,
-          ).animate(enter),
-          child: FadeTransition(
-            opacity: enter,
-            child: route == null ? child : _EdgeBackGesture(route: route, child: child),
-          ),
-        ),
-      ),
+    // Asked for less motion: a plain fade.
+    if (context != null &&
+        MediaQuery.disableAnimationsOf(context) &&
+        !dragging) {
+      return FadeTransition(opacity: animation, child: child);
+    }
+
+    if (route?.fullscreenDialog ?? false) {
+      return CupertinoFullscreenDialogTransition(
+        primaryRouteAnimation: animation,
+        secondaryRouteAnimation: secondaryAnimation,
+        linearTransition: dragging,
+        child: child,
+      );
+    }
+
+    return CupertinoPageTransition(
+      primaryRouteAnimation: animation,
+      secondaryRouteAnimation: secondaryAnimation,
+      linearTransition: dragging,
+      child: route == null
+          ? child
+          : _EdgeBackGesture(route: route, child: child),
     );
   }
 }
@@ -161,7 +152,10 @@ class _EdgeBackGestureState<T> extends State<_EdgeBackGesture<T>> {
     if (back) {
       c.animateTo(1.0, duration: _settle, curve: _curve);
     } else {
-      if (isCurrent) _navigator?.pop();
+      if (isCurrent) {
+        HapticFeedback.lightImpact();
+        _navigator?.pop();
+      }
       // The pop may have finished inline, with nothing left to animate.
       if (c.isAnimating) {
         c.animateBack(0.0, duration: _settle, curve: _curve);

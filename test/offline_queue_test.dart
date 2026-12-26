@@ -72,6 +72,38 @@ void main() {
     expect(OfflineQueue.pending.value, isEmpty);
   });
 
+  test('says which write was refused', () async {
+    await OfflineQueue.add(write('1'));
+
+    final dropped = <String>[];
+    final sub = OfflineQueue.dropped.listen(
+      (d) => dropped.add('${d.write.id} ${d.reason.errorCode}'),
+    );
+    addTearDown(sub.cancel);
+
+    await OfflineQueue.flush(
+      (_) async => throw const PendingWriteRejected('no', errorCode: 'over'),
+    );
+
+    expect(dropped, ['1 over']);
+  });
+
+  test('a write added during a flush goes out with it, once', () async {
+    await OfflineQueue.add(write('1'));
+
+    final sent = <String>[];
+
+    Future<void> send(PendingWrite w) async {
+      sent.add(w.id);
+      if (w.id == '1') await OfflineQueue.add(write('2'));
+    }
+
+    await Future.wait([OfflineQueue.flush(send), OfflineQueue.flush(send)]);
+
+    expect(sent, ['1', '2']);
+    expect(OfflineQueue.pending.value, isEmpty);
+  });
+
   test('a write carries the store it was made for', () async {
     await OfflineQueue.add(write('1'));
 

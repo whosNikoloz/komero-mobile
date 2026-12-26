@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/net/api_client.dart';
+import '../core/net/offline_queue.dart';
 import '../core/prefs.dart';
 import '../core/session.dart';
 import '../models/excel.dart';
@@ -230,6 +231,36 @@ class StatsRepository {
         ),
       );
 
+  /// The storefront AI's chats, newest first.
+  Future<Paged<AiConversationSummary>> aiConversations({
+    DateTime? from,
+    DateTime? to,
+    AiConversationFilter filter = AiConversationFilter.all,
+    String search = '',
+    int page = 1,
+    int pageSize = 20,
+  }) async => Paged.fromJson(
+    await _api.get<Map<String, dynamic>>(
+      'api/admin/behavior/ai/conversations',
+      query: {
+        if (from != null) 'from': _d(from),
+        if (to != null) 'to': _d(to),
+        'filter': filter.wire,
+        if (search.isNotEmpty) 'search': search,
+        'page': page,
+        'pageSize': pageSize,
+      },
+    ),
+    AiConversationSummary.fromJson,
+  );
+
+  Future<AiConversation> aiConversation(String id) async =>
+      AiConversation.fromJson(
+        await _api.get<Map<String, dynamic>>(
+          'api/admin/behavior/ai/conversations/${Uri.encodeComponent(id)}',
+        ),
+      );
+
   /// Checkouts that were started and never finished.
   Future<Paged<AbandonedSession>> abandonedCheckouts({
     DateTime? from,
@@ -268,7 +299,7 @@ class OrderRepository {
     int pageSize = 20,
     OrderChannel? channel,
   }) async {
-    final res = await _api.get<Map<String, dynamic>>(
+    final res = await _api.getOrCached<Map<String, dynamic>>(
       'Order/get-all-orders',
       query: {
         'page': page,
@@ -281,7 +312,9 @@ class OrderRepository {
   }
 
   Future<OrderDetail> byId(String id) async => OrderDetail.fromJson(
-    _camel(await _api.get<Map<String, dynamic>>('Order/get-order-by-$id')),
+    _camel(
+      await _api.getOrCached<Map<String, dynamic>>('Order/get-order-by-$id'),
+    ),
   );
 
   /// `GET Order/invoice/{id}` — the order's invoice as a PDF, straight off
@@ -528,10 +561,12 @@ class LocationRepository {
   /// Where stock can be sent: every active location, names only. The list above
   /// holds just the branches the user works with, but a transfer may go to any.
   Future<List<StockLocation>> destinations() async =>
-      (await _api.get<List<dynamic>>('api/admin/stock-locations/names'))
+      (await _api.getOrCached<List<dynamic>>(
+        'api/admin/stock-locations/names',
+      ))
           .map((e) => (e as Map).cast<String, dynamic>())
-          .where((e) => e['isActive'] == true && e['holdsStock'] != false)
           .map(StockLocation.fromJson)
+          .where((e) => e.isActive && e.holdsStock)
           .toList();
 
   Future<List<ProductLocationStock>> forProduct(String productId) async =>
@@ -555,8 +590,6 @@ class LocationRepository {
       )
       .toList();
 
-  Future<void> transfer(StockTransferRequest body) =>
-      _api.post<void>('api/admin/stock-transfers', body: body.toJson());
 }
 
 final locationRepositoryProvider = Provider(
@@ -745,22 +778,60 @@ class ProductRepository {
           : this.page(page: page, pageSize: pageSize, sort: filter.sort);
     }
 
-    final filtered = await this.filter(filter, page: page);
+    final byPercent = filter.discount != null;
+    final filtered = byPercent
+        ? await discounted(filter)
+        : await this.filter(filter, page: page);
 
-    if (term.length < 2) return filtered;
+    List<Product> turn(List<Product> all) => byPercent
+        ? all.skip((page - 1) * pageSize).take(pageSize).toList()
+        : all;
+
+    if (term.length < 2) return turn(filtered);
 
     // No server-side way to combine the two, so the text narrows the filtered
     // page in memory. Good enough for a phone's page size; if a tenant's
     // catalog outgrows it, the endpoint needs a searchTerm.
     final needle = term.toLowerCase();
 
-    return filtered
-        .where(
-          (p) =>
-              p.name.toLowerCase().contains(needle) ||
-              (p.sku?.toLowerCase().contains(needle) ?? false),
-        )
-        .toList();
+    return turn(
+      filtered
+          .where(
+            (p) =>
+                p.name.toLowerCase().contains(needle) ||
+                (p.sku?.toLowerCase().contains(needle) ?? false),
+          )
+          .toList(),
+    );
+  }
+
+  /// Every product [filter] matches, down to its discount range.
+  // ponytail: reads all the discounted products, 200 a request, on every page
+  // turn; drop this when the endpoint takes a discount percent.
+  Future<List<Product>> discounted(ProductFilter filter) async {
+    final all = <String, Product>{};
+    var fullPage = 0;
+
+    for (var page = 1; ; page++) {
+      final rows = await this.filter(filter, page: page, pageSize: 200);
+      final before = all.length;
+
+      for (final p in rows) {
+        all[p.id] = p;
+      }
+
+      // Page one's own length, since some tenants cap the size asked for.
+      // Nothing new means the server is repeating itself.
+      if (page == 1) fullPage = rows.length;
+      if (rows.length < fullPage || all.length == before) break;
+    }
+
+    return [
+      for (final p in all.values)
+        if (filter.discount?.holds(discountPercent(p.price, p.discountPrice)) ??
+            true)
+          p,
+    ];
   }
 
   static List<Product> _unwrap(dynamic res) {
@@ -902,11 +973,7 @@ class ProductRepository {
     throw StateError('cover was not set');
   }
 
-  Future<List<NamedRef>> categories() async =>
-      _refs(await _api.get<List<dynamic>>('Category/get-all-categories'));
 
-  Future<List<NamedRef>> brands() async =>
-      _refs(await _api.get<List<dynamic>>('Brand/get-all-brands'));
 
   /// Cached-then-fresh. Every filter sheet and every product form opens on
   /// these two lists, they are the same lists all day, and a sheet that cannot
@@ -1028,13 +1095,9 @@ class CatalogRepository {
   Future<void> deleteBrand(String id) =>
       _api.put<void>('Brand/delete-brand-by-$id');
 
-  Future<List<NamedRef>> productGroups() async {
-    final res = await _api.get<List<dynamic>>(
-      'ProductGroup/get-all-product-groups',
-    );
-
-    return res.map((e) => NamedRef.fromJson(e as Map)).toList();
-  }
+  Stream<List<NamedRef>> productGroupsLive() => _api
+      .cached<List<dynamic>>('ProductGroup/get-all-product-groups')
+      .map((res) => [for (final e in res) NamedRef.fromJson(e as Map)]);
 
   Future<void> createProductGroup(String name) => _api.post<dynamic>(
     'ProductGroup/create-product-group',
@@ -1286,7 +1349,7 @@ class InventoryRepository {
 
   static const _stock = 'api/admin/stock-locations/stock';
   static const _movements = 'api/admin/stock-movements';
-  static const _transfers = 'api/admin/stock-transfers';
+  static const _transfers = 'api/admin/stock-transfer-orders';
   static const _counts = 'api/admin/stock-counts';
 
   /// The balances table: the product, its picture and SKU, and what each
@@ -1358,12 +1421,11 @@ class InventoryRepository {
     StockListFilter filter,
     int lowStock,
   ) async {
-    const size = 200;
-    const atOnce = 4;
     final found = <String, StockOverviewRow>{};
+    final onSale = await _onSale(filter);
 
-    void keep(Paged<StockOverviewRow> part) {
-      for (final row in part.data) {
+    void keep(List<StockOverviewRow> rows) {
+      for (final row in rows) {
         final statusHolds =
             locationId != null ||
             switch (status) {
@@ -1373,7 +1435,9 @@ class InventoryRepository {
                 row.available > 0 && row.available <= lowStock,
             };
 
-        if (statusHolds && filter.matches(row, locationId)) {
+        if (statusHolds &&
+            filter.matches(row, locationId) &&
+            (onSale?.contains(row.productId) ?? true)) {
           found[row.productId] = row;
         }
       }
@@ -1388,44 +1452,77 @@ class InventoryRepository {
 
     for (final categoryId in categories) {
       for (final brandId in brands) {
-        Future<Paged<StockOverviewRow>> read(int page) => _overviewPage(
-          search,
-          locationId,
-          status,
-          page,
-          size,
-          lowStock: lowStock,
-          categoryId: categoryId,
-          brandId: brandId,
+        keep(
+          await _everyPage(
+            (page, size) => _overviewPage(
+              search,
+              locationId,
+              status,
+              page,
+              size,
+              lowStock: lowStock,
+              categoryId: categoryId,
+              brandId: brandId,
+            ),
+          ),
         );
-
-        final first = await read(1);
-        final pages = (first.total / size).ceil();
-
-        keep(first);
-
-        for (var p = 2; p <= pages; p += atOnce) {
-          final parts = await Future.wait([
-            for (var n = p; n < p + atOnce && n <= pages; n++) read(n),
-          ]);
-
-          parts.forEach(keep);
-        }
       }
     }
 
     final rows = found.values.toList();
+
+    // One request comes back in name order already.
+    return filter.sort == StockListSort.name &&
+            categories.length * brands.length == 1
+        ? rows
+        : _sorted(rows, filter.sort, locationId);
+  }
+
+  /// The products far enough off their price for [filter], or null when it does
+  /// not ask. The stock rows have no price, so the catalog says which.
+  Future<Set<String>?> _onSale(StockListFilter filter) async {
+    if (filter.discount == null) return null;
+
+    final products = await ProductRepository(
+      _api,
+    ).discounted(ProductFilter(discount: filter.discount));
+
+    return {for (final p in products) p.id};
+  }
+
+  static Future<List<T>> _everyPage<T>(
+    Future<Paged<T>> Function(int page, int size) read,
+  ) async {
+    const size = 200;
+    const atOnce = 4;
+    final first = await read(1, size);
+    final pages = (first.total / size).ceil();
+    final rows = [...first.data];
+
+    for (var p = 2; p <= pages; p += atOnce) {
+      final parts = await Future.wait([
+        for (var n = p; n < p + atOnce && n <= pages; n++) read(n, size),
+      ]);
+
+      for (final part in parts) {
+        rows.addAll(part.data);
+      }
+    }
+
+    return rows;
+  }
+
+  static List<StockOverviewRow> _sorted(
+    List<StockOverviewRow> rows,
+    StockListSort sort,
+    String? locationId,
+  ) {
     int byName(StockOverviewRow a, StockOverviewRow b) =>
         a.name.toLowerCase().compareTo(b.name.toLowerCase());
 
-    // One request comes back in name order already.
-    if (filter.sort == StockListSort.name) {
-      if (categories.length * brands.length > 1) rows.sort(byName);
+    if (sort == StockListSort.name) return rows..sort(byName);
 
-      return rows;
-    }
-
-    final direction = filter.sort == StockListSort.most ? -1 : 1;
+    final direction = sort == StockListSort.most ? -1 : 1;
 
     return rows..sort((a, b) {
       final units = a.unitsAt(locationId).compareTo(b.unitsAt(locationId));
@@ -1477,50 +1574,381 @@ class InventoryRepository {
 
   /// Newest first. A branch, a product, a reason and a date window all narrow
   /// the same list.
-  Future<Paged<StockMovement>> movements({
+  ///
+  /// Answers twice: the copy the last visit left, then the server's.
+  Stream<Paged<StockMovement>> movements({
     String? productId,
     String? locationId,
-    List<StockMovementReason> reasons = const [],
-    DateTime? from,
-    DateTime? to,
-    String? search,
+    StockMovementReason? reason,
     int page = 1,
-    int pageSize = 50,
-  }) async => Paged.fromJson(
-    await _api.get<Map<String, dynamic>>(
-      _movements,
-      query: {
-        'productId': ?productId,
-        'locationId': ?locationId,
-        if (reasons.isNotEmpty) 'reason': reasons.map((r) => r.wire).join(','),
-        if (from != null) 'from': from.toUtc().toIso8601String(),
-        if (to != null) 'to': to.toUtc().toIso8601String(),
-        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
-        'page': page,
-        'pageSize': pageSize,
-      },
-    ),
-    StockMovement.fromJson,
-  );
+  }) => _api
+      .cached<Map<String, dynamic>>(
+        _movements,
+        query: {
+          'productId': ?productId,
+          'locationId': ?locationId,
+          'reason': ?reason?.wire,
+          'page': page,
+          'pageSize': 50,
+        },
+      )
+      .map((json) => Paged.fromJson(json, StockMovement.fromJson));
 
   // ---------------------------------------------------------- transfers
 
-  Future<Paged<StockTransfer>> transfers({
+  /// Every transfer the user may see, newest first, one-step ones included.
+  /// [locationId] is either end.
+  ///
+  // ponytail: the endpoint has no status filter, so a picked one reads the
+  // whole list and answers in one page; send it as a query once it has.
+  Future<Paged<TransferOrder>> transfers({
     String? locationId,
-    String? productId,
+    TransferStatus? status,
     int page = 1,
     int pageSize = 50,
-  }) async => Paged.fromJson(
-    await _api.get<Map<String, dynamic>>(
+  }) async {
+    if (status == null) return _transfersPage(locationId, page, pageSize);
+
+    final rows = [
+      for (final transfer in await _everyPage(
+        (page, size) => _transfersPage(locationId, page, size),
+      ))
+        if (transfer.status == status) transfer,
+    ];
+
+    return Paged(
+      page: 1,
+      pageSize: rows.length,
+      total: rows.length,
+      data: rows,
+    );
+  }
+
+  /// The first page as the last visit left it, then the server's.
+  Stream<Paged<TransferOrder>> transfersLive({String? locationId}) => _api
+      .cached<Map<String, dynamic>>(
+        _transfers,
+        query: {'locationId': ?locationId, 'page': 1, 'pageSize': 50},
+      )
+      .map((json) => Paged.fromJson(json, TransferOrder.fromJson));
+
+  Future<Paged<TransferOrder>> _transfersPage(
+    String? locationId,
+    int page,
+    int pageSize,
+  ) async => Paged.fromJson(
+    await _api.getOrCached<Map<String, dynamic>>(
       _transfers,
       query: {
         'locationId': ?locationId,
-        'productId': ?productId,
         'page': page,
         'pageSize': pageSize,
       },
     ),
-    StockTransfer.fromJson,
+    TransferOrder.fromJson,
+  );
+
+  /// A new, empty order. Nothing moves until the sender has collected it.
+  Future<TransferOrder> createTransfer({
+    required String fromLocationId,
+    required String toLocationId,
+    String? note,
+  }) async => TransferOrder.fromJson(
+    await _api.post<Map<String, dynamic>>(
+      _transfers,
+      body: {
+        'fromLocationId': fromLocationId,
+        'toLocationId': toLocationId,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+    ),
+  );
+
+  /// Without a signal, the last copy with what is still parked for it on top,
+  /// so a transfer opened again shows what was typed into it.
+  Future<TransferOrderView> transfer(String id) async {
+    var view = await _api.getOrCached<Map<String, dynamic>>('$_transfers/$id');
+
+    for (final write in OfflineQueue.pending.value) {
+      if (write.path.startsWith('$_transfers/$id/')) {
+        view = _withWrite(view, (write.body as Map).cast<String, dynamic>());
+      }
+    }
+
+    return TransferOrderView.fromJson(view);
+  }
+
+  /// [view] as the server will have it after a save or a scan ([body]).
+  static Map<String, dynamic> _withWrite(
+    Map<String, dynamic> view,
+    Map<String, dynamic> body,
+  ) {
+    // A copy: the cache hands out its own object.
+    final next = (jsonDecode(jsonEncode(view)) as Map).cast<String, dynamic>();
+    final step = body['status'];
+
+    // Typed for a step that is over; the server will refuse it.
+    if ((next['transfer'] as Map)['status'] != step) return next;
+
+    final field = switch (step) {
+      'draft' => 'ordered',
+      'submitted' => 'sent',
+      _ => 'arrived',
+    };
+    final lines = next['lines'] as List;
+
+    if (body['code'] case final code?) {
+      final line = lines
+          .where((l) => l['barcode'] == code || l['sku'] == code)
+          .firstOrNull;
+
+      if (line != null) line[field] = ((line[field] ?? 0) as num) + 1;
+
+      return next;
+    }
+
+    for (final write in body['lines'] as List) {
+      final id = write['productId'];
+      var line = lines.where((l) => l['productId'] == id).firstOrNull;
+
+      // Ordered without a signal: only its id is known until it is sent.
+      if (line == null) lines.add(line = <String, dynamic>{'productId': id});
+
+      line[field] = write['quantity'];
+    }
+
+    return next;
+  }
+
+  /// Keeps the offline copy in step with a save the server took.
+  Future<void> _patchCopy(String id, Map<String, dynamic> body) async {
+    final copy = await _api.readCached('$_transfers/$id');
+
+    if (copy is Map<String, dynamic>) {
+      _api.writeCached('$_transfers/$id', _withWrite(copy, body));
+    }
+  }
+
+  /// Only while it is a draft; 409 `transfer_not_draft` after.
+  Future<void> deleteTransfer(String id) =>
+      _api.delete<void>('$_transfers/$id');
+
+  /// The rows a transfer's filter last worked out, for its later pages.
+  ({String key, List<StockOverviewRow> rows}) _pooledOrder = (
+    key: '',
+    rows: const [],
+  );
+
+  /// What can be ordered: every product but bundles. [filter]'s quantities and
+  /// order are about [senderId], the branch it would come from.
+  ///
+  /// In name order, what [receiverId] has none of comes first: that is what a
+  /// transfer is usually for. An order picked by hand is left as picked.
+  ///
+  /// The endpoint takes one brand and the receiver's stock; anything more is
+  /// worked out here from the whole answer, as in [stockOverview].
+  Future<Paged<StockOverviewRow>> transferProducts(
+    String id, {
+    required String senderId,
+    String? receiverId,
+    String? search,
+    StockListFilter filter = const StockListFilter(),
+    String? receiverStatus,
+    int page = 1,
+    int pageSize = 50,
+  }) async {
+    if (filter.serverCanAnswer && filter.categoryIds.isEmpty) {
+      return _transferProductsPage(
+        id,
+        search: search,
+        brandId: filter.brandIds.firstOrNull,
+        receiverStatus: receiverStatus,
+        page: page,
+        pageSize: pageSize,
+      );
+    }
+
+    final key = '$id|$search|$receiverStatus|${filter.key}';
+    var rows = _pooledOrder.rows;
+
+    if (page == 1 || _pooledOrder.key != key) {
+      // The rows carry no category id, so the stock table says what is in one,
+      // subcategories included.
+      final inCategory = filter.categoryIds.isEmpty
+          ? null
+          : {
+              for (final row in await _pool(
+                search,
+                null,
+                StockStatusFilter.all,
+                StockListFilter(categoryIds: filter.categoryIds),
+                kDefaultLowStock,
+              ))
+                row.productId,
+            };
+      final onSale = await _onSale(filter);
+      final found = <String, StockOverviewRow>{};
+
+      for (final brandId
+          in filter.brandIds.isEmpty ? const [null] : filter.brandIds) {
+        final part = await _everyPage(
+          (page, size) => _transferProductsPage(
+            id,
+            search: search,
+            brandId: brandId,
+            receiverStatus: receiverStatus,
+            page: page,
+            pageSize: size,
+          ),
+        );
+
+        for (final row in part) {
+          if (filter.matches(row, senderId) &&
+              (onSale?.contains(row.productId) ?? true) &&
+              (inCategory?.contains(row.productId) ?? true)) {
+            found[row.productId] = row;
+          }
+        }
+      }
+
+      rows = _sorted(found.values.toList(), filter.sort, senderId);
+
+      if (receiverId != null && filter.sort == StockListSort.name) {
+        bool missing(StockOverviewRow row) => row.unitsAt(receiverId) <= 0;
+
+        rows = [
+          ...rows.where(missing),
+          ...rows.where((row) => !missing(row)),
+        ];
+      }
+
+      _pooledOrder = (key: key, rows: rows);
+    }
+
+    return Paged(
+      page: page,
+      pageSize: pageSize,
+      total: rows.length,
+      data: rows.skip((page - 1) * pageSize).take(pageSize).toList(),
+    );
+  }
+
+  Future<Paged<StockOverviewRow>> _transferProductsPage(
+    String id, {
+    required String? search,
+    required String? brandId,
+    required String? receiverStatus,
+    required int page,
+    required int pageSize,
+  }) async => Paged.fromJson(
+    await _api.getOrCached<Map<String, dynamic>>(
+      '$_transfers/$id/products',
+      query: {
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        'brandId': ?brandId,
+        'receiverStatus': ?receiverStatus,
+        'page': page,
+        'pageSize': pageSize,
+      },
+    ),
+    StockOverviewRow.fromJson,
+  );
+
+  /// Sends what is parked for this transfer. False while there is no signal.
+  Future<bool> drainTransfer(String id) => _api.drain('$_transfers/$id/');
+
+  /// Absolute quantities, 1-500 products. [step] is the status the numbers
+  /// were typed under: the server refuses them (`transfer_step_finished`) once
+  /// that step is over, so a late save never lands in the wrong column.
+  Future<void> saveTransferLines(
+    String id,
+    TransferStatus step,
+    Map<String, int?> lines, {
+    required String label,
+  }) async {
+    final path = '$_transfers/$id/lines';
+    final body = {
+      'status': step.name,
+      'lines': [
+        for (final line in lines.entries)
+          {'productId': line.key, 'quantity': line.value},
+      ],
+    };
+
+    // Behind parked scans too: a number typed after a scan must not land
+    // before it.
+    if (!await drainTransfer(id)) {
+      await _api.park('PUT', path, label: label, body: body);
+
+      throw WriteQueued();
+    }
+
+    await _api.queuedWrite('PUT', path, label: label, body: body);
+    await _patchCopy(id, body);
+  }
+
+  /// One scan is one unit, pack barcodes too. Answers the product's new total,
+  /// or throws [WriteQueued] when the scan had to be parked.
+  Future<({String productId, int quantity})> scanTransfer(
+    String id,
+    TransferStatus step,
+    String code,
+  ) async {
+    final path = '$_transfers/$id/scan';
+    final body = {'status': step.name, 'code': code};
+
+    // A save still waiting for a signal would overwrite this scan later, so
+    // the scan has to wait behind it.
+    if (await drainTransfer(id)) {
+      try {
+        final res = await _api.post<Map<String, dynamic>>(path, body: body);
+
+        await _patchCopy(id, {
+          'status': step.name,
+          'lines': [res],
+        });
+
+        return (
+          productId: '${res['productId']}',
+          quantity: (res['quantity'] as num).toInt(),
+        );
+      } on ApiException catch (e) {
+        if (e.status != 0) rethrow;
+      }
+    }
+
+    await _api.park('POST', path, label: code, body: body);
+
+    throw WriteQueued();
+  }
+
+  /// Finishes [step] and answers where the transfer stands now. Safe to
+  /// repeat, never queued: it moves stock and has to run after every save.
+  Future<TransferOrderView> finishTransferStep(
+    String id,
+    TransferStatus step,
+  ) async {
+    final action = switch (step) {
+      TransferStatus.draft => 'submit',
+      TransferStatus.submitted => 'collect',
+      TransferStatus.collected => 'receive',
+      _ => throw StateError('nothing to finish in ${step.name}'),
+    };
+
+    final view = await _api.post<Map<String, dynamic>>(
+      '$_transfers/$id/$action',
+    );
+
+    _api.writeCached('$_transfers/$id', view);
+
+    return TransferOrderView.fromJson(view);
+  }
+
+  Future<ExcelOutcome> transferExcel(String id, String lang) => _file(
+    'GET',
+    '$_transfers/$id/excel',
+    query: {'language': lang},
+    fallbackName: 'transfer.xlsx',
   );
 
   // ------------------------------------------------------------- counts
@@ -1683,6 +2111,7 @@ class InventoryRepository {
     String path, {
     required String fallbackName,
     Object? body,
+    Map<String, dynamic>? query,
   }) async {
     final Response<List<int>> res;
 
@@ -1690,6 +2119,7 @@ class InventoryRepository {
       res = await _api.dio.request<List<int>>(
         path,
         data: body,
+        queryParameters: query,
         options: Options(method: method, responseType: ResponseType.bytes),
       );
     } on DioException catch (e) {

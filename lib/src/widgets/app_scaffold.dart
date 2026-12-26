@@ -63,6 +63,8 @@ class AppScaffold extends StatelessWidget {
         // No divider: the sheet's top corners already separate the header from
         // the content, and a line as well would be one edge too many.
         shape: const Border(),
+        // Nor the shadow the theme gives a bar with content under it.
+        scrolledUnderElevation: 0,
         toolbarHeight: 60,
         titleSpacing: leading == null ? 20 : 8,
         centerTitle: centerTitle,
@@ -102,15 +104,18 @@ class _PageTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
 
-    final text = Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.6,
-        color: c.onOverlay,
+    // Smaller rather than cut: a page name ending in … names nothing.
+    final text = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        title,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.6,
+          color: c.onOverlay,
+        ),
       ),
     );
 

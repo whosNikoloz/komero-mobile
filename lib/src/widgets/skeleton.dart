@@ -202,9 +202,9 @@ class SkeletonList extends StatelessWidget {
           children: [
             for (var i = 0; i < rows; i++) ...[
               if (i > 0)
-                Divider(height: 1, thickness: 1, indent: 16, color: c.border),
+                Divider(height: 1, thickness: 1, indent: 20, color: c.border),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+                padding: const EdgeInsets.fromLTRB(20, 13, 20, 13),
                 child: Row(
                   children: [
                     if (hasThumb) ...[
@@ -303,7 +303,7 @@ class SkeletonForm extends StatelessWidget {
   Widget build(BuildContext context) {
     return Shimmer(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -368,23 +368,14 @@ class SkeletonGroup extends StatelessWidget {
     final c = context.c;
 
     return Shimmer(
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: c.border),
-        ),
-        clipBehavior: Clip.antiAlias,
+      child: SizedBox(
         child: Column(
           children: [
             for (var i = 0; i < rows; i++) ...[
               if (i > 0)
-                Divider(height: 1, thickness: 1, color: c.border, indent: 54),
+                Divider(height: 1, thickness: 1, color: c.border, indent: 44),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 13,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 13),
                 child: Row(
                   children: [
                     const SkeletonBar(width: 28, height: 28, radius: 8),

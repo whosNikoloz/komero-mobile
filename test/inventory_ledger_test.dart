@@ -95,24 +95,33 @@ void main() {
     expect(page.hasMore, isTrue);
   });
 
-  test('a transfer carries its lines and its route', () {
-    final transfer = StockTransfer.fromJson({
-      'id': 't1',
-      'fromLocationId': 'l1',
-      'fromLocationName': 'საწყობი',
-      'toLocationId': 'l2',
-      'toLocationName': 'ვაკის მაღაზია',
-      'createdAt': '2026-12-02T10:00:00Z',
-      'totalQuantity': 7,
+  test('a transfer line keeps an empty field apart from a zero', () {
+    final view = TransferOrderView.fromJson({
+      'transfer': {
+        'id': 't1',
+        'status': 'collected',
+        'fromLocationId': 'l1',
+        'toLocationId': 'l2',
+        'createdBy': 'user@store.ge (f23eac2e-1)',
+      },
+      'locations': [
+        {'id': 'l3', 'name': 'C', 'isActive': true},
+        {'id': 'l2', 'name': 'B', 'isActive': true},
+        {'id': 'l4', 'name': 'D', 'isActive': false},
+        {'id': 'l1', 'name': 'A', 'isActive': true},
+      ],
       'lines': [
-        {'productId': 'p1', 'quantity': 5, 'productName': 'ჯინსი'},
-        {'productId': 'p2', 'quantity': 2},
+        {'productId': 'p1', 'ordered': 5, 'sent': 0, 'arrived': null},
       ],
     });
 
-    expect(transfer.lines, hasLength(2));
-    expect(transfer.totalQuantity, 7);
-    expect(transfer.lines.last.productName, isNull);
+    expect(view.lines.single.sent, 0);
+    expect(view.lines.single.arrived, isNull);
+    expect(view.lines.single.difference, isNull);
+    expect(view.transfer.createdBy, 'user@store.ge');
+    expect(view.transfer.stepLocationId, 'l2');
+    expect(view.places.map((p) => p.id), ['l1', 'l2', 'l3']);
+    expect(TransferStatus.fromWire('cancelled').isOpen, isFalse);
   });
 
   test('an uncounted line stays null, and a counted one keeps its difference', () {
@@ -390,7 +399,7 @@ void main() {
       ProductLocationStock.fromJson({'locationName': raw}).locationName,
       'პეკინი',
     );
-    final move = StockTransfer.fromJson({
+    final move = TransferOrder.fromJson({
       'fromLocationName': raw,
       'toLocationName': null,
     });

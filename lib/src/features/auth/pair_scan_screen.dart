@@ -146,7 +146,7 @@ class _PairScanScreenState extends ConsumerState<PairScanScreen> {
               child: Text(
                 l.pairSubtitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
+                style: const TextStyle(color: Colors.white, fontSize: 15),
               ),
             ),
           ),
@@ -171,7 +171,7 @@ class _PairScanScreenState extends ConsumerState<PairScanScreen> {
                     Flexible(
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        style: const TextStyle(color: Colors.white, fontSize: 14),
                       ),
                     ),
                   ],
@@ -202,7 +202,7 @@ class PairScanButton extends StatelessWidget {
             }
           : null,
       icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-      label: Text(context.l.pairScanAction),
+      label: Text(context.l.pairScanAction, textAlign: TextAlign.center),
     );
   }
 }

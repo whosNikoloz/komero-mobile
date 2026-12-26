@@ -25,6 +25,7 @@ import 'products_screen.dart' show productListProvider, stockPhotoCoversProvider
 import '../../widgets/select.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/press.dart';
 
 final _productProvider = FutureProvider.family<Product, String>(
   (ref, id) => ref.watch(productRepositoryProvider).byId(id),
@@ -912,33 +913,47 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               : (existingName.isEmpty ? l.editProduct : existingName),
           overflow: TextOverflow.ellipsis,
         ),
-        actions: [
-          if (maySave)
-            TextButton(onPressed: _busy ? null : _save, child: Text(l.save)),
-        ],
       ),
+      bottomNavigationBar: maySave
+          ? BottomAction(
+              child: FilledButton(
+                onPressed: _busy ? null : _save,
+                child: _busy
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: c.primaryForeground,
+                        ),
+                      )
+                    : Text(l.save),
+              ),
+            )
+          : null,
       // Over-pull the form to see the product live on the storefront.
       body: PullToPreview(
         url: previewUrl,
         child: Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
             children: [
               // Translation happens in the fields themselves: pick a language
               // and the form below is that language.
               LanguageBar(locale: _locale, onChanged: _switchLocale),
               SectionTitle(
                 l.photos,
+                isFirst: true,
                 trailing: existingImages.isEmpty
                     ? null
                     : Text(
                         l.photoStripHint,
-                        style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                        style: TextStyle(fontSize: 12, color: c.textMuted),
                       ),
               ),
               SizedBox(
-                height: 92,
+                height: 104,
                 // Uploaded photos drag (hold, then move) into order; the
                 // photos waiting for Save and the add tile follow them.
                 child: ReorderableListView.builder(
@@ -966,17 +981,20 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
                     return Padding(
                       key: ValueKey('img-${image.id}'),
-                      padding: const EdgeInsets.only(left: 8),
+                      padding: const EdgeInsets.only(right: 8),
                       child: GestureDetector(
                         // Without the photo permission a tap still zooms.
                         onTap: _busy || translating
                             ? null
-                            : () => mayPhotos
-                                  ? _photoOptions(image)
-                                  : _viewPhoto(image),
+                            : () {
+                                HapticFeedback.lightImpact();
+                                mayPhotos
+                                    ? _photoOptions(image)
+                                    : _viewPhoto(image);
+                              },
                         child: Stack(
                           children: [
-                            EntityThumb(path: image.imagePath, size: 92),
+                            EntityThumb(path: image.imagePath, size: 104),
                             if (image.isCover)
                               Positioned(
                                 left: 4,
@@ -993,7 +1011,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                                   child: Text(
                                     l.coverPhoto,
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       color: c.primaryForeground,
                                     ),
@@ -1018,15 +1036,14 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       for (var i = 0; i < _newPhotos.length; i++) ...[
-                        const SizedBox(width: 8),
                         Stack(
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: Image.file(
                                 File(_newPhotos[i].path),
-                                width: 92,
-                                height: 92,
+                                width: 104,
+                                height: 104,
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -1034,8 +1051,10 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                               top: 2,
                               right: 2,
                               child: GestureDetector(
-                                onTap: () =>
-                                    setState(() => _newPhotos.removeAt(i)),
+                                onTap: () {
+                                  HapticFeedback.lightImpact();
+                                  setState(() => _newPhotos.removeAt(i));
+                                },
                                 child: Container(
                                   padding: const EdgeInsets.all(3),
                                   decoration: BoxDecoration(
@@ -1052,11 +1071,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                             ),
                           ],
                         ),
+                        const SizedBox(width: 8),
                       ],
                       // The add tile sits after the photos, not before them:
                       // it is the end of the strip you reach by scrolling
                       // past what is already there.
-                      const SizedBox(width: 8),
                       _AddPhotoTile(
                         onTap: _busy || translating || !mayPhotos || !maySave
                             ? null
@@ -1076,11 +1095,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   l.stockPhotos,
                   trailing: Text(
                     l.stockPhotosStaffOnly,
-                    style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                    style: TextStyle(fontSize: 12, color: c.textMuted),
                   ),
                 ),
                 SizedBox(
-                  height: 92,
+                  height: 104,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: stockPhotos.length + 1,
@@ -1105,10 +1124,13 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                       return GestureDetector(
                         onTap: _stockPhotoBusy || !mayPhotos
                             ? null
-                            : () => _stockPhotoOptions(photo),
+                            : () {
+                                HapticFeedback.lightImpact();
+                                _stockPhotoOptions(photo);
+                              },
                         child: Stack(
                           children: [
-                            EntityThumb(path: photo.url, size: 92),
+                            EntityThumb(path: photo.url, size: 104),
                             // The first one stands in for a product with no
                             // web image, here and in the POS.
                             if (n == 0)
@@ -1127,7 +1149,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                                   child: Text(
                                     l.showFirst,
                                     style: TextStyle(
-                                      fontSize: 9.5,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       color: c.onOverlay,
                                     ),
@@ -1154,7 +1176,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       l.stockPhotoLimit(StockPhoto.maxPerProduct),
-                      style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                      style: TextStyle(fontSize: 12, color: c.textMuted),
                     ),
                   ),
               ],
@@ -1168,7 +1190,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 maxLines: 3,
                 textCapitalization: TextCapitalization.sentences,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: FontWeight.w600,
                   height: 1.3,
                   color: c.text,
@@ -1236,44 +1258,41 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               ],
               const SizedBox(height: 24),
               SectionTitle(l.category),
-              Panel(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    EditorRow(
-                      icon: Icons.category_outlined,
-                      label: _categoryId == null
-                          ? l.selectValue(l.category)
-                          : l.category,
-                      value: _nameOf(categories, _categoryId),
-                      onTap: translating
-                          ? null
-                          : () => _pick(
-                              title: l.category,
-                              items: categories,
-                              selected: _categoryId,
-                              onPicked: (id) =>
-                                  setState(() => _categoryId = id),
-                            ),
-                    ),
-                    const _RowDivider(),
-                    EditorRow(
-                      icon: Icons.sell_outlined,
-                      label: _brandId == null
-                          ? l.selectValue(l.brand)
-                          : l.brand,
-                      value: _nameOf(brands, _brandId),
-                      onTap: translating
-                          ? null
-                          : () => _pick(
-                              title: l.brand,
-                              items: brands,
-                              selected: _brandId,
-                              onPicked: (id) => setState(() => _brandId = id),
-                            ),
-                    ),
-                  ],
-                ),
+              Column(
+                children: [
+                  EditorRow(
+                    icon: Icons.category_outlined,
+                    label: _categoryId == null
+                        ? l.selectValue(l.category)
+                        : l.category,
+                    value: _nameOf(categories, _categoryId),
+                    onTap: translating
+                        ? null
+                        : () => _pick(
+                            title: l.category,
+                            items: categories,
+                            selected: _categoryId,
+                            onPicked: (id) =>
+                                setState(() => _categoryId = id),
+                          ),
+                  ),
+                  const _RowDivider(),
+                  EditorRow(
+                    icon: Icons.sell_outlined,
+                    label: _brandId == null
+                        ? l.selectValue(l.brand)
+                        : l.brand,
+                    value: _nameOf(brands, _brandId),
+                    onTap: translating
+                        ? null
+                        : () => _pick(
+                            title: l.brand,
+                            items: brands,
+                            selected: _brandId,
+                            onPicked: (id) => setState(() => _brandId = id),
+                          ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               SelectField<ProductCondition>(
@@ -1299,110 +1318,109 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               ),
               const SizedBox(height: 24),
               SectionTitle(l.description),
-              Panel(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    EditorRow(
-                      label: _shortDescription.text.trim().isEmpty
-                          ? l.addValue(l.shortDescription)
-                          : l.shortDescription,
-                      value: _shortDescription.text,
-                      onTap: () => _editText(
-                        title: l.shortDescription,
-                        controller: _shortDescription,
-                      ),
+              Column(
+                children: [
+                  EditorRow(
+                    label: _shortDescription.text.trim().isEmpty
+                        ? l.addValue(l.shortDescription)
+                        : l.shortDescription,
+                    value: _shortDescription.text,
+                    onTap: () => _editText(
+                      title: l.shortDescription,
+                      controller: _shortDescription,
                     ),
-                    const _RowDivider(),
-                    EditorRow(
-                      label: _descriptionPreview.isEmpty
-                          ? l.addValue(l.description)
-                          : l.description,
-                      // The row shows the words, never the tags.
-                      value: _descriptionPreview,
-                      onTap: _editDescription,
-                    ),
-                  ],
-                ),
+                  ),
+                  const _RowDivider(),
+                  EditorRow(
+                    label: _descriptionPreview.isEmpty
+                        ? l.addValue(l.description)
+                        : l.description,
+                    // The row shows the words, never the tags.
+                    value: _descriptionPreview,
+                    onTap: _editDescription,
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
               SectionTitle(l.visibility),
-              Panel(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Column(
-                  children: [
-                    SwitchListTile(
-                      value: _isActive,
-                      onChanged: translating
-                          ? null
-                          : (v) => setState(() => _isActive = v),
-                      title: Text(
-                        l.publishedOnline,
-                        style: const TextStyle(fontSize: 14),
+              Column(
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _isActive,
+                    onChanged: ticked(translating
+                        ? null
+                        : (v) => setState(() => _isActive = v)),
+                    title: Text(
+                      l.publishedOnline,
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _isNewArrival,
+                    onChanged: ticked(translating
+                        ? null
+                        : (v) => setState(() => _isNewArrival = v)),
+                    title: Text(
+                      l.markNewArrival,
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _isLiquidated,
+                    onChanged: ticked(translating
+                        ? null
+                        : (v) => setState(() => _isLiquidated = v)),
+                    title: Text(
+                      l.markLiquidated,
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _isComingSoon,
+                    onChanged: ticked(translating
+                        ? null
+                        : (v) => setState(() => _isComingSoon = v)),
+                    title: Text(
+                      l.markComingSoon,
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+                  // Pre-order. It changes what a shopper can do rather than
+                  // how the product is labelled, so it carries the sentence
+                  // that says what happens — the same wording the web admin
+                  // puts under its checkbox.
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _continueSelling,
+                    onChanged: ticked(translating
+                        ? null
+                        : (v) => setState(() => _continueSelling = v)),
+                    title: Text(
+                      l.continueSelling,
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                    subtitle: Text(
+                      l.continueSellingHint,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: c.textMuted,
                       ),
                     ),
-                    SwitchListTile(
-                      value: _isNewArrival,
-                      onChanged: translating
-                          ? null
-                          : (v) => setState(() => _isNewArrival = v),
-                      title: Text(
-                        l.markNewArrival,
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                    ),
-                    SwitchListTile(
-                      value: _isLiquidated,
-                      onChanged: translating
-                          ? null
-                          : (v) => setState(() => _isLiquidated = v),
-                      title: Text(
-                        l.markLiquidated,
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                    ),
-                    SwitchListTile(
-                      value: _isComingSoon,
-                      onChanged: translating
-                          ? null
-                          : (v) => setState(() => _isComingSoon = v),
-                      title: Text(
-                        l.markComingSoon,
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                    ),
-                    // Pre-order. It changes what a shopper can do rather than
-                    // how the product is labelled, so it carries the sentence
-                    // that says what happens — the same wording the web admin
-                    // puts under its checkbox.
-                    SwitchListTile(
-                      value: _continueSelling,
-                      onChanged: translating
-                          ? null
-                          : (v) => setState(() => _continueSelling = v),
-                      title: Text(
-                        l.continueSelling,
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                      subtitle: Text(
-                        l.continueSellingHint,
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.35,
-                          color: c.textMuted,
-                        ),
-                      ),
-                      isThreeLine: true,
-                    ),
-                  ],
-                ),
+                    isThreeLine: true,
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
               if (_status != null) ...[
                 Text(
                   _status!,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: c.textMuted),
+                  style: TextStyle(fontSize: 14, color: c.textMuted),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -1410,7 +1428,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               SectionTitle(l.seo),
               Text(
                 l.seoHint,
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
+                style: TextStyle(fontSize: 13, color: c.textSecondary),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -1466,28 +1484,13 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _isIndexable,
-                onChanged: translating
+                onChanged: ticked(translating
                     ? null
-                    : (v) => setState(() => _isIndexable = v),
+                    : (v) => setState(() => _isIndexable = v)),
                 title: Text(
                   l.allowIndexing,
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 16),
                 ),
-              ),
-              const SizedBox(height: 16),
-              if (maySave)
-              FilledButton(
-                onPressed: _busy ? null : _save,
-                child: _busy
-                    ? SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: c.primaryForeground,
-                        ),
-                      )
-                    : Text(l.save),
               ),
             ],
           ),
@@ -1511,12 +1514,11 @@ class _AddPhotoTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        width: 92,
-        height: 92,
+        width: 104,
+        height: 104,
         decoration: BoxDecoration(
-          color: c.surface,
+          color: c.surfaceHover,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: c.border),
         ),
         child: Icon(Icons.add, size: 26, color: c.textSecondary),
       ),
@@ -1530,6 +1532,6 @@ class _RowDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Divider(height: 1, indent: 48, color: context.c.border);
+    return Divider(height: 1, indent: 32, color: context.c.border);
   }
 }

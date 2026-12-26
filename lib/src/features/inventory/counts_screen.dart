@@ -26,6 +26,7 @@ import 'inventory_screen.dart'
 import 'location_chip.dart';
 import '../../widgets/select.dart';
 import '../auth/access.dart';
+import '../../widgets/press.dart';
 
 /// Counts (აღწერა): the sheets, open and applied.
 ///
@@ -241,7 +242,7 @@ class _CountsScreenState extends ConsumerState<CountsScreen> {
 
     if (counts == null) return const SkeletonList(hasThumb: false);
 
-    return RefreshIndicator(
+    return PullRefresh(
       onRefresh: _refresh,
       child: counts.isEmpty
           ? ListView(
@@ -261,7 +262,7 @@ class _CountsScreenState extends ConsumerState<CountsScreen> {
               separatorBuilder: (_, _) => Divider(
                 height: 1,
                 thickness: 1,
-                indent: 16,
+                indent: 20,
                 color: context.c.border,
               ),
               itemBuilder: (_, i) => _CountRow(
@@ -303,7 +304,7 @@ class _CountRow extends StatelessWidget {
     return InkWell(
       onTap: onOpen,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
         child: Row(
           children: [
             Expanded(
@@ -318,7 +319,7 @@ class _CountRow extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: c.text,
                           ),
@@ -342,12 +343,12 @@ class _CountRow extends StatelessWidget {
                     ].join('  ·  '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                    style: TextStyle(fontSize: 12, color: c.textMuted),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     shortDate(count.appliedAt ?? count.createdAt),
-                    style: TextStyle(fontSize: 11, color: c.textDisabled),
+                    style: TextStyle(fontSize: 12, color: c.textDisabled),
                   ),
                 ],
               ),

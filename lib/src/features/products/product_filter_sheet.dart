@@ -39,7 +39,7 @@ class _FilterBody extends ConsumerStatefulWidget {
   ConsumerState<_FilterBody> createState() => _FilterBodyState();
 }
 
-enum _Group { sort, category, brand, price, stock, status }
+enum _Group { sort, category, brand, price, discount, stock, status }
 
 class _FilterBodyState extends ConsumerState<_FilterBody> {
   late ProductFilter _draft = widget.initial;
@@ -137,7 +137,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
               Expanded(
                 child: Text(
                   l.activeFilters(active),
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  style: TextStyle(fontSize: 13, color: c.textSecondary),
                 ),
               ),
               TextButton(
@@ -262,6 +262,15 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
           ),
         ),
 
+        DiscountFilterRow(
+          range: _draft.discount,
+          isOpen: _open == _Group.discount,
+          onTap: () => _toggle(_Group.discount),
+          onChanged: (range) => _set(
+            _draft.copyWith(discount: range, clearDiscount: range == null),
+          ),
+        ),
+
         FilterRow(
           icon: Icons.inventory_2_outlined,
           label: l.stockStatus,
@@ -345,7 +354,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
         const SizedBox(height: 12),
         Text(
           l.filterSearchNote,
-          style: TextStyle(fontSize: 11, color: c.textMuted),
+          style: TextStyle(fontSize: 12, color: c.textMuted),
         ),
         const SizedBox(height: 16),
         FilledButton(
@@ -433,7 +442,7 @@ class _TreePickerState extends State<TreePicker> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Text(
                     l.noResults,
-                    style: TextStyle(fontSize: 13, color: c.textMuted),
+                    style: TextStyle(fontSize: 14, color: c.textMuted),
                   ),
                 )
               : ListView.builder(
@@ -475,7 +484,7 @@ class _TreePickerState extends State<TreePicker> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 15,
                                   fontWeight: isSelected
                                       ? FontWeight.w600
                                       : FontWeight.w400,
