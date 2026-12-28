@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +14,7 @@ import '../../models/inventory.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../../widgets/skeleton.dart';
+import 'add_unlisted.dart';
 import 'count_scan_screen.dart';
 import 'excel_button.dart';
 import 'location_chip.dart' show FilterBar;
@@ -64,11 +67,99 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
   bool _saving = false;
   bool _applying = false;
 
+  /// What [_query] finds in the store but not on this sheet.
+  List<UnlistedProduct> _outside = const [];
+  Timer? _debounce;
+
+  /// Goes up to empty the search box, which keeps its own text.
+  int _searches = 0;
+  bool _joining = false;
+
   @override
   void initState() {
     super.initState();
     _view = widget.initial;
     if (_view == null) _load();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _search(String value) {
+    final term = value.trim();
+
+    _debounce?.cancel();
+    setState(() {
+      _query = term;
+      _outside = const [];
+    });
+
+    if (term.length < 2 || !(_view?.count.isDraft ?? false)) return;
+
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      try {
+        final found = await ref
+            .read(inventoryRepositoryProvider)
+            .searchOutsideCount(widget.countId, term);
+
+        // Not the answer to an older text.
+        if (mounted && term == _query) setState(() => _outside = found);
+      } on ApiException {
+        // No signal, or applied meanwhile: the sheet itself is still searched.
+      }
+    });
+  }
+
+  /// Asks, puts [product] on the sheet as not counted, then asks its number.
+  Future<void> _join(UnlistedProduct product) async {
+    if (_joining) return;
+
+    _joining = true;
+    FocusScope.of(context).unfocus();
+
+    final l = context.l;
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      if (!await askToAdd(
+        context,
+        product,
+        question: l.countAddQuestion,
+        confirmLabel: l.countAdd,
+      )) {
+        return;
+      }
+
+      await ref.read(inventoryRepositoryProvider).saveCountLines(
+        widget.countId,
+        [StockCountLineInput(productId: product.productId, join: true)],
+        label: product.label,
+      );
+      await _load();
+
+      if (!mounted) return;
+
+      setState(() => _searches++);
+      _search('');
+
+      final joined = _view!.lines.any((x) => x.productId == product.productId);
+      final counted = joined
+          ? await _askCounted(context, name: product.label)
+          : null;
+
+      if (counted != null && mounted) {
+        setState(() => _pending[product.productId] = counted);
+      }
+    } on WriteQueued {
+      messenger.showSnackBar(SnackBar(content: Text(l.savedOffline)));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      _joining = false;
+    }
   }
 
   Future<void> _load() async {
@@ -296,7 +387,8 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: ProductSearchField(
-              onChanged: (v) => setState(() => _query = v.trim()),
+              key: ValueKey(_searches),
+              onChanged: _search,
             ),
           ),
           const SizedBox(height: 10),
@@ -309,7 +401,7 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
           ),
           const SizedBox(height: 6),
           Expanded(
-            child: lines.isEmpty
+            child: lines.isEmpty && _outside.isEmpty
                 ? EmptyState(
                     message: view.lines.isEmpty
                         ? l.countEmptyLines
@@ -317,21 +409,37 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
                     icon: Icons.fact_check_outlined,
                   )
                 : ListView.separated(
-                    itemCount: lines.length,
+                    // The header, then what is not on the sheet.
+                    itemCount:
+                        lines.length +
+                        (_outside.isEmpty ? 0 : _outside.length + 1),
                     separatorBuilder: (_, _) =>
                         Divider(height: 1, thickness: 1, color: c.border),
-                    itemBuilder: (_, i) => _CountLineRow(
-                      key: ValueKey(lines[i].productId),
-                      line: lines[i],
-                      branches: _branchesOf(lines[i].productId),
-                      locationId: view.count.locationId,
-                      counted: _countedOf(lines[i]),
-                      dirty: _pending.containsKey(lines[i].productId),
-                      enabled: editable && !_applying,
-                      onChanged: (value) => setState(() {
-                        _pending[lines[i].productId] = value;
-                      }),
-                    ),
+                    itemBuilder: (_, i) {
+                      if (i == lines.length) return const _OutsideHeader();
+
+                      if (i > lines.length) {
+                        final product = _outside[i - lines.length - 1];
+
+                        return _OutsideRow(
+                          product: product,
+                          onTap: _applying ? null : () => _join(product),
+                        );
+                      }
+
+                      return _CountLineRow(
+                        key: ValueKey(lines[i].productId),
+                        line: lines[i],
+                        branches: _branchesOf(lines[i].productId),
+                        locationId: view.count.locationId,
+                        counted: _countedOf(lines[i]),
+                        dirty: _pending.containsKey(lines[i].productId),
+                        enabled: editable && !_applying,
+                        onChanged: (value) => setState(() {
+                          _pending[lines[i].productId] = value;
+                        }),
+                      );
+                    },
                   ),
           ),
           if (editable)
@@ -343,6 +451,99 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
               onApply: _applying ? null : _apply,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A typed count, or null when it was closed or is not one.
+Future<int?> _askCounted(BuildContext context, {String? name}) async {
+  final l = context.l;
+  final typed = await promptSheet(
+    context,
+    title: l.counted,
+    message: name,
+    label: l.newQuantity,
+    confirmLabel: l.save,
+    maxLines: 1,
+  );
+  final parsed = int.tryParse(typed?.trim() ?? '');
+
+  return parsed != null && parsed >= 0 ? parsed : null;
+}
+
+class _OutsideHeader extends StatelessWidget {
+  const _OutsideHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+
+    return Container(
+      color: c.surfaceHover,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Text(
+        context.l.countOutside,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: c.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+/// A product the search found outside the sheet; a tap offers to add it.
+class _OutsideRow extends StatelessWidget {
+  const _OutsideRow({required this.product, required this.onTap});
+
+  final UnlistedProduct product;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Row(
+          children: [
+            EntityThumb(path: product.image, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: c.text,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    [
+                      context.l.stockHere(product.quantity),
+                      if (product.details.isNotEmpty) product.details,
+                    ].join('  ·  '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: c.textMuted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.add_circle_outline, size: 22, color: c.primary),
+          ],
+        ),
       ),
     );
   }
@@ -621,7 +822,6 @@ class _CountedStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final l = context.l;
 
     return Container(
       decoration: BoxDecoration(
@@ -642,16 +842,9 @@ class _CountedStepper extends StatelessWidget {
           InkWell(
             onTap: enabled
                 ? () async {
-                    final typed = await promptSheet(
-                      context,
-                      title: l.counted,
-                      label: l.newQuantity,
-                      confirmLabel: l.save,
-                      maxLines: 1,
-                    );
-                    final parsed = int.tryParse(typed?.trim() ?? '');
+                    final typed = await _askCounted(context);
 
-                    if (parsed != null && parsed >= 0) onChanged(parsed);
+                    if (typed != null) onChanged(typed);
                   }
                 : null,
             child: SizedBox(

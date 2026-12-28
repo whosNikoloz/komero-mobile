@@ -356,6 +356,8 @@ class TransferOrder {
     this.toLocationName,
     this.note,
     this.createdBy,
+    this.submittedAt,
+    this.collectedAt,
   });
 
   final String id;
@@ -373,10 +375,48 @@ class TransferOrder {
   /// Without the user id the server puts after the name.
   final String? createdBy;
 
+  /// When a stage was finished or last corrected. Kept as the server's text:
+  /// it goes back as [seen], and no digit may be lost on the way.
+  final String? submittedAt;
+  final String? collectedAt;
+
+  /// Which version of the numbers this is. Sent when finishing or correcting,
+  /// so the server refuses work done from older ones (`transfer_changed`).
+  String? get seen => switch (status) {
+        TransferStatus.submitted => submittedAt,
+        TransferStatus.collected => collectedAt,
+        _ => null,
+      };
+
   /// The branch whose turn it is: the sender collects, the receiver orders
   /// and counts.
   String get stepLocationId =>
       status == TransferStatus.submitted ? fromLocationId : toLocationId;
+
+  /// This transfer as it was in the step before, which can still be corrected
+  /// by whoever finished it. Null when there is nothing to correct.
+  TransferOrder? get corrected {
+    final before = switch (status) {
+      TransferStatus.submitted => TransferStatus.draft,
+      TransferStatus.collected => TransferStatus.submitted,
+      _ => null,
+    };
+
+    return before == null
+        ? null
+        : TransferOrder(
+            id: id,
+            status: before,
+            fromLocationId: fromLocationId,
+            toLocationId: toLocationId,
+            createdAt: createdAt,
+            products: products,
+            fromLocationName: fromLocationName,
+            toLocationName: toLocationName,
+            note: note,
+            createdBy: createdBy,
+          );
+  }
 
   factory TransferOrder.fromJson(Map<String, dynamic> j) => TransferOrder(
         id: '${j['id']}',
@@ -390,6 +430,8 @@ class TransferOrder {
         note: j['note'] as String?,
         createdBy: (j['createdBy'] as String?)
             ?.replaceFirst(RegExp(r'\s*\([^()]*\)$'), ''),
+        submittedAt: j['submittedAt'] as String?,
+        collectedAt: j['collectedAt'] as String?,
       );
 }
 
@@ -472,6 +514,32 @@ class TransferOrderLine {
         cells: cells,
       );
 
+  /// With [units] more in stock at [locationId].
+  TransferOrderLine withStock(String locationId, int units) =>
+      TransferOrderLine(
+        productId: productId,
+        name: name,
+        sku: sku,
+        barcode: barcode,
+        image: image,
+        ordered: ordered,
+        sent: sent,
+        arrived: arrived,
+        difference: difference,
+        cells: [
+          for (final cell in cells)
+            cell.locationId == locationId
+                ? StockOverviewCell(
+                    locationId: cell.locationId,
+                    hasRow: cell.hasRow,
+                    quantity: cell.quantity + units,
+                    reserved: cell.reserved,
+                    available: cell.available + units,
+                  )
+                : cell,
+        ],
+      );
+
   factory TransferOrderLine.fromJson(Map<String, dynamic> j) =>
       TransferOrderLine(
         productId: '${j['productId']}',
@@ -511,6 +579,37 @@ class TransferOrderView {
             p.id != transfer.toLocationId &&
             p.isActive),
       ];
+
+  /// This transfer as the step before left it, to correct that step, with
+  /// what was typed so far ([edits], by product) on top.
+  ///
+  /// Collected goods have left the sender already, so its stock is shown with
+  /// them: that is how many can be collected in total.
+  TransferOrderView? correcting(Map<String, TransferOrderLine> edits) {
+    final before = transfer.corrected;
+
+    if (before == null) return null;
+
+    final step = before.status;
+    final known = {for (final line in lines) line.productId};
+
+    return TransferOrderView(
+      transfer: before,
+      locations: locations,
+      lines: [
+        for (final line in lines)
+          (step == TransferStatus.submitted
+                  ? line.withStock(transfer.fromLocationId, line.sent ?? 0)
+                  : line)
+              .withEntered(
+            step,
+            (edits[line.productId] ?? line).entered(step),
+          ),
+        for (final edit in edits.values)
+          if (!known.contains(edit.productId)) edit,
+      ],
+    );
+  }
 
   TransferOrderView withLines(List<TransferOrderLine> lines) =>
       TransferOrderView(
@@ -706,22 +805,71 @@ class StockCountApplyResult {
 }
 
 /// One line of `PUT …/{id}/lines`. `counted` is absolute, which is what makes
-/// the save safe to replay out of the offline queue; `clear` un-counts a line.
+/// the save safe to replay out of the offline queue; `clear` un-counts a line,
+/// `join` puts a product on the sheet as not counted.
 class StockCountLineInput {
   StockCountLineInput({
     required this.productId,
     this.counted,
     this.clear = false,
+    this.join = false,
   });
 
   final String productId;
   final int? counted;
   final bool clear;
+  final bool join;
 
   Map<String, dynamic> toJson() => {
         'productId': productId,
-        if (clear) 'clear': true else 'counted': counted ?? 0,
+        if (join)
+          'join': true
+        else if (clear)
+          'clear': true
+        else
+          'counted': counted ?? 0,
       };
+}
+
+/// A product that is not in the count or the transfer being worked on: in a
+/// refused scan's `details.product`, and in `GET …/{id}/outside`.
+class UnlistedProduct {
+  UnlistedProduct({
+    required this.productId,
+    required this.quantity,
+    this.name,
+    this.sku,
+    this.barcode,
+    this.image,
+    this.categoryName,
+  });
+
+  final String productId;
+
+  /// On hand at the count's branch, or at the transfer's sender.
+  final int quantity;
+  final String? name;
+  final String? sku;
+  final String? barcode;
+  final String? image;
+  final String? categoryName;
+
+  String get label => [name, sku, barcode, productId]
+      .firstWhere((text) => (text ?? '').isNotEmpty)!;
+
+  String get details => [sku, categoryName]
+      .where((text) => (text ?? '').isNotEmpty && text != label)
+      .join('  ·  ');
+
+  factory UnlistedProduct.fromJson(Map<String, dynamic> j) => UnlistedProduct(
+        productId: '${j['productId']}',
+        quantity: _int(j['quantity']),
+        name: j['name'] as String?,
+        sku: j['sku'] as String?,
+        barcode: j['barcode'] as String?,
+        image: j['image'] as String?,
+        categoryName: j['categoryName'] as String?,
+      );
 }
 
 // ------------------------------------------------- stock table (overview)

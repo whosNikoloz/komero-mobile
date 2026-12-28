@@ -68,6 +68,72 @@ void main() {
     });
   });
 
+  group('an article written on the web', () {
+    const article =
+        '<h2 style="text-align: center">Candles</h2>'
+        '<p>Read <a target="_blank" href="https://a.ge/x_y_z?a=1&amp;b=2">this '
+        '<strong>guide</strong></a>, <span style="color: red">please</span>.</p>'
+        '<ol><li><p>Pick</p></li><li><p>Light</p></li></ol>'
+        '<blockquote><p>Never alone</p></blockquote>'
+        '<a href="/p/1"><img src="https://img.komero.ge/a.jpg?w=1&amp;h=2" alt="A candle"></a>'
+        '<table><tbody><tr><td>Wax</td></tr></tbody></table>'
+        '<p>End</p>';
+
+    test('shows its marks', () {
+      final blocks = htmlToBlocks(article);
+
+      expect(
+        (blocks[0] as TextBlock).text,
+        '## Candles\n\n'
+        'Read [this **guide**](https://a.ge/x_y_z?a=1&b=2), please.\n\n'
+        '1. Pick\n2. Light\n\n'
+        '> Never alone',
+      );
+      expect((blocks[1] as ImageBlock).url, 'https://img.komero.ge/a.jpg?w=1&h=2');
+      expect((blocks[2] as KeptBlock).text, 'Wax');
+      expect((blocks[3] as TextBlock).text, 'End');
+    });
+
+    test('comes back exactly as it was when nothing is touched', () {
+      expect(blocksToHtml(htmlToBlocks(article)), article);
+    });
+
+    test('an edit rewrites only the paragraph it was made in', () {
+      final blocks = htmlToBlocks(article);
+      final text = blocks[0] as TextBlock;
+
+      blocks[0] = text.withText(text.text.replaceFirst('please', 'now'));
+
+      expect(
+        blocksToHtml(blocks),
+        article.replaceFirst(
+          RegExp('<p>Read.*?</p>'),
+          '<p>Read <a href="https://a.ge/x_y_z?a=1&amp;b=2">this '
+          '<strong>guide</strong></a>, now.</p>',
+        ),
+      );
+    });
+
+    test('tags that do not close still give up their words', () {
+      final blocks = htmlToBlocks('<p>One<p>Two</div><img src="a.jpg">');
+
+      expect(blocks.last, isA<ImageBlock>());
+      expect((blocks.first as TextBlock).text, contains('One'));
+    });
+  });
+
+  test('the marks the toolbar writes become the web editor\'s tags', () {
+    expect(
+      plainTextToHtml('## Title\nBody\n\n1. a\n2. b\n\n> said'),
+      '<h2>Title</h2><p>Body</p><ol><li>a</li><li>b</li></ol>'
+      '<blockquote><p>said</p></blockquote>',
+    );
+    expect(
+      plainTextToHtml('[a](https://x.ge/a_b_c) and [b](javascript:x)'),
+      '<p><a href="https://x.ge/a_b_c">a</a> and [b](javascript:x)</p>',
+    );
+  });
+
   test('a YouTube link becomes a player URL whichever form it is pasted in', () {
     const embed = 'https://www.youtube.com/embed/abc123';
 

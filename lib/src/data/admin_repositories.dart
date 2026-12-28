@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/net/api_client.dart';
@@ -147,27 +148,70 @@ final promotionRepositoryProvider =
 
 // ─── Blog ────────────────────────────────────────────────────────────────────
 
+enum BlogStatus { draft, published, archived }
+
 class BlogPost {
   BlogPost({
     required this.id,
     required this.title,
     required this.excerpt,
-    required this.isPublished,
+    required this.status,
+    this.coverImage,
+    this.publishedAt,
+    this.categories = const [],
+    this.tags = const [],
+    this.raw = const {},
   });
 
-  factory BlogPost.fromJson(Map j) => BlogPost(
-        id: '${j['id'] ?? ''}',
-        title: '${j['title'] ?? ''}',
-        excerpt: '${j['excerpt'] ?? ''}',
-        isPublished: j['isPublished'] == true ||
-            j['publishedAt'] != null ||
-            '${j['status']}'.toLowerCase() == 'published',
-      );
+  factory BlogPost.fromJson(Map j) {
+    final status = '${j['status'] ?? ''}'.toLowerCase();
+
+    return BlogPost(
+      id: '${j['id'] ?? ''}',
+      title: '${j['title'] ?? ''}',
+      excerpt: '${j['excerpt'] ?? ''}',
+      status: BlogStatus.values.firstWhere(
+        (s) => s.name == status || '${s.index}' == status,
+        orElse: () => j['isPublished'] == true || j['publishedAt'] != null
+            ? BlogStatus.published
+            : BlogStatus.draft,
+      ),
+      coverImage: j['coverImage'] as String?,
+      publishedAt: DateTime.tryParse('${j['publishedAt'] ?? ''}'),
+      categories: _terms(j['categories']),
+      tags: _terms(j['tags']),
+      raw: j.cast<String, dynamic>(),
+    );
+  }
+
+  static List<BlogTerm> _terms(Object? list) => [
+        for (final t in (list as List?) ?? const []) BlogTerm.fromJson(t as Map),
+      ];
 
   final String id;
   final String title;
   final String excerpt;
-  final bool isPublished;
+  final BlogStatus status;
+  final String? coverImage;
+  final DateTime? publishedAt;
+  final List<BlogTerm> categories;
+  final List<BlogTerm> tags;
+
+  /// The record as the API sent it. Only a post read by id has its text here.
+  final Map<String, dynamic> raw;
+
+  bool get isPublished => status == BlogStatus.published;
+}
+
+/// A category or a tag.
+class BlogTerm {
+  const BlogTerm({required this.id, required this.name});
+
+  factory BlogTerm.fromJson(Map j) =>
+      BlogTerm(id: '${j['id'] ?? ''}', name: '${j['name'] ?? ''}');
+
+  final String id;
+  final String name;
 }
 
 class BlogRepository {
@@ -175,11 +219,18 @@ class BlogRepository {
 
   final KomeroApi _api;
 
-  Future<List<BlogPost>> posts({String? search}) async {
-    final res = await _api.get<dynamic>('api/blog/posts', query: {
+  /// The admin's list, drafts and archive included; the public one has only
+  /// what is published.
+  ///
+  /// ponytail: the first hundred, newest first. Page it when a store writes
+  /// more; until then search finds the rest.
+  Future<List<BlogPost>> posts({String search = '', BlogStatus? status}) async {
+    final res = await _api.get<dynamic>('api/blog/admin/posts', query: {
       'page': 1,
       'pageSize': 100,
-      if (search != null && search.isNotEmpty) 'search': search,
+      if (search.isNotEmpty) 'search': search,
+      if (status != null)
+        'status': '${status.name[0].toUpperCase()}${status.name.substring(1)}',
     });
 
     final items = res is List ? res : (res['items'] ?? res['data'] ?? const []);
@@ -187,38 +238,62 @@ class BlogRepository {
     return (items as List).map((e) => BlogPost.fromJson(e as Map)).toList();
   }
 
+  /// One post with its text, whatever its status.
+  Future<BlogPost> post(String id) async => BlogPost.fromJson(
+        await _api.get<Map<String, dynamic>>('api/blog/admin/posts/$id'),
+      );
+
   /// Posts are created as drafts and published separately, which is why the
   /// phone can write one on the way somewhere and publish it later.
-  Future<String> createPost({
-    required String title,
-    required String content,
-    String excerpt = '',
-  }) async {
-    final res = await _api.post<Map<String, dynamic>>('api/blog/posts', body: {
-      'title': title,
-      'content': content,
-      'excerpt': excerpt,
-    });
+  Future<String> createPost(Map<String, dynamic> body) async {
+    final res =
+        await _api.post<Map<String, dynamic>>('api/blog/posts', body: body);
 
     return '${res['id'] ?? ''}';
   }
 
-  Future<void> updatePost({
-    required String id,
-    required String title,
-    required String content,
-    String excerpt = '',
-  }) =>
-      _api.put<void>('api/blog/posts/$id', body: {
-        'title': title,
-        'content': content,
-        'excerpt': excerpt,
-      });
+  /// Replaces the whole record: a field left out is a field emptied.
+  Future<void> updatePost(String id, Map<String, dynamic> body) =>
+      _api.put<void>('api/blog/posts/$id', body: body);
+
+  /// Puts the picture on the post as its cover.
+  Future<void> uploadCover(String postId, MultipartFile file) {
+    final form = FormData()
+      ..fields.add(MapEntry('id', postId))
+      ..files.add(MapEntry('files', file));
+
+    return _api.post<dynamic>('api/blog/images', body: form);
+  }
 
   Future<void> publish(String id) =>
       _api.post<dynamic>('api/blog/posts/$id/publish');
 
+  Future<void> archive(String id) =>
+      _api.post<dynamic>('api/blog/posts/$id/archive');
+
   Future<void> deletePost(String id) => _api.delete<void>('api/blog/posts/$id');
+
+  Future<List<BlogTerm>> categories() => _termList('api/blog/categories');
+
+  Future<List<BlogTerm>> tags() => _termList('api/blog/tags');
+
+  Future<List<BlogTerm>> _termList(String path) async => [
+        for (final t in await _api.get<List<dynamic>>(path))
+          BlogTerm.fromJson(t as Map),
+      ];
+
+  Future<String> createCategory(String name, {required int order}) =>
+      _createTerm('api/blog/categories', {
+        'name': name,
+        'displayOrder': order,
+        'isActive': true,
+      });
+
+  Future<String> createTag(String name) =>
+      _createTerm('api/blog/tags', {'name': name});
+
+  Future<String> _createTerm(String path, Map<String, dynamic> body) async =>
+      '${(await _api.post<Map<String, dynamic>>(path, body: body))['id']}';
 }
 
 final blogRepositoryProvider =

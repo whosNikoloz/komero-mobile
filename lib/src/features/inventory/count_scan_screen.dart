@@ -10,6 +10,7 @@ import '../../l10n_ext.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../../models/inventory.dart';
+import 'add_unlisted.dart';
 import 'scan_pane.dart';
 
 /// Counting a shelf with the camera, against a count sheet that lives on the
@@ -139,11 +140,34 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
     setState(() => _busy = true);
 
     try {
-      final result = await repo.scanCount(
-        widget.countId,
-        key,
-        quantity: quantity,
-      );
+      StockCountScanResult result;
+
+      try {
+        result = await repo.scanCount(
+          widget.countId,
+          key,
+          quantity: quantity,
+          onlyListed: true,
+        );
+      } on ApiException catch (e) {
+        final product = unlistedProduct(e, 'product_not_in_count');
+
+        if (product == null) rethrow;
+        if (!mounted) return;
+
+        HapticFeedback.heavyImpact();
+
+        if (!await askToAdd(
+          context,
+          product,
+          question: l.countAddQuestion,
+          confirmLabel: l.countAdd,
+        )) {
+          return;
+        }
+
+        result = await repo.scanCount(widget.countId, key, quantity: quantity);
+      }
 
       HapticFeedback.selectionClick();
 
@@ -315,9 +339,11 @@ class _ScanRow extends StatelessWidget {
                 Row(
                   children: [
                     if (scan.pending)
-                      Text(
-                        l.savedOffline,
-                        style: TextStyle(fontSize: 12, color: c.warning),
+                      Flexible(
+                        child: Text(
+                          l.savedOffline,
+                          style: TextStyle(fontSize: 12, color: c.warning),
+                        ),
                       )
                     else ...[
                       Text(

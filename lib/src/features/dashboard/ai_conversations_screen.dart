@@ -191,19 +191,68 @@ class _ChatTile extends StatelessWidget {
 }
 
 /// One chat, as the shopper saw it.
-class AiConversationScreen extends ConsumerWidget {
+class AiConversationScreen extends ConsumerStatefulWidget {
   const AiConversationScreen({super.key, required this.conversationId});
 
   final String conversationId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AiConversationScreen> createState() =>
+      _AiConversationScreenState();
+}
+
+class _AiConversationScreenState extends ConsumerState<AiConversationScreen> {
+  late final _scroll = ScrollController()..addListener(_measure);
+
+  /// Whether enough is left below the screen to be worth a way down to it.
+  bool _moreBelow = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _measure() {
+    if (!mounted || !_scroll.hasClients) return;
+
+    final more = _scroll.position.extentAfter > 200;
+
+    if (more != _moreBelow) setState(() => _moreBelow = more);
+  }
+
+  void _toEnd() {
+    final end = _scroll.position.maxScrollExtent;
+
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(end);
+    } else {
+      _scroll.animateTo(
+        end,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l;
     final c = context.c;
-    final provider = aiConversationProvider(conversationId);
+    final provider = aiConversationProvider(widget.conversationId);
 
     return AppScaffold(
       title: l.aiConversation,
+      floatingActionButton: _moreBelow
+          ? FloatingActionButton.small(
+              tooltip: l.scrollToEnd,
+              backgroundColor: c.card,
+              foregroundColor: c.primary,
+              shape: const CircleBorder(),
+              onPressed: _toEnd,
+              child: const Icon(Icons.arrow_downward_rounded),
+            )
+          : null,
       body: AsyncView(
         value: ref.watch(provider),
         onRetry: () => ref.invalidate(provider),
@@ -212,31 +261,49 @@ class AiConversationScreen extends ConsumerWidget {
             ref.invalidate(provider);
             await ref.read(provider.future);
           },
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
-            children: [
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 10,
+          // The first layout and a refresh change what is below without a
+          // scroll, so the controller alone would not hear of it.
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              _measure();
+              return false;
+            },
+            // A Column, not a lazy list: a list only guesses how long it is,
+            // and "the end" would land short of it.
+            child: SingleChildScrollView(
+              controller: _scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    [
-                      if (chat.turns.isNotEmpty)
-                        shortDate(
-                          chat.turns.first.at,
-                          locale: context.localeTag,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 10,
+                    children: [
+                      Text(
+                        [
+                          if (chat.turns.isNotEmpty)
+                            shortDate(
+                              chat.turns.first.at,
+                              locale: context.localeTag,
+                            ),
+                          ?chat.device,
+                          l.aiConvReadOnly,
+                        ].join('  ·  '),
+                        style: TextStyle(fontSize: 13, color: c.textMuted),
+                      ),
+                      if (chat.ordered)
+                        StatusDot(
+                          label: l.aiConvOrderedAfter,
+                          color: c.success,
                         ),
-                      ?chat.device,
-                      l.aiConvReadOnly,
-                    ].join('  ·  '),
-                    style: TextStyle(fontSize: 13, color: c.textMuted),
+                    ],
                   ),
-                  if (chat.ordered)
-                    StatusDot(label: l.aiConvOrderedAfter, color: c.success),
+                  for (final turn in chat.turns) _Turn(turn),
                 ],
               ),
-              for (final turn in chat.turns) _Turn(turn),
-            ],
+            ),
           ),
         ),
       ),
@@ -321,8 +388,7 @@ class _Turn extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: c.textMuted),
               ),
               if (failed) StatusDot(label: l.aiConvFailed, color: c.error),
-              if (left)
-                StatusDot(label: l.aiConvCancelled, color: c.textMuted),
+              if (left) StatusDot(label: l.aiConvCancelled, color: c.textMuted),
               if (turn.outcome == 'ok' && turn.products.isEmpty)
                 StatusDot(label: l.aiConvNoProduct, color: c.warning),
               if (turn.usedOrderTool)
@@ -392,10 +458,7 @@ class _ProductLine extends StatelessWidget {
 /// Take a package if the assistant starts writing those.
 List<TextSpan> markdownSpans(String text) {
   final plain = text
-      .replaceAllMapped(
-        RegExp(r'!?\[([^\]]*)\]\([^)]*\)'),
-        (m) => m[1]!,
-      )
+      .replaceAllMapped(RegExp(r'!?\[([^\]]*)\]\([^)]*\)'), (m) => m[1]!)
       .replaceAll(RegExp(r'^\s*[-*]\s+', multiLine: true), '•  ')
       .replaceAllMapped(
         RegExp(r'^#{1,6}\s+(.+)$', multiLine: true),

@@ -220,14 +220,28 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         ),
                         horizontalTitleGap: 6,
                         minLeadingWidth: 28,
-                        leading: TreeTwisty(
-                          hasChildren: hasChildren,
-                          isExpanded: !_collapsed.contains(item.id),
-                          onToggle: () => setState(() {
-                            if (!_collapsed.remove(item.id)) {
-                              _collapsed.add(item.id);
-                            }
-                          }),
+                        leading: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TreeTwisty(
+                              hasChildren: hasChildren,
+                              isExpanded: !_collapsed.contains(item.id),
+                              onToggle: () => setState(() {
+                                if (!_collapsed.remove(item.id)) {
+                                  _collapsed.add(item.id);
+                                }
+                              }),
+                            ),
+                            if (kind.nests) ...[
+                              EntityThumb(
+                                path: item.image,
+                                size: 40,
+                                icon: kind.icon,
+                                zoomable: true,
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                          ],
                         ),
                         title: Text(
                           item.name,

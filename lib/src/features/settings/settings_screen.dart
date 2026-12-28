@@ -15,6 +15,7 @@ import '../../l10n_ext.dart';
 import '../../data/branding.dart';
 import '../../widgets/app_scaffold.dart';
 import '../customers/customers_screen.dart';
+import '../store/blog_screen.dart';
 import '../store/content_screens.dart';
 import '../store/media_screen.dart';
 import '../store/promotions_screen.dart';

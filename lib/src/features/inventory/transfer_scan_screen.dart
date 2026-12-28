@@ -9,6 +9,7 @@ import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/inventory.dart';
 import '../../widgets/common.dart';
+import 'add_unlisted.dart';
 import 'scan_pane.dart';
 
 /// Collecting or counting a transfer with the camera. One scan is one unit,
@@ -43,6 +44,7 @@ class _TransferScanScreenState extends ConsumerState<TransferScanScreen> {
     formats: kProductCodes,
   );
   final _gate = ScanGate();
+  late final _names = {...widget.names};
 
   /// Newest first. A null total is a scan parked until there is a signal.
   final _scans = <_Scan>[];
@@ -73,22 +75,60 @@ class _TransferScanScreenState extends ConsumerState<TransferScanScreen> {
     }
   }
 
+  /// The camera stays off while the question is up, and the box still in view
+  /// afterwards is not one more unit.
+  Future<bool> _ask(UnlistedProduct product, String code) async {
+    HapticFeedback.heavyImpact();
+    await _controller.stop();
+
+    if (!mounted) return false;
+
+    final l = context.l;
+    final yes = await askToAdd(
+      context,
+      product,
+      question: l.transferAddQuestion,
+      confirmLabel: l.transferAdd,
+    );
+
+    if (mounted) {
+      await _controller.start();
+      _gate.accepts(code, DateTime.now());
+    }
+
+    return yes;
+  }
+
   Future<void> _send(String code) async {
     if (_over || !mounted) return;
 
     final l = context.l;
+    final repo = ref.read(inventoryRepositoryProvider);
+    String? added;
 
     try {
-      final result = await ref
-          .read(inventoryRepositoryProvider)
-          .scanTransfer(widget.transferId, widget.step, code);
+      ({String productId, int quantity}) result;
 
-      _show((
-        name: widget.names[result.productId] ?? code,
-        total: result.quantity,
-      ));
+      try {
+        result = await repo.scanTransfer(widget.transferId, widget.step, code);
+      } on ApiException catch (e) {
+        final product = unlistedProduct(e, 'product_not_in_transfer');
+
+        if (product == null) rethrow;
+        if (!mounted || !await _ask(product, code)) return;
+
+        added = _names[product.productId] = product.label;
+        result = await repo.scanTransfer(
+          widget.transferId,
+          widget.step,
+          code,
+          addNew: true,
+        );
+      }
+
+      _show((name: _names[result.productId] ?? code, total: result.quantity));
     } on WriteQueued {
-      _show((name: code, total: null));
+      _show((name: added ?? code, total: null));
     } on ApiException catch (e) {
       HapticFeedback.heavyImpact();
 

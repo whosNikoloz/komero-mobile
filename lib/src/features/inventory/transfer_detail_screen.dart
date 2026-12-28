@@ -34,6 +34,9 @@ import 'transfers_screen.dart' show TransferStatusDot;
 ///
 /// What is typed saves by itself; the button at the bottom finishes the step.
 /// Whoever's branch is not at work sees the same screen without fields.
+///
+/// Until the other side finishes, the step before can be corrected: the same
+/// screen again as that step had it, saved all at once by a button.
 class TransferDetailScreen extends ConsumerStatefulWidget {
   const TransferDetailScreen({super.key, required this.transferId});
 
@@ -69,6 +72,35 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
   bool _toldOffline = false;
   bool _finishing = false;
   bool _exporting = false;
+
+  /// The lines touched while correcting the step before, by product; null when
+  /// it is not being corrected. Nothing here is saved before the button.
+  Map<String, TransferOrderLine>? _edits;
+
+  /// What is on screen: the transfer, or the step of it being corrected.
+  TransferOrderView? get _shown => switch (_edits) {
+    final edits? => _view?.correcting(edits),
+    null => _view,
+  };
+
+  /// What a correction would send; an emptied field is 0.
+  Map<String, int> get _changes {
+    final edits = _edits;
+    final before = _view?.correcting(const {});
+
+    if (edits == null || before == null) return const {};
+
+    final step = before.transfer.status;
+    final saved = {
+      for (final line in before.lines) line.productId: line.entered(step) ?? 0,
+    };
+
+    return {
+      for (final edit in edits.values)
+        if ((edit.entered(step) ?? 0) != (saved[edit.productId] ?? 0))
+          edit.productId: edit.entered(step) ?? 0,
+    };
+  }
 
   String _query = '';
   Timer? _debounce;
@@ -160,6 +192,14 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
   void _accept(TransferOrderView view) {
     final old = _view;
 
+    // What was being corrected is not what is there any more.
+    if (_edits != null &&
+        (old?.transfer.status != view.transfer.status ||
+            old?.transfer.seen != view.transfer.seen)) {
+      _closeEdit();
+      _say(context.l.transferErrorChanged);
+    }
+
     setState(() {
       _error = null;
 
@@ -191,7 +231,9 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
             step,
             (kept.remove(line.productId) ?? line).entered(step),
           ),
-        ...kept.values,
+        // Only an order takes products by typing. Later, one that is gone was
+        // taken out of it.
+        if (step == TransferStatus.draft) ...kept.values,
       ]);
     });
   }
@@ -200,6 +242,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
   bool _stepOver(ApiException e) {
     switch (e.errorCode) {
       case 'transfer_step_finished' ||
+          'transfer_changed' ||
           'transfer_wrong_step' ||
           'transfer_not_draft':
         _load();
@@ -223,6 +266,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
     _interrupted = true;
     _saver.clear();
     _typed.clear();
+    if (_edits != null) _closeEdit();
     _say(_reason(e));
 
     return true;
@@ -247,6 +291,9 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
 
       rethrow;
     } on ApiException catch (e) {
+      if (e.errorCode == 'product_not_in_transfer') {
+        return _sendWhatIsLeft(lines, e);
+      }
       if (!mounted) rethrow;
       if (_stepOver(e)) return;
 
@@ -255,7 +302,139 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
     }
   }
 
+  /// The receiver took a product out of the order while its number was typed:
+  /// that number is dropped, the others are saved.
+  Future<void> _sendWhatIsLeft(
+    Map<String, int?> lines,
+    ApiException refusal,
+  ) async {
+    final shown = _view!.transfer;
+    final fresh = await _repo.transfer(shown.id);
+    final still = {for (final line in fresh.lines) line.productId};
+    final left = {
+      for (final line in lines.entries)
+        if (still.contains(line.key)) line.key: line.value,
+    };
+
+    // Nothing is gone after all: sending the same again would not end.
+    if (left.length == lines.length) throw refusal;
+
+    for (final id in lines.keys) {
+      if (left.containsKey(id)) continue;
+
+      _typed.remove(id);
+      _saver.drop(id);
+    }
+
+    // Whatever was about to happen was decided on the old numbers.
+    _interrupted = true;
+
+    if (mounted) {
+      _asked++;
+      _accept(fresh);
+      _say(context.l.transferErrorChanged);
+    }
+
+    if (left.isNotEmpty && fresh.transfer.status == shown.status) {
+      await _send(left);
+    }
+  }
+
+  Future<void> _startEdit() async {
+    // Someone with both branches may have typed into this step as well.
+    if (!await _saver.flush() || !mounted) return;
+
+    setState(() {
+      _resetView();
+      // An order opens on every product, to add more; what is in it already is
+      // one tap away.
+      _edits = {};
+    });
+  }
+
+  void _closeEdit() => setState(() {
+    _resetView();
+    _edits = null;
+  });
+
+  void _resetView() {
+    _debounce?.cancel();
+    _query = '';
+    _only = null;
+    _lineView = _LineView.all;
+  }
+
+  Future<void> _cancelEdit() async {
+    if (_finishing) return;
+
+    final l = context.l;
+
+    if (_changes.isNotEmpty &&
+        !await confirmSheet(
+          context,
+          title: l.transferLeaveTitle,
+          message: l.transferLeaveBody,
+          confirmLabel: l.transferLeave,
+          destructive: true,
+        )) {
+      return;
+    }
+
+    if (mounted && !_finishing && _edits != null) _closeEdit();
+  }
+
+  Future<void> _saveEdit() async {
+    final l = context.l;
+    final shown = _view!.transfer;
+    final changes = _changes;
+
+    if (_finishing || changes.isEmpty) return;
+
+    setState(() => _finishing = true);
+
+    try {
+      final view = await _repo.editTransferStage(shown, changes);
+
+      if (!mounted) return;
+
+      // Outranks a load that was asked before the correction.
+      _asked++;
+      _typed.clear();
+      _closeEdit();
+      _accept(view);
+      _say(l.transferChangesSaved);
+
+      // The sender's stock followed the difference.
+      if (shown.status == TransferStatus.collected) {
+        reloadStock(ref);
+        ref.invalidate(locationsProvider);
+      }
+    } on ApiException catch (e) {
+      if (!mounted || _stepOver(e)) return;
+
+      _say(e.status == 0 ? l.transferEditNeedsConnection : _reason(e));
+
+      // What was typed stays, over the sender's stock as it is now.
+      if (e.errorCode == 'insufficient_stock') await _load();
+    } finally {
+      if (mounted) setState(() => _finishing = false);
+    }
+  }
+
+  static Set<String> _orderedIn(TransferOrderView view) => {
+    for (final line in view.lines)
+      if (line.ordered > 0) line.productId,
+  };
+
   void _setQuantity(TransferOrderLine line, int? quantity) {
+    if (_edits case final edits?) {
+      final step = _shown!.transfer.status;
+
+      return setState(
+        () => edits[line.productId] = line.withEntered(step, quantity),
+      );
+    }
+
     final view = _view!;
     final step = view.transfer.status;
     final next = line.withEntered(step, quantity);
@@ -305,7 +484,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
     final l = context.l;
     final step = _view!.transfer.status;
 
-    if (_finishing) return;
+    if (_finishing || _edits != null) return;
 
     setState(() => _finishing = true);
 
@@ -328,7 +507,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
 
       if (!mounted || _view!.transfer.status != step) return;
 
-      final view = await _repo.finishTransferStep(widget.transferId, step);
+      final view = await _repo.finishTransferStep(_view!.transfer);
 
       if (!mounted) return;
 
@@ -386,13 +565,14 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
   }
 
   void _pick(_LineView view) => setState(() {
-    final step = _view!.transfer.status;
+    final shown = _shown!;
+    final step = shown.transfer.status;
 
     _lineView = view;
     _only = view == _LineView.all
         ? null
         : {
-            for (final line in _view!.lines)
+            for (final line in shown.lines)
               if (view.holds(line, step)) line.productId,
           };
   });
@@ -449,6 +629,8 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
 
   /// Back while something is not saved yet.
   Future<void> _leave() async {
+    if (_edits != null) return _cancelEdit();
+
     final l = context.l;
     final saved = await _saver.flush();
 
@@ -510,7 +692,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
   Widget build(BuildContext context) {
     final l = context.l;
     final c = context.c;
-    final view = _view;
+    final view = _shown;
 
     if (view == null) {
       return Scaffold(
@@ -525,11 +707,18 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
     final transfer = view.transfer;
     final step = transfer.status;
     final own = ref.watch(locationsProvider).value ?? const [];
-    final mine =
-        step.isOpen &&
+    final editing = _edits != null;
+
+    bool worksOn(TransferOrder? t) =>
+        t != null &&
+        t.status.isOpen &&
         !_denied &&
         ref.allowed(Perm.inventoryTransfer) &&
-        own.any((branch) => branch.id == transfer.stepLocationId);
+        own.any((branch) => branch.id == t.stepLocationId);
+
+    final mine = worksOn(transfer);
+    // Whoever finished the step before may correct it.
+    final canEdit = !editing && worksOn(transfer.corrected);
     final ordering = mine && step == TransferStatus.draft;
     final places = view.places;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
@@ -545,7 +734,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
     );
 
     return PopScope(
-      canPop: _saver.isEmpty && !_refused,
+      canPop: !editing && _saver.isEmpty && !_refused,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) _leave();
       },
@@ -553,7 +742,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
         backgroundColor: c.card,
         appBar: AppBar(
           titleSpacing: 0,
-          title: OnBar(child: _Title(transfer: transfer)),
+          title: OnBar(child: _Title(transfer: _view!.transfer)),
           actions: [
             if (_exporting)
               const SizedBox(
@@ -570,7 +759,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
                     icon: Icons.table_chart_outlined,
                     onSelected: _export,
                   ),
-                if (ordering && !_finishing)
+                if (ordering && !editing && !_finishing)
                   MenuAction(
                     label: l.delete,
                     icon: Icons.delete_outline,
@@ -584,10 +773,15 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
         ),
         // The scaffold's own slot, so a notice floats above the button instead
         // of over it. That slot ignores the keyboard, hence the padding.
-        bottomNavigationBar: mine
+        bottomNavigationBar: editing || mine || canEdit
             ? Padding(
                 padding: EdgeInsets.only(bottom: keyboard),
-                child: _bottomBar(view),
+                child: editing
+                    ? _editBar(view)
+                    : mine
+                    // Typing needs the room more.
+                    ? _bottomBar(view, canEdit: canEdit && keyboard == 0)
+                    : _Bar(child: _editButton()),
               )
             : null,
         body: Column(
@@ -615,7 +809,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
                       count: _filter.activeCount,
                       onPressed: _openFilters,
                     )
-                  else if (mine && !ordering)
+                  else if (mine && !ordering && !editing)
                     _SquareButton(
                       tooltip: l.scanBarcode,
                       icon: Icons.qr_code_scanner,
@@ -684,7 +878,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
 
   Widget _orderFilters(TransferOrderView view) {
     final l = context.l;
-    final ordered = view.lines.where((line) => line.ordered > 0).length;
+    final ordered = _orderedIn(view).length;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -699,12 +893,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
             ],
             selected: _only == null ? 0 : 1,
             onSelect: (i) => setState(
-              () => _only = i == 0
-                  ? null
-                  : {
-                      for (final line in view.lines)
-                        if (line.ordered > 0) line.productId,
-                    },
+              () => _only = i == 0 ? null : _orderedIn(view),
             ),
           ),
           if (_only == null) ...[
@@ -831,7 +1020,79 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
     );
   }
 
-  Widget _bottomBar(TransferOrderView view) {
+  Widget _editButton() => OutlinedButton.icon(
+    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+    onPressed: _finishing ? null : _startEdit,
+    icon: const Icon(Icons.edit_outlined, size: 20),
+    label: Text(context.l.transferEdit),
+  );
+
+  /// How much is corrected so far, and the two ways out of it.
+  Widget _editBar(TransferOrderView view) {
+    final l = context.l;
+    final c = context.c;
+    final changes = _changes.length;
+    // An order cannot be left with nothing in it.
+    final empty =
+        view.transfer.status == TransferStatus.draft &&
+        _orderedIn(view).isEmpty;
+
+    return _Bar(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l.transferChangedCount(changes),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: changes > 0 ? c.primary : c.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(64, 52),
+                  ),
+                  onPressed: _finishing ? null : _cancelEdit,
+                  child: SegmentLabel(l.cancel),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(64, 52),
+                    disabledBackgroundColor: c.surfaceHover,
+                    disabledForegroundColor: c.textMuted,
+                  ),
+                  onPressed: _finishing || changes == 0 || empty
+                      ? null
+                      : _saveEdit,
+                  child: _finishing
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: c.primaryForeground,
+                          ),
+                        )
+                      : SegmentLabel(l.save),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bottomBar(TransferOrderView view, {required bool canEdit}) {
     final l = context.l;
     final c = context.c;
     final step = view.transfer.status;
@@ -854,6 +1115,12 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
               LinearProgressIndicator(
                 value: entered.length / view.lines.length,
                 minHeight: 3,
+              ),
+            // Someone who works at both ends has both buttons.
+            if (canEdit)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: _editButton(),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
@@ -927,6 +1194,32 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The strip under the list that holds the screen's buttons.
+class _Bar extends StatelessWidget {
+  const _Bar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: c.card,
+        border: Border(top: BorderSide(color: c.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: child,
         ),
       ),
     );

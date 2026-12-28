@@ -42,6 +42,11 @@ class _Server implements HttpClientAdapter {
   int available = 100;
   bool offline = false;
 
+  /// Renewed by every correction.
+  int version = 1;
+
+  String get _seen => '2026-12-28T07:40:46.77784${version}Z';
+
   /// `PUT lines {"p1":9}` and so on, reads left out.
   final log = <String>[];
 
@@ -55,6 +60,8 @@ class _Server implements HttpClientAdapter {
     'createdAt': '2026-12-26T00:05:45Z',
     'createdBy': 'user@store.ge (f23)',
     'products': 1,
+    'submittedAt': _seen,
+    'collectedAt': _seen,
   };
 
   Map<String, dynamic> get _product => {
@@ -126,7 +133,33 @@ class _Server implements HttpClientAdapter {
       );
     }
 
+    final seen = body['seen'] ?? o.queryParameters['seen'];
+
+    if (seen != null && seen != _seen ||
+        seen == null && (action == 'collect' || action == 'receive')) {
+      return (409, {'errorCode': 'transfer_changed', 'message': 'changed'});
+    }
+
+    // Taken out of the order meanwhile.
+    if (action == 'lines' && status == 'submitted' && ordered == 0) {
+      return (404, {'errorCode': 'product_not_in_transfer', 'message': 'no'});
+    }
+
     switch (action) {
+      case 'stage':
+        final q = (body['lines'] as List).single['quantity'] as int;
+
+        if (status == 'submitted') {
+          ordered = q;
+        } else {
+          if (q - sent! > available) {
+            return (409, {'errorCode': 'insufficient_stock', 'message': 'no'});
+          }
+
+          available -= q - sent!;
+          sent = q;
+        }
+        version++;
       case 'lines':
         final q = (body['lines'] as List).single['quantity'] as int?;
 
@@ -567,6 +600,7 @@ void main() {
     final page = await InventoryRepository(api).transferProducts(
       't1',
       senderId: 'w',
+      receiverId: 's',
       filter: const StockListFilter(
         categoryIds: ['c'],
         brandIds: ['b1', 'b2'],
@@ -580,16 +614,23 @@ void main() {
     expect(page.total, 3);
   });
 
-  test('ordering: what the receiver has none of comes first', () async {
-    final api = KomeroApi(_Session())..dio.httpClientAdapter = _Catalog();
-    final page = await InventoryRepository(api).transferProducts(
-      't1',
-      senderId: 'w',
-      receiverId: 's',
-      filter: const StockListFilter(minQuantity: 1),
+  test('ordering: the server\'s order is kept', () async {
+    final repo = InventoryRepository(
+      KomeroApi(_Session())..dio.httpClientAdapter = _Catalog(),
     );
+    Future<List<String>> ids(List<String> brands) async => [
+      for (final p in (await repo.transferProducts(
+        't1',
+        senderId: 'w',
+        receiverId: 's',
+        filter: StockListFilter(minQuantity: 1, brandIds: brands),
+      )).data)
+        p.productId,
+    ];
 
-    expect(page.data.map((p) => p.productId), ['p2', 'p4', 'p1', 'p3']);
+    expect(await ids([]), ['p1', 'p2', 'p3', 'p4']);
+    // Two answers become one: least at the receiver first, then by name.
+    expect(await ids(['b1', 'b2']), ['p2', 'p4', 'p3', 'p1']);
   });
 
   testWidgets('more than was sent is refused before it is saved', (
@@ -742,6 +783,167 @@ void main() {
     await _open(tester, _Server('submitted'), permissions: ['inventory.view']);
     expect(find.byType(FilledButton), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  group('correcting', () {
+    Future<void> edit(WidgetTester tester) async {
+      await tester.tap(find.text('რედაქტირება'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.tap(find.text('შენახვა'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the receiver corrects a sent order, saved by the button', (
+      tester,
+    ) async {
+      final server = _Server('submitted');
+
+      await _open(tester, server, own: ['s']);
+      await edit(tester);
+      expect(find.text('შეცვლილია: 0'), findsOneWidget);
+      // Every product, to add more, not only what is in the order.
+      expect(find.text('მიმღების ნაშთი'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+
+      await tester.enterText(_quantity, '12');
+      await tester.pump(const Duration(seconds: 2));
+      expect(server.log, isEmpty, reason: 'nothing saves by itself');
+      expect(find.text('შეცვლილია: 1'), findsOneWidget);
+
+      await save(tester);
+      expect(server.log, ['PUT stage 12']);
+      expect(server.status, 'submitted');
+      expect(find.text('ცვლილებები შეინახა'), findsOneWidget);
+      expect(find.text('რედაქტირება'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an order cannot be emptied, and leaving asks first', (
+      tester,
+    ) async {
+      final server = _Server('submitted');
+
+      await _open(tester, server, own: ['s']);
+      await edit(tester);
+      await tester.enterText(_quantity, '');
+      await tester.pumpAndSettle();
+      expect(find.text('შეცვლილია: 1'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.text('გაუქმება'));
+      await tester.pumpAndSettle();
+      expect(find.text('გსურთ შენახვის გარეშე გასვლა?'), findsOneWidget);
+      await tester.tap(find.text('გასვლა'));
+      await tester.pumpAndSettle();
+
+      expect(server.log, isEmpty);
+      expect(find.text('რედაქტირება'), findsOneWidget);
+      expect(find.text('10'), findsOneWidget);
+    });
+
+    testWidgets('the sender corrects what was collected, up to its stock', (
+      tester,
+    ) async {
+      final server = _Server('collected', sent: 9)..available = 3;
+
+      await _open(tester, server, own: ['w']);
+      await edit(tester);
+      expect(find.text('12'), findsOneWidget, reason: '3 left and 9 on the way');
+      expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
+
+      await tester.enterText(_quantity, '13');
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect(server.sent, 9);
+      expect(find.text('შეცვლილია: 1'), findsOneWidget);
+      expect(find.text('13'), findsOneWidget, reason: 'what was typed stays');
+
+      await tester.enterText(_quantity, '7');
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect((server.sent, server.available), (7, 5));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('without a signal it is not saved and not parked', (
+      tester,
+    ) async {
+      final server = _Server('submitted');
+
+      await _open(tester, server, own: ['s']);
+      await edit(tester);
+      await tester.enterText(_quantity, '12');
+      server.offline = true;
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      expect(OfflineQueue.pending.value, isEmpty);
+      expect(
+        find.text('საჭიროა ინტერნეტ კავშირი. ცვლილებები ჯერ არ შენახულა.'),
+        findsOneWidget,
+      );
+      expect(find.text('შეცვლილია: 1'), findsOneWidget);
+    });
+
+    testWidgets('numbers corrected meanwhile stop the finish and the edit', (
+      tester,
+    ) async {
+      const changed = 'გადაადგილება შეიცვალა. გადაამოწმეთ ახალი რაოდენობები.';
+      final server = _Server('submitted', sent: 5);
+
+      // Works at both ends: both buttons are there.
+      await _open(tester, server);
+      expect(find.text('რედაქტირება'), findsOneWidget);
+
+      server
+        ..ordered = 6
+        ..version = 2;
+      await tester.tap(find.text('შეგროვება დასრულდა'));
+      await _settleQueue(tester);
+      expect(server.status, 'submitted');
+      expect(find.text(changed), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('რედაქტირება'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_quantity, '8');
+      server.version = 3;
+      await tester.pumpAndSettle();
+      await save(tester);
+      await _settleQueue(tester);
+      expect(server.ordered, 6);
+      expect(find.text('შეცვლილია: 1'), findsNothing);
+      expect(find.text(changed), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a product taken out of the order takes its number along', (
+      tester,
+    ) async {
+      final server = _Server('submitted');
+
+      await _open(tester, server, own: ['w']);
+      server.ordered = 0;
+      await tester.enterText(_quantity, '4');
+      await tester.pump(const Duration(seconds: 1));
+      await _settleQueue(tester);
+
+      expect(server.log, ['PUT lines 4'], reason: 'not again and again');
+      expect(find.byType(EntityThumb), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('receiving: what is left and what does not add up', (

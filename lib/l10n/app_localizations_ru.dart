@@ -2346,6 +2346,9 @@ class LRu extends L {
   String get aiConvReadOnly => 'только просмотр';
 
   @override
+  String get scrollToEnd => 'В конец';
+
+  @override
   String get aiConvLeftEarly => 'Покупатель ушёл до того, как пришёл ответ.';
 
   @override
@@ -2373,4 +2376,106 @@ class LRu extends L {
   String transferCount(int count) {
     return 'перемещений: $count';
   }
+
+  @override
+  String get formatHeading => 'Заголовок';
+
+  @override
+  String get formatNumberedList => 'Нумерованный список';
+
+  @override
+  String get formatQuote => 'Цитата';
+
+  @override
+  String get formatLink => 'Ссылка';
+
+  @override
+  String get linkAddress => 'Адрес ссылки';
+
+  @override
+  String get invalidLink => 'Это не ссылка';
+
+  @override
+  String get keptFromWeb => 'Свёрстано в веб-версии. Сохранится без изменений.';
+
+  @override
+  String get discardChanges => 'Отменить изменения?';
+
+  @override
+  String get coverImage => 'Обложка';
+
+  @override
+  String get coverImageHint =>
+      '1200x630 или больше. Видна, когда постом делятся.';
+
+  @override
+  String get changePhoto => 'Заменить фото';
+
+  @override
+  String get featuredPost => 'Избранный пост';
+
+  @override
+  String get featuredPostHint => 'Выделяется на главной странице';
+
+  @override
+  String get tags => 'Теги';
+
+  @override
+  String get newCategory => 'Новая категория';
+
+  @override
+  String get newTag => 'Новый тег';
+
+  @override
+  String get saveDraft => 'Сохранить черновик';
+
+  @override
+  String get postIncomplete => 'Посту нужны заголовок и текст';
+
+  @override
+  String get statusArchived => 'В архиве';
+
+  @override
+  String get blogSeoHint =>
+      'Как пост выглядит в Google. Если пусто, берутся заголовок и краткое описание.';
+
+  @override
+  String get countAddQuestion =>
+      'Этого товара нет в этой инвентаризации. Добавить?';
+
+  @override
+  String get countAdd => 'Добавить в инвентаризацию';
+
+  @override
+  String get countOutside => 'Нет в этой инвентаризации';
+
+  @override
+  String get transferAddQuestion => 'Этого товара нет в заказе. Добавить?';
+
+  @override
+  String get transferAdd => 'Добавить в перемещение';
+
+  @override
+  String stockHere(int count) {
+    return 'Остаток здесь: $count';
+  }
+
+  @override
+  String get transferEdit => 'Изменить';
+
+  @override
+  String transferChangedCount(int count) {
+    return 'Изменено: $count';
+  }
+
+  @override
+  String get transferChangesSaved => 'Изменения сохранены';
+
+  @override
+  String get transferErrorChanged =>
+      'Перемещение изменилось. Проверьте новые количества.';
+
+  @override
+  String get transferEditNeedsConnection =>
+      'Нужен интернет. Изменения ещё не сохранены.';
 }

@@ -17,8 +17,10 @@ import '../../widgets/branding.dart';
 import '../../widgets/common.dart';
 import '../../widgets/figures.dart';
 import '../../widgets/skeleton.dart';
+import '../customers/customers_screen.dart';
 import '../inventory/inventory_screen.dart'
     show StockFilter, stockFilterProvider, stockListFilterProvider;
+import '../orders/order_filter.dart';
 import '../shell/app_shell.dart' show kNavClearance, navIndexProvider;
 import 'behavior_screen.dart';
 import 'sales_export.dart';
@@ -72,6 +74,12 @@ class DashboardScreen extends ConsumerWidget {
       ref.invalidate(summaryProvider);
       ref.invalidate(dashboardProvider);
     });
+
+    // Home sets these before the tab that reads them exists: tabs are built on
+    // first opening, and an autoDispose filter nobody listens to is dropped by
+    // then. Held here, they still reset with the shell on sign-out.
+    ref.listen(orderFilterProvider, (_, _) {});
+    ref.listen(stockFilterProvider, (_, _) {});
 
     return AppScaffold(
       titleWidget: StoreIdentity(fallbackTitle: l.dashboard, onDark: true),
@@ -200,6 +208,19 @@ class _DashboardBody extends ConsumerWidget {
 
     String count(num v) => compactNumber(v, locale: tag);
 
+    // A row leads somewhere only for who may open that place.
+    final toRecentOrders = ref.allowed(Perm.ordersView)
+        ? () => _openOrders(
+            ref,
+            const OrderFilter(dateRange: OrderDateRange.last30Days),
+          )
+        : null;
+    final toCustomers = ref.allowed(Perm.customersView)
+        ? () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const CustomersScreen()),
+          )
+        : null;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, kNavClearance + 16),
       children: [
@@ -271,18 +292,21 @@ class _DashboardBody extends ConsumerWidget {
                         value: s.revenue.value,
                         format: _moneyTo(s.revenue.value, tag),
                         deltaPercent: s.revenue.changePercentage,
+                        onTap: toRecentOrders,
                       ),
                       _MetricRow(
                         label: l.orders,
                         value: s.totalOrders.value,
                         format: count,
                         deltaPercent: s.totalOrders.changePercentage,
+                        onTap: toRecentOrders,
                       ),
                       _MetricRow(
                         label: l.customers,
                         value: s.totalCustomers.value,
                         format: count,
                         deltaPercent: s.totalCustomers.changePercentage,
+                        onTap: toCustomers,
                         isLast: true,
                       ),
                     ],
@@ -315,6 +339,13 @@ class _DashboardBody extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Switches to the Orders tab narrowed to [filter]. Replaces whatever filter was
+/// on, so the list is the one the tapped row was about.
+void _openOrders(WidgetRef ref, OrderFilter filter) {
+  ref.read(orderFilterProvider.notifier).state = filter;
+  ref.read(navIndexProvider.notifier).state = 1;
 }
 
 /// Money on its way to [target], with the target's own digits after the point.
@@ -577,18 +608,20 @@ class _SalesState extends State<_Sales> {
 /// Where the period's orders sit: one bar split between the statuses, and the
 /// numbers under it. "How many are still to ship" is what an operator asks
 /// straight after "how much did we take".
-class _Statuses extends StatelessWidget {
+class _Statuses extends ConsumerWidget {
   const _Statuses({required this.counts});
 
   final List<StatusCount> counts;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = context.l;
     // Biggest pile first; they arrive in the backend's enum order.
     final ranked = counts.where((s) => s.count > 0).toList()
       ..sort((a, b) => b.count.compareTo(a.count));
+
+    final canOpen = ref.allowed(Perm.ordersView);
 
     Color colour(StatusCount s) =>
         orderStatusColor(c, OrderStatus.fromWire(s.status));
@@ -618,6 +651,12 @@ class _Statuses extends StatelessWidget {
             value: s.count,
             format: (v) => compactNumber(v, locale: context.localeTag),
             note: '${s.percentage.toStringAsFixed(0)}%',
+            onTap: canOpen
+                ? () => _openOrders(
+                    ref,
+                    OrderFilter(statuses: {OrderStatus.fromWire(s.status)}),
+                  )
+                : null,
             isLast: i == ranked.length - 1,
           ),
       ],
@@ -670,9 +709,10 @@ class _TaskList extends ConsumerWidget {
           color: c.info,
           text: l.ordersToFulfil,
           count: open,
-          onTap: () {
-            ref.read(navIndexProvider.notifier).state = 1;
-          },
+          onTap: () => _openOrders(
+            ref,
+            OrderFilter(statuses: _openStatuses.map(OrderStatus.fromWire).toSet()),
+          ),
         ),
       if (out > 0)
         (
@@ -781,6 +821,7 @@ class _MetricRow extends StatelessWidget {
     this.deltaPercent,
     this.note,
     this.dot,
+    this.onTap,
     this.isLast = false,
   });
 
@@ -790,13 +831,16 @@ class _MetricRow extends StatelessWidget {
   final num? deltaPercent;
   final String? note;
   final Color? dot;
+
+  /// Where the row leads. Null leaves it plain text, without a chevron.
+  final VoidCallback? onTap;
   final bool isLast;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
 
-    return Container(
+    final row = Container(
       constraints: const BoxConstraints(minHeight: 50),
       decoration: BoxDecoration(
         border: isLast ? null : Border(bottom: BorderSide(color: c.border)),
@@ -851,8 +895,20 @@ class _MetricRow extends StatelessWidget {
                 ),
               ),
             ),
+          if (onTap != null) ...[
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right, size: 20, color: c.textDisabled),
+          ],
         ],
       ),
+    );
+
+    if (onTap == null) return row;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: row,
     );
   }
 }

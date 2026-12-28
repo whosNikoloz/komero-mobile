@@ -2326,6 +2326,9 @@ class LKa extends L {
   String get aiConvReadOnly => 'მხოლოდ სანახავად';
 
   @override
+  String get scrollToEnd => 'ბოლოში ჩასვლა';
+
+  @override
   String get aiConvLeftEarly => 'მომხმარებელი პასუხის მოსვლამდე წავიდა.';
 
   @override
@@ -2352,4 +2355,105 @@ class LKa extends L {
   String transferCount(int count) {
     return '$count გადატანა';
   }
+
+  @override
+  String get formatHeading => 'სათაური';
+
+  @override
+  String get formatNumberedList => 'დანომრილი სია';
+
+  @override
+  String get formatQuote => 'ციტატა';
+
+  @override
+  String get formatLink => 'ბმული';
+
+  @override
+  String get linkAddress => 'ბმულის მისამართი';
+
+  @override
+  String get invalidLink => 'ეს ბმული არ არის';
+
+  @override
+  String get keptFromWeb => 'ვებზეა აწყობილი. უცვლელად შეინახება.';
+
+  @override
+  String get discardChanges => 'გავაუქმოთ ცვლილებები?';
+
+  @override
+  String get coverImage => 'ყდის ფოტო';
+
+  @override
+  String get coverImageHint =>
+      '1200x630 ან მეტი. გამოჩნდება პოსტის გაზიარებისას.';
+
+  @override
+  String get changePhoto => 'ფოტოს შეცვლა';
+
+  @override
+  String get featuredPost => 'გამორჩეული პოსტი';
+
+  @override
+  String get featuredPostHint => 'გამოჩნდება მთავარ გვერდზე';
+
+  @override
+  String get tags => 'თეგები';
+
+  @override
+  String get newCategory => 'ახალი კატეგორია';
+
+  @override
+  String get newTag => 'ახალი თეგი';
+
+  @override
+  String get saveDraft => 'მონახაზად შენახვა';
+
+  @override
+  String get postIncomplete => 'პოსტს სათაური და ტექსტი სჭირდება';
+
+  @override
+  String get statusArchived => 'დაარქივებული';
+
+  @override
+  String get blogSeoHint =>
+      'როგორ გამოჩნდება პოსტი Google-ში. თუ ცარიელია, სათაური და მოკლე აღწერა გამოიყენება.';
+
+  @override
+  String get countAddQuestion => 'ეს პროდუქტი ამ აღწერაში არ არის. დავამატოთ?';
+
+  @override
+  String get countAdd => 'აღწერაში დამატება';
+
+  @override
+  String get countOutside => 'არ არის ამ აღწერაში';
+
+  @override
+  String get transferAddQuestion => 'ეს პროდუქტი შეკვეთაში არ არის. დავამატოთ?';
+
+  @override
+  String get transferAdd => 'გადაადგილებაში დამატება';
+
+  @override
+  String stockHere(int count) {
+    return 'ნაშთი აქ: $count';
+  }
+
+  @override
+  String get transferEdit => 'რედაქტირება';
+
+  @override
+  String transferChangedCount(int count) {
+    return 'შეცვლილია: $count';
+  }
+
+  @override
+  String get transferChangesSaved => 'ცვლილებები შეინახა';
+
+  @override
+  String get transferErrorChanged =>
+      'გადაადგილება შეიცვალა. გადაამოწმეთ ახალი რაოდენობები.';
+
+  @override
+  String get transferEditNeedsConnection =>
+      'საჭიროა ინტერნეტ კავშირი. ცვლილებები ჯერ არ შენახულა.';
 }

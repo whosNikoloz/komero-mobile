@@ -2332,6 +2332,9 @@ class LEn extends L {
   String get aiConvReadOnly => 'read-only';
 
   @override
+  String get scrollToEnd => 'Scroll to the end';
+
+  @override
   String get aiConvLeftEarly => 'The customer left before the answer arrived.';
 
   @override
@@ -2359,4 +2362,105 @@ class LEn extends L {
   String transferCount(int count) {
     return 'transfers: $count';
   }
+
+  @override
+  String get formatHeading => 'Heading';
+
+  @override
+  String get formatNumberedList => 'Numbered list';
+
+  @override
+  String get formatQuote => 'Quote';
+
+  @override
+  String get formatLink => 'Link';
+
+  @override
+  String get linkAddress => 'Link address';
+
+  @override
+  String get invalidLink => 'That is not a link';
+
+  @override
+  String get keptFromWeb => 'Laid out on the web. Saved as it is.';
+
+  @override
+  String get discardChanges => 'Discard your changes?';
+
+  @override
+  String get coverImage => 'Cover image';
+
+  @override
+  String get coverImageHint =>
+      '1200x630 or larger. Shown when the post is shared.';
+
+  @override
+  String get changePhoto => 'Change photo';
+
+  @override
+  String get featuredPost => 'Featured post';
+
+  @override
+  String get featuredPostHint => 'Highlighted on the home page';
+
+  @override
+  String get tags => 'Tags';
+
+  @override
+  String get newCategory => 'New category';
+
+  @override
+  String get newTag => 'New tag';
+
+  @override
+  String get saveDraft => 'Save draft';
+
+  @override
+  String get postIncomplete => 'A post needs a title and text';
+
+  @override
+  String get statusArchived => 'Archived';
+
+  @override
+  String get blogSeoHint =>
+      'How the post looks in Google. Left empty, the title and short description are used.';
+
+  @override
+  String get countAddQuestion => 'This product is not in this count. Add it?';
+
+  @override
+  String get countAdd => 'Add to count';
+
+  @override
+  String get countOutside => 'Not in this count';
+
+  @override
+  String get transferAddQuestion => 'This product is not in the order. Add it?';
+
+  @override
+  String get transferAdd => 'Add to transfer';
+
+  @override
+  String stockHere(int count) {
+    return 'In stock here: $count';
+  }
+
+  @override
+  String get transferEdit => 'Edit';
+
+  @override
+  String transferChangedCount(int count) {
+    return 'Changed: $count';
+  }
+
+  @override
+  String get transferChangesSaved => 'Changes saved';
+
+  @override
+  String get transferErrorChanged =>
+      'The transfer was changed. Check the new quantities.';
+
+  @override
+  String get transferEditNeedsConnection =>
+      'This needs a connection. The changes are not saved yet.';
 }

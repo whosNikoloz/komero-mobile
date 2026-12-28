@@ -17,6 +17,7 @@ import '../inventory/scanner_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../products/product_edit_screen.dart';
 import '../shell/app_shell.dart' show navIndexProvider;
+import '../store/blog_screen.dart';
 import '../store/content_screens.dart';
 import '../store/promotions_screen.dart';
 import '../auth/access.dart';

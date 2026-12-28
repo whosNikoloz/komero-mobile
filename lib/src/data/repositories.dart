@@ -1742,7 +1742,7 @@ class InventoryRepository {
   /// What can be ordered: every product but bundles. [filter]'s quantities and
   /// order are about [senderId], the branch it would come from.
   ///
-  /// In name order, what [receiverId] has none of comes first: that is what a
+  /// The server puts what [receiverId] has least of first: that is what a
   /// transfer is usually for. An order picked by hand is left as picked.
   ///
   /// The endpoint takes one brand and the receiver's stock; anything more is
@@ -1750,7 +1750,7 @@ class InventoryRepository {
   Future<Paged<StockOverviewRow>> transferProducts(
     String id, {
     required String senderId,
-    String? receiverId,
+    required String receiverId,
     String? search,
     StockListFilter filter = const StockListFilter(),
     String? receiverStatus,
@@ -1811,15 +1811,13 @@ class InventoryRepository {
         }
       }
 
-      rows = _sorted(found.values.toList(), filter.sort, senderId);
+      rows = found.values.toList();
 
-      if (receiverId != null && filter.sort == StockListSort.name) {
-        bool missing(StockOverviewRow row) => row.unitsAt(receiverId) <= 0;
-
-        rows = [
-          ...rows.where(missing),
-          ...rows.where((row) => !missing(row)),
-        ];
+      if (filter.sort != StockListSort.name) {
+        rows = _sorted(rows, filter.sort, senderId);
+      } else if (filter.brandIds.length > 1) {
+        // Several answers, each in the server's order: the same order again.
+        rows = _sorted(rows, StockListSort.least, receiverId);
       }
 
       _pooledOrder = (key: key, rows: rows);
@@ -1889,13 +1887,21 @@ class InventoryRepository {
 
   /// One scan is one unit, pack barcodes too. Answers the product's new total,
   /// or throws [WriteQueued] when the scan had to be parked.
+  ///
+  /// A product nobody ordered is refused with `product_not_in_transfer`; while
+  /// collecting, [addNew] adds it.
   Future<({String productId, int quantity})> scanTransfer(
     String id,
     TransferStatus step,
-    String code,
-  ) async {
+    String code, {
+    bool addNew = false,
+  }) async {
     final path = '$_transfers/$id/scan';
-    final body = {'status': step.name, 'code': code};
+    final body = {
+      'status': step.name,
+      'code': code,
+      if (addNew) 'addNew': true,
+    };
 
     // A save still waiting for a signal would overwrite this scan later, so
     // the scan has to wait behind it.
@@ -1922,12 +1928,42 @@ class InventoryRepository {
     throw WriteQueued();
   }
 
-  /// Finishes [step] and answers where the transfer stands now. Safe to
-  /// repeat, never queued: it moves stock and has to run after every save.
-  Future<TransferOrderView> finishTransferStep(
-    String id,
-    TransferStatus step,
+  /// Corrects the step before the one [shown] is on, without moving on: the
+  /// order while it is being collected, what was collected until it arrives.
+  /// [lines] are the changed quantities only; all are saved, or none.
+  ///
+  /// Never queued: the other side is already working from these numbers.
+  Future<TransferOrderView> editTransferStage(
+    TransferOrder shown,
+    Map<String, int> lines,
   ) async {
+    if (!await drainTransfer(shown.id)) throw ApiException(0, 'offline');
+
+    final path = '$_transfers/${shown.id}';
+    final view = await _api.put<Map<String, dynamic>>(
+      '$path/stage',
+      body: {
+        'status': shown.status.name,
+        'seen': ?shown.seen,
+        'lines': [
+          for (final line in lines.entries)
+            {'productId': line.key, 'quantity': line.value},
+        ],
+      },
+    );
+
+    _api.writeCached(path, view);
+
+    return TransferOrderView.fromJson(view);
+  }
+
+  /// Finishes the step [shown] is on and answers where the transfer stands
+  /// now. Safe to repeat, never queued: it moves stock and has to run after
+  /// every save. 409 `transfer_changed` when the numbers were corrected since
+  /// [shown] was read.
+  Future<TransferOrderView> finishTransferStep(TransferOrder shown) async {
+    final id = shown.id;
+    final step = shown.status;
     final action = switch (step) {
       TransferStatus.draft => 'submit',
       TransferStatus.submitted => 'collect',
@@ -1937,6 +1973,7 @@ class InventoryRepository {
 
     final view = await _api.post<Map<String, dynamic>>(
       '$_transfers/$id/$action',
+      query: {'seen': ?shown.seen},
     );
 
     _api.writeCached('$_transfers/$id', view);
@@ -2009,16 +2046,37 @@ class InventoryRepository {
 
   /// A barcode (its pack quantity counts) or an SKU. The server keeps the
   /// tally, so a double scan of the same code is two units, not one.
+  ///
+  /// With [onlyListed], a product outside the sheet is refused with 409
+  /// `product_not_in_count` and nothing is saved. Never for a parked scan: the
+  /// queue drops what is refused, and the counted units with it.
   Future<StockCountScanResult> scanCount(
     String id,
     String code, {
     int quantity = 1,
+    bool onlyListed = false,
   }) async => StockCountScanResult.fromJson(
     await _api.post<Map<String, dynamic>>(
       '$_counts/$id/scan',
-      body: {'code': code, 'quantity': quantity},
+      body: {
+        'code': code,
+        'quantity': quantity,
+        if (onlyListed) 'onlyListed': true,
+      },
     ),
   );
+
+  /// Products matching [search] that are not on this open sheet, at most 10.
+  Future<List<UnlistedProduct>> searchOutsideCount(
+    String id,
+    String search,
+  ) async => [
+    for (final product in await _api.get<List<dynamic>>(
+      '$_counts/$id/outside',
+      query: {'search': search},
+    ))
+      UnlistedProduct.fromJson((product as Map).cast<String, dynamic>()),
+  ];
 
   /// A scan made with no signal: parked in the offline queue, where it stands
   /// for exactly the one scan it was. Throws [WriteQueued] — which is what the

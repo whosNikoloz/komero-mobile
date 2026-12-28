@@ -4239,6 +4239,12 @@ abstract class L {
   /// **'read-only'**
   String get aiConvReadOnly;
 
+  /// No description provided for @scrollToEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll to the end'**
+  String get scrollToEnd;
+
   /// No description provided for @aiConvLeftEarly.
   ///
   /// In en, this message translates to:
@@ -4286,6 +4292,192 @@ abstract class L {
   /// In en, this message translates to:
   /// **'transfers: {count}'**
   String transferCount(int count);
+
+  /// No description provided for @formatHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading'**
+  String get formatHeading;
+
+  /// No description provided for @formatNumberedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get formatNumberedList;
+
+  /// No description provided for @formatQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get formatQuote;
+
+  /// No description provided for @formatLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get formatLink;
+
+  /// No description provided for @linkAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Link address'**
+  String get linkAddress;
+
+  /// No description provided for @invalidLink.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a link'**
+  String get invalidLink;
+
+  /// No description provided for @keptFromWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Laid out on the web. Saved as it is.'**
+  String get keptFromWeb;
+
+  /// No description provided for @discardChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get discardChanges;
+
+  /// No description provided for @coverImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover image'**
+  String get coverImage;
+
+  /// No description provided for @coverImageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1200x630 or larger. Shown when the post is shared.'**
+  String get coverImageHint;
+
+  /// No description provided for @changePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get changePhoto;
+
+  /// No description provided for @featuredPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured post'**
+  String get featuredPost;
+
+  /// No description provided for @featuredPostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlighted on the home page'**
+  String get featuredPostHint;
+
+  /// No description provided for @tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tags;
+
+  /// No description provided for @newCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get newCategory;
+
+  /// No description provided for @newTag.
+  ///
+  /// In en, this message translates to:
+  /// **'New tag'**
+  String get newTag;
+
+  /// No description provided for @saveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft'**
+  String get saveDraft;
+
+  /// No description provided for @postIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'A post needs a title and text'**
+  String get postIncomplete;
+
+  /// No description provided for @statusArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get statusArchived;
+
+  /// No description provided for @blogSeoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How the post looks in Google. Left empty, the title and short description are used.'**
+  String get blogSeoHint;
+
+  /// No description provided for @countAddQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is not in this count. Add it?'**
+  String get countAddQuestion;
+
+  /// No description provided for @countAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to count'**
+  String get countAdd;
+
+  /// No description provided for @countOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in this count'**
+  String get countOutside;
+
+  /// No description provided for @transferAddQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is not in the order. Add it?'**
+  String get transferAddQuestion;
+
+  /// No description provided for @transferAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to transfer'**
+  String get transferAdd;
+
+  /// No description provided for @stockHere.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock here: {count}'**
+  String stockHere(int count);
+
+  /// No description provided for @transferEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get transferEdit;
+
+  /// No description provided for @transferChangedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed: {count}'**
+  String transferChangedCount(int count);
+
+  /// No description provided for @transferChangesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved'**
+  String get transferChangesSaved;
+
+  /// No description provided for @transferErrorChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The transfer was changed. Check the new quantities.'**
+  String get transferErrorChanged;
+
+  /// No description provided for @transferEditNeedsConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs a connection. The changes are not saved yet.'**
+  String get transferEditNeedsConnection;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

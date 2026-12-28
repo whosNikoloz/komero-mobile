@@ -96,10 +96,14 @@ class NamedRef {
     required this.name,
     this.parentId,
     this.translations = const {},
+    this.image,
   });
 
   final String id;
   final String name;
+
+  /// The first of its photos, when it has any.
+  final String? image;
 
   /// Categories and brands both carry one; it is what the picker and the
   /// catalog list build their tree from.
@@ -117,6 +121,12 @@ class NamedRef {
             ? null
             : j?['parentId'] as String?,
         translations: _translations(j?['translations']),
+        image: switch (j?['images']) {
+          [final String path, ...] => path,
+          [{'imagePath': final String path}, ...] => path,
+          // A category may carry only its share picture.
+          _ => j?['ogImage'] as String?,
+        },
       );
 
   static Map<String, Map<String, String>> _translations(Object? raw) {

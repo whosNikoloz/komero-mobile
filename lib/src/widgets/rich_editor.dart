@@ -18,8 +18,8 @@ import '../core/theme/app_theme.dart';
 /// operator left behind, or null if they backed out.
 ///
 /// The same markup the web admin's editor reads and writes, so a description
-/// can be started on a laptop and finished on a phone: text with bold, italic
-/// and bulleted lists, pictures, and embedded video.
+/// can be started on a laptop and finished on a phone: headings, bold, italic,
+/// links, lists and quotes, pictures, and embedded video.
 Future<String?> editRichText(
   BuildContext context, {
   required String title,
@@ -38,6 +38,42 @@ Future<String?> editRichText(
   );
 }
 
+/// Asks where a photo should come from and returns it at a size worth
+/// uploading, or null if the operator backed out.
+Future<XFile?> pickPhoto(BuildContext context) async {
+  final l = context.l;
+
+  final fromCamera = await showKomeroSheet<bool>(
+    context,
+    title: l.addPhoto,
+    builder: (sheetContext) => Column(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.photo_camera_outlined),
+          title: Text(l.takePhoto),
+          onTap: () => Navigator.of(sheetContext).pop(true),
+        ),
+        ListTile(
+          leading: const Icon(Icons.photo_library_outlined),
+          title: Text(l.chooseFromLibrary),
+          onTap: () => Navigator.of(sheetContext).pop(false),
+        ),
+      ],
+    ),
+  );
+
+  if (fromCamera == null) return null;
+
+  return ImagePicker().pickImage(
+    source: fromCamera ? ImageSource.camera : ImageSource.gallery,
+    // Shown at content width; a phone camera's full frame is several
+    // megabytes of detail nobody will see.
+    maxWidth: kPhotoMaxSide,
+    maxHeight: kPhotoMaxSide,
+    imageQuality: kPhotoQuality,
+  );
+}
+
 /// A text field that paints its own marks: `**bold**` really is bold while it
 /// is being typed, and the asterisks sit behind it in the muted colour.
 ///
@@ -52,7 +88,7 @@ class MarkupEditingController extends TextEditingController {
   Color? markColor;
 
   static final _marks = RegExp(
-    '${boldMark.pattern}|${italicMark.pattern}',
+    '${linkMark.pattern}|${boldMark.pattern}|${italicMark.pattern}',
   );
 
   @override
@@ -62,52 +98,89 @@ class MarkupEditingController extends TextEditingController {
     required bool withComposing,
   }) {
     final base = style ?? const TextStyle();
-    final faded = base.copyWith(color: markColor ?? base.color);
     final spans = <TextSpan>[];
-    var cursor = 0;
 
-    for (final m in _marks.allMatches(text)) {
-      if (m.start > cursor) {
-        spans.add(TextSpan(text: text.substring(cursor, m.start), style: base));
+    for (final (i, line) in text.split('\n').indexed) {
+      if (i > 0) spans.add(TextSpan(text: '\n', style: base));
+
+      final heading = headingMark.firstMatch(line);
+      final opening = heading ?? quoteMark.firstMatch(line);
+      final from = opening?.end ?? 0;
+      final look = heading == null
+          ? (opening == null
+                ? base
+                : base.copyWith(fontStyle: FontStyle.italic))
+          : base.copyWith(
+              fontSize:
+                  (base.fontSize ?? 15) *
+                  const [1.6, 1.4, 1.2][heading[1]!.length - 1],
+              fontWeight: FontWeight.w700,
+            );
+
+      if (opening != null) {
+        spans.add(TextSpan(text: line.substring(0, from), style: _faded(look)));
       }
 
-      final bold = m[1] != null;
-      final mark = bold ? '**' : '_';
-      final inner = m[1] ?? m[2]!;
+      _paint(line.substring(from), look, spans);
+    }
 
-      spans.add(TextSpan(text: mark, style: faded));
-      spans.add(
-        TextSpan(
-          text: inner,
-          style: bold
-              ? base.copyWith(fontWeight: FontWeight.w700)
-              : base.copyWith(fontStyle: FontStyle.italic),
-        ),
-      );
-      spans.add(TextSpan(text: mark, style: faded));
+    return TextSpan(style: base, children: spans);
+  }
+
+  TextStyle _faded(TextStyle style) =>
+      style.copyWith(color: markColor ?? style.color);
+
+  void _paint(String line, TextStyle look, List<TextSpan> spans) {
+    final faded = _faded(look);
+    var cursor = 0;
+
+    void add(String text, TextStyle style) {
+      if (text.isNotEmpty) spans.add(TextSpan(text: text, style: style));
+    }
+
+    for (final m in _marks.allMatches(line)) {
+      add(line.substring(cursor, m.start), look);
+
+      if (m[1] case final words?) {
+        add('[', faded);
+        add(words, look.copyWith(decoration: TextDecoration.underline));
+        add('](${m[2]})', faded);
+      } else {
+        final bold = m[3] != null;
+        final mark = bold ? '**' : '_';
+
+        add(mark, faded);
+        add(
+          m[3] ?? m[4]!,
+          bold
+              ? look.copyWith(fontWeight: FontWeight.w700)
+              : look.copyWith(fontStyle: FontStyle.italic),
+        );
+        add(mark, faded);
+      }
 
       cursor = m.end;
     }
 
-    if (cursor < text.length) {
-      spans.add(TextSpan(text: text.substring(cursor), style: base));
-    }
-
-    return TextSpan(style: base, children: spans);
+    add(line.substring(cursor), look);
   }
 }
 
 /// One row of the editor: a paragraph being typed, or a piece of media sitting
 /// between paragraphs.
 class _Row {
-  _Row.text(String text)
+  _Row.text(String text, {this.sources = const {}})
       : controller = MarkupEditingController(text: text),
         focus = FocusNode(),
         media = null;
 
   _Row.media(DescriptionBlock this.media)
       : controller = null,
-        focus = null;
+        focus = null,
+        sources = const {};
+
+  /// The markup the paragraphs were read from. See [TextBlock.sources].
+  final Map<String, String> sources;
 
   final MarkupEditingController? controller;
   final FocusNode? focus;
@@ -153,19 +226,29 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
 
     _rows = [
       for (final block in blocks)
-        if (block case TextBlock(:final text)) _Row.text(text) else _Row.media(block),
+        if (block case TextBlock(:final text, :final sources))
+          _Row.text(text, sources: sources)
+        else
+          _Row.media(block),
     ];
 
     // Always something to type in, and always a paragraph after the last
     // picture — otherwise a description that ends in media has no way to grow.
     if (_rows.isEmpty || !_rows.last.isText) _rows.add(_Row.text(''));
 
-    for (final (i, row) in _rows.indexed) {
-      row.focus?.addListener(() {
-        if (row.focus!.hasFocus) _active = i;
-      });
+    for (final row in _rows) {
+      _follow(row);
     }
+
+    _opened = _html();
   }
+
+  /// What the text came to before anything was done to it.
+  late final String _opened;
+
+  void _follow(_Row row) => row.focus?.addListener(() {
+    if (row.focus!.hasFocus) _active = _rows.indexOf(row);
+  });
 
   @override
   void dispose() {
@@ -235,9 +318,11 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
     );
   }
 
-  /// Puts "- " in front of every line the selection touches, or takes it off
-  /// every line when they all already have it.
-  void _bullets() {
+  static final _lineMark = RegExp(r'^\s*(?:[-•>]|#{1,3}|\d{1,2}[.)])\s+');
+
+  /// Opens every line the selection touches with what [markOf] says, in place
+  /// of any other opening — or takes it off when they all already have [own].
+  void _lines(RegExp own, String Function(int line) markOf) {
     final controller = _activeController;
 
     if (controller == null) return;
@@ -249,26 +334,96 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
 
     // Grow the range to whole lines: a bullet belongs to a line, not to the
     // three characters the operator happened to have selected.
-    final lineStart = text.lastIndexOf('\n', sel.start == 0 ? 0 : sel.start - 1) + 1;
+    final lineStart = sel.start == 0
+        ? 0
+        : text.lastIndexOf('\n', sel.start - 1) + 1;
     final nextBreak = text.indexOf('\n', sel.end);
     final lineEnd = nextBreak == -1 ? text.length : nextBreak;
 
     final lines = text.substring(lineStart, lineEnd).split('\n');
-    final marked = lines.every((line) => line.trimLeft().startsWith('- '));
+    final marked = lines.every(own.hasMatch);
+    var n = 0;
 
     final next = lines
-        .map(
-          (line) => marked
-              ? line.replaceFirst(RegExp(r'^\s*-\s'), '')
-              : (line.trim().isEmpty ? line : '- $line'),
-        )
+        .map((line) {
+          final bare = line.replaceFirst(_lineMark, '');
+
+          // On an empty line of its own the mark is where typing starts.
+          return marked || (line.trim().isEmpty && lines.length > 1)
+              ? bare
+              : '${markOf(++n)}$bare';
+        })
         .join('\n');
 
     _set(
       controller,
       text: text.replaceRange(lineStart, lineEnd, next),
-      start: lineStart,
+      // A caret stays a caret, or the next key would replace the line.
+      start: sel.isCollapsed ? lineStart + next.length : lineStart,
       end: lineStart + next.length,
+    );
+  }
+
+  static final _bulletLine = RegExp(r'^\s*[-•]\s+');
+  static final _numberLine = RegExp(r'^\s*\d{1,2}[.)]\s+');
+  static final _quoteLine = RegExp(r'^\s*>\s+');
+
+  /// Text → heading → smaller heading → text.
+  void _heading() {
+    final controller = _activeController;
+
+    if (controller == null || !controller.selection.isValid) return;
+
+    final at = controller.selection.start;
+    final from = at == 0 ? 0 : controller.text.lastIndexOf('\n', at - 1) + 1;
+    final line = controller.text.substring(from).split('\n').first;
+
+    if (line.startsWith('## ')) {
+      _lines(RegExp(r'^### '), (_) => '### ');
+    } else {
+      _lines(RegExp(r'^### '), (_) => '## ');
+    }
+  }
+
+  Future<void> _link() async {
+    final controller = _activeController;
+    final l = context.l;
+
+    if (controller == null) return;
+
+    final sel = controller.selection;
+    final typed = await _askFor(l.formatLink, l.linkAddress, 'https://');
+
+    if (typed == null || typed.trim().isEmpty || !mounted) return;
+
+    var to = typed.trim();
+
+    // What people type is "komero.ge/x"; the web editor fills this in too.
+    if (!RegExp(r'^(https?://|mailto:|tel:|/|#)').hasMatch(to)) {
+      to = 'https://$to';
+    }
+
+    to = to.replaceAll('(', '%28').replaceAll(')', '%29');
+
+    final text = controller.text;
+    final start = sel.isValid ? sel.start : text.length;
+    final end = sel.isValid ? sel.end : text.length;
+    final words = start == end ? to : text.substring(start, end);
+    final link = '[$words]($to)';
+
+    if (linkMark.stringMatch(link) != link) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l.invalidLink)));
+
+      return;
+    }
+
+    _set(
+      controller,
+      text: text.replaceRange(start, end, link),
+      start: start + link.length,
+      end: start + link.length,
     );
   }
 
@@ -286,56 +441,39 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
 
   // ── media ─────────────────────────────────────────────────────
 
-  /// Media goes in after the paragraph that has focus, with a fresh paragraph
-  /// behind it — the operator's next thought has somewhere to go.
+  /// Media goes in after the paragraph the caret is in. What followed it moves
+  /// below the media; an article is one long field, and a picture belongs in
+  /// the middle of it as often as at the end.
   void _insertMedia(DescriptionBlock block) {
     final at = (_active + 1).clamp(0, _rows.length);
-    final paragraph = _Row.text('');
-    final paragraphIndex = at + 1;
+    final active = at == 0 ? null : _rows[at - 1];
+    var rest = '';
 
-    paragraph.focus!.addListener(() {
-      if (paragraph.focus!.hasFocus) {
-        _active = _rows.indexOf(paragraph);
+    if (active?.controller case final controller?) {
+      final text = controller.text;
+      final caret = controller.selection.isValid
+          ? controller.selection.end
+          : text.length;
+      final cut = text.indexOf(RegExp(r'\n\s*\n'), caret);
+
+      if (cut != -1) {
+        rest = text.substring(cut).trim();
+        _set(controller, text: text.substring(0, cut), start: caret, end: caret);
       }
-    });
+    }
+
+    final paragraph = _Row.text(rest, sources: active?.sources ?? const {});
+
+    _follow(paragraph);
 
     setState(() {
       _rows.insertAll(at, [_Row.media(block), paragraph]);
-      _active = paragraphIndex;
+      _active = at + 1;
     });
   }
 
   Future<void> _addPhoto() async {
-    final l = context.l;
-
-    final fromCamera = await showKomeroSheet<bool>(
-      context,
-      title: l.addPhoto,
-      builder: (sheetContext) => Column(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: Text(l.takePhoto),
-            onTap: () => Navigator.of(sheetContext).pop(true),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: Text(l.chooseFromLibrary),
-            onTap: () => Navigator.of(sheetContext).pop(false),
-          ),
-        ],
-      ),
-    );
-
-    if (fromCamera == null || !mounted) return;
-
-    final picked = await ImagePicker().pickImage(
-      source: fromCamera ? ImageSource.camera : ImageSource.gallery,
-      // A description image is shown at content width; a phone camera's full
-      // frame is several megabytes of detail nobody will see.
-      maxWidth: 2000,
-      imageQuality: 85,
-    );
+    final picked = await pickPhoto(context);
 
     if (picked == null || !mounted) return;
 
@@ -367,7 +505,7 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
 
   Future<void> _addVideo() async {
     final l = context.l;
-    final link = await _askForLink(context);
+    final link = await _askFor(l.addVideo, l.videoLink, l.videoLinkHint);
 
     if (link == null || !mounted) return;
 
@@ -387,7 +525,7 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
     _insertMedia(VideoBlock(embed ?? link.trim()));
   }
 
-  Future<String?> _askForLink(BuildContext context) {
+  Future<String?> _askFor(String title, String label, String hint) {
     final l = context.l;
     final controller = TextEditingController();
 
@@ -396,14 +534,14 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
       builder: (dialogContext) => OnUnmount(
         onUnmount: controller.dispose,
         child: AlertDialog(
-          title: Text(l.addVideo),
+          title: Text(title),
           content: TextField(
             controller: controller,
             autofocus: true,
             keyboardType: TextInputType.url,
             decoration: InputDecoration(
-              labelText: l.videoLink,
-              hintText: l.videoLinkHint,
+              labelText: label,
+              hintText: hint,
             ),
             onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
           ),
@@ -452,22 +590,52 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
           if (row.media case final media?)
             media
           else if (row.controller!.text.trim().isNotEmpty)
-            TextBlock(row.controller!.text.trim()),
+            TextBlock(row.controller!.text.trim(), sources: row.sources),
       ]);
+
+  /// Untouched text goes back as it came, down to the empty paragraphs the
+  /// blocks do not carry.
+  String _result() {
+    final html = _html();
+
+    return html == _opened ? widget.initialHtml : html;
+  }
+
+  /// Leaving drops the edits, so a page of them is not lost to one tap.
+  Future<void> _leave() async {
+    final l = context.l;
+
+    if (_html() != _opened &&
+        !await confirmSheet(
+          context,
+          title: l.discardChanges,
+          confirmLabel: l.discard,
+          destructive: true,
+        )) {
+      return;
+    }
+
+    if (mounted) Navigator.of(context).pop();
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final l = context.l;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _leave();
+      },
+      child: Scaffold(
       backgroundColor: c.card,
       appBar: AppBar(
         centerTitle: true,
         leading: IconButton(
           // Close, not back: this is a sheet over the product, and leaving it
           // discards rather than navigates.
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _leave,
           icon: const Icon(Icons.close),
         ),
         title: Column(
@@ -489,7 +657,7 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
         actions: [
           OnBar(
             child: TextButton(
-              onPressed: () => Navigator.of(context).pop(_html()),
+              onPressed: () => Navigator.of(context).pop(_result()),
               child: Text(l.done),
             ),
           ),
@@ -547,12 +715,17 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
             _FormatBar(
               onBold: () => _wrap('**'),
               onItalic: () => _wrap('_'),
-              onBullets: _bullets,
+              onBullets: () => _lines(_bulletLine, (_) => '- '),
+              onHeading: _heading,
+              onNumbers: () => _lines(_numberLine, (n) => '$n. '),
+              onQuote: () => _lines(_quoteLine, (_) => '> '),
+              onLink: _link,
               onPhoto: _uploading ? null : _addPhoto,
               onVideo: _uploading ? null : _addVideo,
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -608,6 +781,32 @@ class _MediaRow extends StatelessWidget {
               VideoBlock(:final embedUrl) => _Placeholder(
                   icon: Icons.play_circle_outline,
                   label: embedUrl,
+                ),
+              KeptBlock(:final image, :final text) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (image != null)
+                      CachedNetworkImage(
+                        imageUrl: absoluteImageUrl(image) ?? image,
+                        height: 150,
+                        fit: BoxFit.cover,
+                        memCacheWidth: (MediaQuery.sizeOf(context).width *
+                                MediaQuery.devicePixelRatioOf(context))
+                            .round(),
+                        errorWidget: (_, _, _) =>
+                            const _Placeholder(icon: Icons.broken_image_outlined),
+                      ),
+                    Container(
+                      color: c.surfaceHover,
+                      padding: const EdgeInsets.all(14),
+                      child: Text(
+                        text.isEmpty ? l.keptFromWeb : '${l.keptFromWeb}\n$text',
+                        maxLines: 6,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: c.textMuted),
+                      ),
+                    ),
+                  ],
                 ),
               TextBlock() => const SizedBox.shrink(),
             },
@@ -680,15 +879,18 @@ class _Placeholder extends StatelessWidget {
   }
 }
 
-/// What a description is actually made of: emphasis, a list, a picture, a
-/// video. No headings, colours or alignment — those are decisions for a wide
-/// screen, and each one is another tag to carry and another round trip to get
-/// wrong.
+/// What a text is actually made of: headings, emphasis, links, lists, a
+/// picture, a video. No colours or alignment — those are decisions for a wide
+/// screen; a paragraph that has them keeps them until it is rewritten here.
 class _FormatBar extends StatelessWidget {
   const _FormatBar({
     required this.onBold,
     required this.onItalic,
     required this.onBullets,
+    required this.onHeading,
+    required this.onNumbers,
+    required this.onQuote,
+    required this.onLink,
     required this.onPhoto,
     required this.onVideo,
   });
@@ -696,6 +898,10 @@ class _FormatBar extends StatelessWidget {
   final VoidCallback onBold;
   final VoidCallback onItalic;
   final VoidCallback onBullets;
+  final VoidCallback onHeading;
+  final VoidCallback onNumbers;
+  final VoidCallback onQuote;
+  final VoidCallback onLink;
   final VoidCallback? onPhoto;
   final VoidCallback? onVideo;
 
@@ -709,14 +915,31 @@ class _FormatBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         children: [
-          _FormatButton(icon: Icons.format_bold, label: l.formatBold, onTap: onBold),
-          _FormatButton(icon: Icons.format_italic, label: l.formatItalic, onTap: onItalic),
-          _FormatButton(
-            icon: Icons.format_list_bulleted,
-            label: l.formatBulletList,
-            onTap: onBullets,
+          // The marks slide under the two that add something, which stay put.
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _FormatButton(icon: Icons.title, label: l.formatHeading, onTap: onHeading),
+                  _FormatButton(icon: Icons.format_bold, label: l.formatBold, onTap: onBold),
+                  _FormatButton(icon: Icons.format_italic, label: l.formatItalic, onTap: onItalic),
+                  _FormatButton(icon: Icons.link, label: l.formatLink, onTap: onLink),
+                  _FormatButton(
+                    icon: Icons.format_list_bulleted,
+                    label: l.formatBulletList,
+                    onTap: onBullets,
+                  ),
+                  _FormatButton(
+                    icon: Icons.format_list_numbered,
+                    label: l.formatNumberedList,
+                    onTap: onNumbers,
+                  ),
+                  _FormatButton(icon: Icons.format_quote, label: l.formatQuote, onTap: onQuote),
+                ],
+              ),
+            ),
           ),
-          const Spacer(),
           _FormatButton(icon: Icons.image_outlined, label: l.addPhoto, onTap: onPhoto),
           _FormatButton(
             icon: Icons.videocam_outlined,
@@ -741,6 +964,13 @@ class _FormatButton extends StatelessWidget {
     return IconButton(
       onPressed: onTap,
       icon: Icon(icon, size: 22),
+      // Narrow enough that a phone shows the next one cut in half, which is
+      // what says the row slides.
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
       color: context.c.textSecondary,
       tooltip: label,
     );

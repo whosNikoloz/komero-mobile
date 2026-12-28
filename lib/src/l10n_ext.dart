@@ -52,6 +52,7 @@ extension TransferLabels on L {
         'transfer_step_finished' ||
         'transfer_wrong_step' ||
         'transfer_not_draft' => transferErrorStepFinished,
+        'transfer_changed' => transferErrorChanged,
         'transfer_not_found' => transferErrorNotFound,
         'branch_denied' => transferErrorOtherBranch,
         'same_location' => sameLocationError,

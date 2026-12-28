@@ -13,7 +13,10 @@ import 'package:komero_mobile/src/models/order.dart';
 import 'package:komero_mobile/src/models/stats.dart';
 
 class _Stats extends StatsRepository {
-  _Stats() : super(KomeroApi(SessionController()));
+  _Stats({this.repeat = 1}) : super(KomeroApi(SessionController()));
+
+  /// How many times over the chat runs, for one longer than the screen.
+  final int repeat;
 
   final asked = <String>[];
 
@@ -52,24 +55,26 @@ class _Stats extends StatsRepository {
         'device': 'mobile',
         'ordered': true,
         'turns': [
-          {
-            'at': '2026-12-20T10:00:00Z',
-            'question': 'გაქვთ ზამთრის ბათინკი?',
-            'answer': 'დიახ, **ორი** მოდელი:\n- შავი\n- [ყავისფერი](/p/1)',
-            'products': [
-              {'productId': 'p1', 'name': 'ბათინკი სანტა', 'image': null},
-              {'productId': 'p2', 'name': null},
-            ],
-            'outcome': 'ok',
-            'latencyMs': 1840,
-          },
-          {
-            'at': '2026-12-20T10:01:00Z',
-            'question': 'რა ღირს მიტანა?',
-            'answer': null,
-            'outcome': 'error',
-            'latencyMs': 900,
-          },
+          for (var i = 0; i < repeat; i++) ...[
+            {
+              'at': '2026-12-20T10:00:00Z',
+              'question': 'გაქვთ ზამთრის ბათინკი?',
+              'answer': 'დიახ, **ორი** მოდელი:\n- შავი\n- [ყავისფერი](/p/1)',
+              'products': [
+                {'productId': 'p1', 'name': 'ბათინკი სანტა', 'image': null},
+                {'productId': 'p2', 'name': null},
+              ],
+              'outcome': 'ok',
+              'latencyMs': 1840,
+            },
+            {
+              'at': '2026-12-20T10:01:00Z',
+              'question': 'რა ღირს მიტანა?',
+              'answer': null,
+              'outcome': 'error',
+              'latencyMs': 900,
+            },
+          ],
         ],
       });
 }
@@ -80,7 +85,10 @@ void main() {
 
     expect(spans.map((s) => s.text).join(), 'თავი\n•  ერთი მსხვილი ბმული');
     expect(
-      [for (final s in spans) if (s.style != null) s.text],
+      [
+        for (final s in spans)
+          if (s.style != null) s.text,
+      ],
       ['თავი', 'მსხვილი'],
     );
   });
@@ -122,5 +130,55 @@ void main() {
     expect(find.text('წაშლილი პროდუქტი'), findsOneWidget);
     expect(find.text('პასუხი არ არის: AI-მ ვერ უპასუხა.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long chat has a way to its end, a short one does not', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    for (final repeat in [1, 12]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: ValueKey(repeat),
+          overrides: [
+            statsRepositoryProvider.overrideWithValue(_Stats(repeat: repeat)),
+          ],
+          child: MaterialApp(
+            theme: komeroLightTheme,
+            locale: const Locale('ka'),
+            supportedLocales: kSupportedLocales,
+            localizationsDelegates: const [
+              L.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: const AiConversationScreen(conversationId: 'c1'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final down = find.byType(FloatingActionButton);
+
+      if (repeat == 1) {
+        expect(down, findsNothing);
+        continue;
+      }
+
+      await tester.tap(down);
+      await tester.pumpAndSettle();
+
+      final view = tester.widget<SingleChildScrollView>(
+        find.byType(SingleChildScrollView),
+      );
+      expect(view.controller!.position.extentAfter, 0);
+      // Nothing left to go down to.
+      expect(down, findsNothing);
+      expect(tester.takeException(), isNull);
+    }
   });
 }
