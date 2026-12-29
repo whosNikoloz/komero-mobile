@@ -77,6 +77,7 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
       context,
       _controller,
       onProduct: _countSeen,
+      actionLabel: context.l.cameraCountIt,
     );
 
     if (mounted) {

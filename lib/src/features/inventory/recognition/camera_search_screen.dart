@@ -63,13 +63,16 @@ class CameraModeSwitch extends ConsumerWidget {
 /// that answered. Without, the first product closes it and is the answer; the
 /// scanner then stays off, as its screen has what it was opened for.
 ///
-/// [live] shows what the camera names on a card and goes on looking;
-/// [onProduct] is then only for a tap.
+/// [live] shows what the camera names on a sheet over it — photos, price,
+/// discount, stock by branch — and goes on looking once it is pulled down. The
+/// product goes to [onProduct], or closes the camera, only with the sheet's
+/// button, [actionLabel].
 Future<CameraExit?> openCameraSearch(
   BuildContext context,
   MobileScannerController scanner, {
   Future<String?> Function(BarcodeLookup product)? onProduct,
-  bool live = false,
+  bool live = true,
+  String? actionLabel,
 }) async {
   // A scanner still starting ignores a stop, and would start after it.
   while (context.mounted && scanner.value.isStarting) {
@@ -92,8 +95,11 @@ Future<CameraExit?> openCameraSearch(
     PageRouteBuilder(
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => 
-          CameraSearchScreen(onProduct: onProduct, live: live),
+      pageBuilder: (_, _, _) => CameraSearchScreen(
+        onProduct: onProduct,
+        live: live,
+        actionLabel: actionLabel,
+      ),
     ),
   );
 
@@ -208,10 +214,16 @@ Future<void> offerView(
 /// Theme exception, as in the scanner: the bar over the camera is fixed black
 /// and white; the controls under it are themed.
 class CameraSearchScreen extends ConsumerStatefulWidget {
-  const CameraSearchScreen({super.key, this.onProduct, this.live = false});
+  const CameraSearchScreen({
+    super.key,
+    this.onProduct,
+    this.live = false,
+    this.actionLabel,
+  });
 
   final Future<String?> Function(BarcodeLookup product)? onProduct;
   final bool live;
+  final String? actionLabel;
 
   @override
   ConsumerState<CameraSearchScreen> createState() => _CameraSearchScreenState();
@@ -302,6 +314,7 @@ class _CameraSearchScreenState extends ConsumerState<CameraSearchScreen> {
                 key: _pane,
                 several: _several,
                 live: widget.live,
+                actionLabel: widget.actionLabel,
                 onOpen: _open,
                 onBarcode: (unnamed) => _leave(unnamed: unnamed),
                 onSearch: _searchByName,

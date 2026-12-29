@@ -75,7 +75,12 @@ class _TransferScanScreenState extends ConsumerState<TransferScanScreen> {
     await _sending;
 
     if (mounted && !_over) {
-      await openCameraSearch(context, _controller, onProduct: _addSeen);
+      await openCameraSearch(
+        context,
+        _controller,
+        onProduct: _addSeen,
+        actionLabel: context.l.addQuantity,
+      );
     }
 
     _away = false;

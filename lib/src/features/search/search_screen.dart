@@ -24,6 +24,7 @@ import '../store/promotions_screen.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
 import '../dashboard/dashboard_screen.dart' show meProvider;
+import '../../widgets/product_thumb.dart';
 
 /// What the search box currently holds, debounced by the field itself.
 final searchQueryProvider = StateProvider.autoDispose((_) => '');
@@ -504,7 +505,11 @@ class _Results extends StatelessWidget {
         _SectionLabel(l.products, productHits.length),
         for (final p in productHits)
           _Hit(
-            leading: EntityThumb(path: p.coverImage, size: 40),
+            leading: ProductThumb(
+              productId: p.id,
+              path: p.coverImage,
+              size: 40,
+            ),
             title: p.name,
             subtitleLeading: ProductPriceText(
               price: p.price,

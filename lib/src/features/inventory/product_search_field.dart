@@ -127,7 +127,11 @@ class _ScanToSearchScreenState extends ConsumerState<_ScanToSearchScreen> {
 
     _away = true;
 
-    final exit = await openCameraSearch(context, _controller);
+    final exit = await openCameraSearch(
+      context,
+      _controller,
+      actionLabel: context.l.cameraUseIt,
+    );
 
     _away = false;
     _unnamed = exit?.unnamed;

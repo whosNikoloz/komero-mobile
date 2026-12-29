@@ -15,6 +15,7 @@ import '../../widgets/select.dart';
 import '../inventory/paged_list.dart';
 import '../products/product_edit_screen.dart';
 import 'stats_range.dart';
+import '../../widgets/product_thumb.dart';
 
 final aiConversationProvider = FutureProvider.autoDispose
     .family<AiConversation, String>(
@@ -426,7 +427,11 @@ class _ProductLine extends StatelessWidget {
         padding: const EdgeInsets.only(top: 8),
         child: Row(
           children: [
-            EntityThumb(path: product.image, size: 44),
+            ProductThumb(
+              productId: product.id,
+              path: product.image,
+              size: 44,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

@@ -18,6 +18,7 @@ import '../../../widgets/common.dart';
 import '../../../widgets/sheet.dart';
 import '../../dashboard/dashboard_screen.dart' show meProvider;
 import 'camera_picture.dart';
+import 'live_product_sheet.dart';
 import 'product_tile.dart';
 import 'recognition_loop.dart';
 import 'recognition_steadier.dart';
@@ -62,6 +63,7 @@ class CameraSearchPane extends ConsumerStatefulWidget {
     required this.onSearch,
     required this.onClosed,
     this.live = false,
+    this.actionLabel,
   });
 
   /// Everything in view, rather than the one product in the square.
@@ -70,6 +72,10 @@ class CameraSearchPane extends ConsumerStatefulWidget {
   /// A named product is shown on a card, with its price and stock, and the
   /// camera goes on to the next one. Otherwise it is opened.
   final bool live;
+
+  /// Live: the label of the sheet's button, which hands the product to
+  /// [onOpen].
+  final String? actionLabel;
 
   /// Shows the product. `unnamed` is the last picture, when the camera did not
   /// name the product by itself.
@@ -121,6 +127,14 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
   List<ProductLocationStock>? _branches;
   StreamSubscription<List<ProductLocationStock>>? _stock;
 
+  /// Live: the sheet [_named] is shown on, and whether it is up. While it is
+  /// up the camera only shows, and asks nothing.
+  final _sheet = DraggableScrollableController();
+  bool _up = false;
+
+  /// The picture of [_named] when the camera was not sure of it, for teaching.
+  Uint8List? _teach;
+
   @override
   void initState() {
     super.initState();
@@ -167,15 +181,16 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
     WidgetsBinding.instance.removeObserver(this);
     SystemChrome.setPreferredOrientations(const []);
     _stock?.cancel();
+    _sheet.dispose();
     _letGo();
     super.dispose();
   }
 
-  void _clear() {
+  void _clear({bool keepNamed = false}) {
     _state = ScanState.checking;
     _list = const [];
     _items = const [];
-    _forget();
+    if (!keepNamed) _forget();
     _problem = null;
     _barcodeInstead = false;
     _cameraError = null;
@@ -187,29 +202,119 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
     _stock?.cancel();
     _named = null;
     _branches = null;
+    _teach = null;
     _misses = 0;
+
+    if (_up) _onUp(false);
   }
 
-  void _name(BarcodeLookup product) {
+  /// Names [product]. In live mode it comes up on the sheet — unless it is the
+  /// one already there, pulled down so the camera could move on.
+  void _name(BarcodeLookup product, {Uint8List? teach, bool raise = false}) {
     if (product.productId == _named?.productId) {
       _misses = 0;
+
+      if (raise) _raise();
 
       return;
     }
 
     _forget();
     _named = product;
+    _teach = teach;
     HapticFeedback.vibrate();
+    _watchStock();
+
+    if (widget.live) _raise();
+  }
+
+  void _watchStock() {
+    final product = _named;
+
+    if (product == null) return;
+
+    _stock?.cancel();
     _stock = ref
         .read(locationRepositoryProvider)
         .forProductLive(product.productId)
         .listen(
           (rows) {
-            if (mounted) setState(() => _branches = rows);
+            if (mounted && product.productId == _named?.productId) {
+              setState(() => _branches = rows);
+            }
           },
           // The total that came with the product still stands.
           onError: (Object _) {},
         );
+  }
+
+  /// The sheet up for [_named], and the camera quiet while it is read.
+  void _raise() {
+    _onUp(true);
+
+    // A sheet that is not built yet comes up by itself.
+    if (_sheet.isAttached) {
+      _sheet.animateTo(
+        _half,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  void _lower() {
+    if (_sheet.isAttached) {
+      _sheet.animateTo(
+        _peek,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _onUp(false);
+    }
+  }
+
+  void _onUp(bool up) {
+    if (up == _up) return;
+
+    _up = up;
+
+    if (up) {
+      _loop.stop();
+    } else {
+      // Several products: the list of them is what was being looked at.
+      if (widget.several && _named != null) {
+        _stock?.cancel();
+        _named = null;
+        _branches = null;
+        _teach = null;
+      }
+
+      if (_camera != null && !_covered && !_tired) {
+        _loop.start(several: widget.several);
+      }
+    }
+  }
+
+  double _peek = 0.15;
+  double _half = 0.55;
+
+  /// The button on the sheet: whatever the screen behind does with it. The
+  /// sheet goes down after, with the numbers that may have changed.
+  Future<void> _act() async {
+    final named = _named;
+
+    if (named == null) return;
+
+    final teach = _teach;
+
+    _teach = null;
+    await _cover(() => widget.onOpen(named, unnamed: teach));
+
+    if (!mounted || _named?.productId != named.productId) return;
+
+    _watchStock();
+    setState(_lower);
   }
 
   Future<void> _inTurn(Future<void> Function() step) =>
@@ -223,7 +328,8 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
     return _inTurn(() async {
       if (!mounted || !_wanted || _camera != null) return;
 
-      setState(_clear);
+      // Live: the sheet stays as it was while the camera comes back.
+      setState(() => _clear(keepNamed: widget.live));
 
       CameraController? camera;
 
@@ -272,7 +378,8 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
         _camera = camera;
         _torch = false;
       });
-      _loop.start(several: widget.several);
+
+      if (!_up) _loop.start(several: widget.several);
     });
   }
 
@@ -439,6 +546,19 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
     final known = c.productId == _loop.opened;
 
     _loop.opened = c.productId;
+
+    if (widget.live) {
+      setState(
+        () => _name(
+          c.product,
+          teach: known ? null : _loop.lastPicture,
+          raise: true,
+        ),
+      );
+
+      return;
+    }
+
     _cover(
       () => widget.onOpen(c.product, unnamed: known ? null : _loop.lastPicture),
     );
@@ -446,8 +566,28 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
 
   /// A tap on something in "several products": the product, or the list when
   /// it is only a maybe.
-  void _pickItem(({RecognizedItem item, bool sure}) shown) => _cover(() async {
-    final product = shown.sure
+  void _pickItem(({RecognizedItem item, bool sure}) shown) {
+    if (widget.live) {
+      _chooseItem(shown).then((product) {
+        if (product != null && mounted) {
+          setState(() => _name(product, raise: true));
+        }
+      });
+
+      return;
+    }
+
+    _cover(() async {
+      final product = await _chooseItem(shown);
+
+      if (product != null && mounted) await widget.onOpen(product);
+    });
+  }
+
+  Future<BarcodeLookup?> _chooseItem(
+    ({RecognizedItem item, bool sure}) shown,
+  ) async {
+    return shown.sure
         ? shown.item.candidates.first.product
         : await showKomeroSheet<BarcodeLookup>(
             context,
@@ -465,9 +605,7 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
               ],
             ),
           );
-
-    if (product != null && mounted) await widget.onOpen(product);
-  });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -519,8 +657,33 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
                 ),
               ),
             ),
-          if (_cameraError == null)
-            Align(alignment: Alignment.bottomCenter, child: _panel()),
+          if (_cameraError == null && (_named == null || !widget.live))
+            Align(alignment: Alignment.bottomCenter, child: _panel())
+          else if (_cameraError == null && _problem != null)
+            Align(alignment: Alignment.topCenter, child: _panel()),
+          if (_cameraError == null && widget.live)
+            if (_named case final named?)
+              LayoutBuilder(
+                // The same sheet while the feed comes and goes beside it: it
+                // holds [_sheet], which takes one sheet at a time.
+                key: const ValueKey('live-sheet'),
+                builder: (context, room) {
+                  // Room for the handle and one line of product.
+                  _peek = (92 / room.maxHeight).clamp(0.08, 0.4);
+                  _half = math.max(0.55, _peek + 0.1);
+
+                  return LiveProductSheet(
+                    product: named,
+                    branches: _branches,
+                    controller: _sheet,
+                    peek: _peek,
+                    half: _half,
+                    onUp: (up) => setState(() => _onUp(up)),
+                    actionLabel: widget.actionLabel,
+                    onAction: _act,
+                  );
+                },
+              ),
         ],
       ),
     );
@@ -611,6 +774,7 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
     final c = context.c;
     final l = context.l;
     final problem = _problem;
+    // Live, a named product is on its own sheet.
     final named = _named;
     final unknown =
         problem == null &&
@@ -690,19 +854,6 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
                     ),
                   ),
                 ],
-              ),
-            ),
-          if (named != null)
-            Padding(
-              padding: EdgeInsets.fromLTRB(12, title == null ? 0 : 10, 12, 0),
-              child: Semantics(
-                liveRegion: true,
-                child: ProductTile(
-                  key: ValueKey(named.productId),
-                  product: named,
-                  footer: _numbers(named, _branches),
-                  onTap: () => _cover(() => widget.onOpen(named)),
-                ),
               ),
             ),
           if (tiles.isNotEmpty) ...[

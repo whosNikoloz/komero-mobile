@@ -4497,6 +4497,36 @@ abstract class L {
   /// **'Camera'**
   String get scanModeCamera;
 
+  /// No description provided for @cameraDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get cameraDetails;
+
+  /// No description provided for @cameraCountIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get cameraCountIt;
+
+  /// No description provided for @cameraUseIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get cameraUseIt;
+
+  /// No description provided for @cameraNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull down for the next product'**
+  String get cameraNextHint;
+
+  /// No description provided for @cameraNoBranchStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Not at any branch'**
+  String get cameraNoBranchStock;
+
   /// No description provided for @scanOneProduct.
   ///
   /// In en, this message translates to:

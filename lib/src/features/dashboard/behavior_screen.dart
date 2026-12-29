@@ -15,6 +15,7 @@ import 'ai_conversations_screen.dart';
 import 'stats_range.dart';
 import '../../widgets/select.dart';
 import '../../widgets/press.dart';
+import '../../widgets/product_thumb.dart';
 
 /// Everything on this screen is read over the shared period, so each provider
 /// watches the range and nothing has to be invalidated by hand when it moves.
@@ -629,7 +630,12 @@ class _Products extends ConsumerWidget {
       builder: (products) => _Rows([
         for (final p in products)
           _Row(
-            leading: EntityThumb(path: p.image, size: 44, zoomable: true),
+            leading: ProductThumb(
+              productId: p.productId,
+              path: p.image,
+              size: 44,
+              zoomable: true,
+            ),
             label: p.name,
             value: p.views,
             valueSub: l.viewsLabel,

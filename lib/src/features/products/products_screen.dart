@@ -23,6 +23,7 @@ import 'product_edit_screen.dart';
 import 'product_filter_sheet.dart';
 import '../auth/access.dart';
 import '../../widgets/press.dart';
+import '../../widgets/product_thumb.dart';
 
 // autoDispose: the filter holds the previous store's category and brand ids,
 // which mean nothing in the next one. See the note in main.dart.
@@ -179,33 +180,6 @@ final productListProvider =
     AsyncNotifierProvider<ProductsController, List<Product>>(
       ProductsController.new,
     );
-
-/// Thumbnails for the products on the page that have no web image at all:
-/// their first staff-only stock photo, so a warehouse-only product is still
-/// recognisable in the list.
-///
-/// One batched request per page, and only when some product is missing a
-/// cover — which is how the web admin's product list does it too.
-final stockPhotoCoversProvider = FutureProvider.autoDispose<Map<String, String>>(
-  (ref) async {
-    final products = ref.watch(productListProvider).value ?? const [];
-    final missing = [
-      for (final product in products)
-        if ((product.coverImage ?? '').isEmpty) product.id,
-    ];
-
-    if (missing.isEmpty) return const {};
-
-    final byProduct = await ref
-        .watch(stockPhotoRepositoryProvider)
-        .byProducts(missing);
-
-    return {
-      for (final entry in byProduct.entries)
-        if (entry.value.isNotEmpty) entry.key: entry.value.first.url,
-    };
-  },
-);
 
 class ProductsScreen extends ConsumerWidget {
   const ProductsScreen({super.key});
@@ -582,10 +556,9 @@ class _ProductRow extends ConsumerWidget {
             // neither grows a column nor shifts sideways.
             selecting
                 ? _SelectDot(selected: selected)
-                : EntityThumb(
-                    path: (product.coverImage ?? '').isNotEmpty
-                        ? product.coverImage
-                        : ref.watch(stockPhotoCoversProvider).value?[product.id],
+                : ProductThumb(
+                    productId: product.id,
+                    path: product.coverImage,
                     size: 40,
                   ),
             const SizedBox(width: 12),

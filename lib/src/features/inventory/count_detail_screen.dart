@@ -23,6 +23,7 @@ import 'inventory_screen.dart' show locationsProvider, reloadStock;
 import 'product_search_field.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
+import '../../widgets/product_thumb.dart';
 
 enum _LineFilter { all, uncounted, differences }
 
@@ -512,7 +513,11 @@ class _OutsideRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Row(
           children: [
-            EntityThumb(path: product.image, size: 40),
+            ProductThumb(
+              productId: product.productId,
+              path: product.image,
+              size: 40,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -646,7 +651,12 @@ class _CountLineRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
       child: Row(
         children: [
-          EntityThumb(path: line.image, size: 40, zoomable: true),
+          ProductThumb(
+            productId: line.productId,
+            path: line.image,
+            size: 40,
+            zoomable: true,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

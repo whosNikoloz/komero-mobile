@@ -28,6 +28,7 @@ import 'product_stock_sheet.dart';
 import 'stock_filter_sheet.dart';
 import 'transfers_screen.dart';
 import '../auth/access.dart';
+import '../../widgets/product_thumb.dart';
 
 enum StockFilter {
   all(StockStatusFilter.all),
@@ -520,7 +521,12 @@ class _StockRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 10, 8, 10),
         child: Row(
           children: [
-            EntityThumb(path: row.image, size: 44, zoomable: true),
+            ProductThumb(
+              productId: row.productId,
+              path: row.image,
+              size: 44,
+              zoomable: true,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

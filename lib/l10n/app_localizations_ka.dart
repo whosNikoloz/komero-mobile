@@ -2467,6 +2467,21 @@ class LKa extends L {
   String get scanModeCamera => 'კამერა';
 
   @override
+  String get cameraDetails => 'დეტალები';
+
+  @override
+  String get cameraCountIt => 'დათვლა';
+
+  @override
+  String get cameraUseIt => 'არჩევა';
+
+  @override
+  String get cameraNextHint => 'ჩამოწიეთ შემდეგი პროდუქტისთვის';
+
+  @override
+  String get cameraNoBranchStock => 'არცერთ ფილიალში არ არის';
+
+  @override
   String get scanOneProduct => 'ერთი პროდუქტი';
 
   @override

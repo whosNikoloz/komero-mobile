@@ -211,11 +211,15 @@ class EntityThumb extends StatelessWidget {
     this.size = 48,
     this.icon,
     this.zoomable = false,
+    this.onFail,
   });
 
   final String? path;
   final double size;
   final IconData? icon;
+
+  /// Drawn in place of a picture that would not load.
+  final WidgetBuilder? onFail;
 
   /// Tapping opens the picture full screen, instead of whatever the row
   /// around it does. For lists where products are told apart by eye.
@@ -249,11 +253,13 @@ class EntityThumb extends StatelessWidget {
                 // a long list scrolling at frame rate.
                 memCacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
                     .round(),
-                errorWidget: (_, _, _) => Icon(
-                  icon ?? LucideIcons.image_off,
-                  size: size * 0.45,
-                  color: c.textMuted,
-                ),
+                errorWidget: (context, _, _) =>
+                    onFail?.call(context) ??
+                    Icon(
+                      icon ?? LucideIcons.image_off,
+                      size: size * 0.45,
+                      color: c.textMuted,
+                    ),
                 placeholder: (_, _) => const SizedBox.shrink(),
               ),
       ),

@@ -86,9 +86,9 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     final exit = await openCameraSearch(
       context,
       _controller,
-      // Looking up only reads, so nothing has to stop for it. Counting asks
-      // for a number each time.
-      live: !_rapidCount,
+      actionLabel: _rapidCount
+          ? context.l.adjustStock
+          : context.l.cameraDetails,
       onProduct: (found) async {
         await _present(found);
 
@@ -357,8 +357,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                     SegmentedSwitch(
                       labels: [l.addQuantity, l.removeQuantity],
                       selected: _delta == 1 ? 0 : 1,
-                      onSelect: (i) =>
-                          setState(() => _delta = i == 0 ? 1 : -1),
+                      onSelect: (i) => setState(() => _delta = i == 0 ? 1 : -1),
                     ),
                 ],
               ),

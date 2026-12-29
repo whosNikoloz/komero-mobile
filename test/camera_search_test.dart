@@ -267,6 +267,13 @@ void main() {
     await settle(tester);
   }
 
+  /// The button on the sheet a named product comes up on.
+  Future<void> act(WidgetTester tester, String label) async {
+    await tester.ensureVisible(find.text(label).last);
+    await tester.pump();
+    await tap(tester, label);
+  }
+
   /// One camera frame, through the real conversion and its isolate.
   Future<void> frame(WidgetTester tester) async {
     await tester.runAsync(() async {
@@ -477,6 +484,11 @@ void main() {
     await settle(tester);
     await seeDrill(tester);
 
+    // The sheet first, with the camera still on; the button picks it.
+    expect(searched, '');
+    expect(_log.last, 'camera on');
+    await act(tester, 'არჩევა');
+
     expect(searched, 'DR-1');
     expect(find.byType(ProductSearchField), findsOneWidget);
     expect(_log.last, 'camera off');
@@ -489,6 +501,7 @@ void main() {
     await seeDrill(tester);
 
     expect(api.posts, isEmpty);
+    await act(tester, 'დათვლა');
     await tester.enterText(find.byType(TextField), '5');
     await tap(tester, 'დამატება');
     expect(api.bodies.single, {
@@ -515,7 +528,11 @@ void main() {
       ),
     );
     await seeDrill(tester);
-    expect(find.text('DR-1'), findsOneWidget);
+    expect(api.posts, isEmpty);
+
+    await act(tester, 'დამატება');
+    // On the question, and on the sheet under it.
+    expect(find.text('DR-1'), findsWidgets);
     expect(api.posts, isEmpty);
 
     await tap(tester, 'დამატება');

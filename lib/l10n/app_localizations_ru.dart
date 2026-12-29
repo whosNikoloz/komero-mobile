@@ -2489,6 +2489,21 @@ class LRu extends L {
   String get scanModeCamera => 'Камера';
 
   @override
+  String get cameraDetails => 'Подробнее';
+
+  @override
+  String get cameraCountIt => 'Посчитать';
+
+  @override
+  String get cameraUseIt => 'Выбрать';
+
+  @override
+  String get cameraNextHint => 'Потяните вниз для следующего товара';
+
+  @override
+  String get cameraNoBranchStock => 'Нет ни в одном филиале';
+
+  @override
   String get scanOneProduct => 'Один товар';
 
   @override

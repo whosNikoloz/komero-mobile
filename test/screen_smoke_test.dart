@@ -219,7 +219,6 @@ void main() {
       ProviderScope(
         overrides: [
           meProvider.overrideWith((ref) => Stream.value(_me)),
-          stockPhotoCoversProvider.overrideWith((ref) async => const {}),
           productListProvider.overrideWith(() => _FakeProducts([
                 for (final id in ['p1', 'p2'])
                   Product(

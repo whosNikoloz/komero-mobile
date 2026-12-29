@@ -20,6 +20,7 @@ import '../../widgets/sheet.dart';
 import 'orders_screen.dart' show ordersProvider;
 import '../../widgets/select.dart';
 import '../auth/access.dart';
+import '../../widgets/product_thumb.dart';
 
 final orderDetailProvider = FutureProvider.family<OrderDetail, String>(
   (ref, id) => ref.watch(orderRepositoryProvider).byId(id),
@@ -244,7 +245,8 @@ class _OrderBody extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    EntityThumb(
+                    ProductThumb(
+                      productId: order.orderItems[i].productId,
                       path: order.orderItems[i].image,
                       size: 56,
                       zoomable: true,

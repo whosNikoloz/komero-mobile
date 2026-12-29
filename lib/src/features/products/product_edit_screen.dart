@@ -22,11 +22,12 @@ import '../../widgets/pull_to_preview.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/rich_editor.dart';
 import '../../widgets/sheet.dart';
-import 'products_screen.dart' show productListProvider, stockPhotoCoversProvider;
+import 'products_screen.dart' show productListProvider;
 import '../../widgets/select.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
 import '../../widgets/press.dart';
+import '../../widgets/product_thumb.dart';
 
 final _productProvider = FutureProvider.family<Product, String>(
   (ref, id) => ref.watch(productRepositoryProvider).byId(id),
@@ -573,7 +574,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       setState(() => _stockPhotos = photos);
 
       // The list's thumbnail falls back to the first stock photo.
-      ref.invalidate(stockPhotoCoversProvider);
+      if (widget.existing?.id case final id?) {
+        ref.read(stockCoverLoaderProvider).forget(id);
+      }
 
       messenger.showSnackBar(SnackBar(content: Text(message)));
     } on ApiException catch (e) {

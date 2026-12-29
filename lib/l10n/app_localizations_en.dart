@@ -2474,6 +2474,21 @@ class LEn extends L {
   String get scanModeCamera => 'Camera';
 
   @override
+  String get cameraDetails => 'Details';
+
+  @override
+  String get cameraCountIt => 'Count';
+
+  @override
+  String get cameraUseIt => 'Select';
+
+  @override
+  String get cameraNextHint => 'Pull down for the next product';
+
+  @override
+  String get cameraNoBranchStock => 'Not at any branch';
+
+  @override
   String get scanOneProduct => 'One product';
 
   @override

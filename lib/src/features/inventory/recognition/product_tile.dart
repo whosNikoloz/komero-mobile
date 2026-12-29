@@ -49,7 +49,9 @@ class ProductTile extends StatelessWidget {
             child: Row(
               children: [
                 EntityThumb(
-                  path: product.stockPhotos.firstOrNull ?? product.coverImage,
+                  path: (product.coverImage ?? '').isNotEmpty
+                      ? product.coverImage
+                      : product.stockPhotos.firstOrNull,
                   size: 44,
                 ),
                 const SizedBox(width: 10),

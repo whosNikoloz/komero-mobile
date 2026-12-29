@@ -29,6 +29,7 @@ import 'stock_filter_sheet.dart';
 import 'transfer_scan_screen.dart';
 import '../../widgets/press.dart';
 import 'transfers_screen.dart' show TransferStatusDot;
+import '../../widgets/product_thumb.dart';
 
 /// One transfer: the receiver orders, the sender collects, the receiver counts
 /// what arrived.
@@ -1505,7 +1506,12 @@ class _LineRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            EntityThumb(path: line.image, size: 44, zoomable: true),
+            ProductThumb(
+              productId: line.productId,
+              path: line.image,
+              size: 44,
+              zoomable: true,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(

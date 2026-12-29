@@ -93,6 +93,9 @@ class _Api extends KomeroApi {
     Map<String, dynamic>? query,
     Map<String, String>? headers,
   }) async {
+    // Thumbnails of products without a web image; not a scan.
+    if (path.startsWith('product-stock-photos')) return <String, dynamic>{} as T;
+
     if (scansLeft == 0) throw ApiException(0, 'no signal');
     if (scansLeft != null) scansLeft = scansLeft! - 1;
 
