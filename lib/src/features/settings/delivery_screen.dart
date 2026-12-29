@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -48,7 +49,7 @@ class DeliveryScreen extends ConsumerWidget {
             if (items.isEmpty) {
               return EmptyState(
                 message: l.noDeliveryZones,
-                icon: Icons.map_outlined,
+                icon: LucideIcons.map,
               );
             }
 

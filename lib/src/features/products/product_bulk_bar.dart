@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path_provider/path_provider.dart';
@@ -26,6 +27,10 @@ import '../dashboard/sales_export.dart' show escapeCsvField;
 final productSelectionProvider =
     StateProvider.autoDispose<Map<String, Product>>((_) => const {});
 
+/// Selecting was switched on with the button above the list, so it lasts with
+/// nothing ticked too. A long press needs no mode: it ticks a product.
+final productSelectingProvider = StateProvider.autoDispose<bool>((_) => false);
+
 extension ProductSelection on WidgetRef {
   void toggleProduct(Product product) {
     final next = {...read(productSelectionProvider)};
@@ -35,8 +40,10 @@ extension ProductSelection on WidgetRef {
     read(productSelectionProvider.notifier).state = next;
   }
 
-  void clearProductSelection() =>
-      read(productSelectionProvider.notifier).state = const {};
+  void clearProductSelection() {
+    read(productSelectionProvider.notifier).state = const {};
+    read(productSelectingProvider.notifier).state = false;
+  }
 }
 
 /// The floating selection bar, the phone's version of the web admin's bulk
@@ -150,7 +157,7 @@ class _ProductBulkBarState extends ConsumerState<ProductBulkBar> {
       builder: (sheet) => Column(
         children: [
           ListTile(
-            leading: const Icon(Icons.drive_file_move_outlined),
+            leading: const Icon(LucideIcons.folder_input),
             title: Text(l.bulkChangeCategory),
             onTap: () {
               Navigator.of(sheet).pop();
@@ -158,7 +165,7 @@ class _ProductBulkBarState extends ConsumerState<ProductBulkBar> {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.sell_outlined),
+            leading: const Icon(LucideIcons.tag),
             title: Text(l.bulkChangePrice),
             onTap: () {
               Navigator.of(sheet).pop();
@@ -166,7 +173,7 @@ class _ProductBulkBarState extends ConsumerState<ProductBulkBar> {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.ios_share),
+            leading: const Icon(LucideIcons.share),
             title: Text(l.exportCsv),
             onTap: () {
               Navigator.of(sheet).pop();
@@ -202,7 +209,7 @@ class _ProductBulkBarState extends ConsumerState<ProductBulkBar> {
           child: Row(
             children: [
               _BarIcon(
-                icon: Icons.close,
+                icon: LucideIcons.x,
                 label: l.clearAll,
                 busy: _busy,
                 onTap: ref.clearProductSelection,
@@ -233,19 +240,19 @@ class _ProductBulkBarState extends ConsumerState<ProductBulkBar> {
                 )
               else ...[
                 _BarIcon(
-                  icon: Icons.visibility_outlined,
+                  icon: LucideIcons.eye,
                   label: l.bulkShow,
                   busy: _busy,
                   onTap: () => _run(BulkProductChange.visibility(true)),
                 ),
                 _BarIcon(
-                  icon: Icons.visibility_off_outlined,
+                  icon: LucideIcons.eye_off,
                   label: l.bulkHide,
                   busy: _busy,
                   onTap: () => _run(BulkProductChange.visibility(false)),
                 ),
                 _BarIcon(
-                  icon: Icons.more_horiz,
+                  icon: LucideIcons.ellipsis,
                   label: l.bulkMoreActions,
                   busy: _busy,
                   onTap: _more,

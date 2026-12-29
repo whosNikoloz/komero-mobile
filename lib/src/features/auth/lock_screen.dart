@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_lock.dart';
@@ -139,7 +140,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             // Disabled while the system sheet is up, so a second tap does
             // not stack a second prompt behind the first.
             onPressed: _asking ? null : _ask,
-            icon: Icon(Icons.face_rounded, size: 30, color: c.text),
+            icon: Icon(LucideIcons.scan_face, size: 30, color: c.text),
             tooltip: l.unlock,
           )
         : null;
@@ -157,7 +158,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             child: CircularProgressIndicator(strokeWidth: 2, color: c.textMuted),
           )
         else
-          Icon(Icons.lock_rounded, size: 15, color: c.textMuted),
+          Icon(LucideIcons.lock, size: 15, color: c.textMuted),
         const SizedBox(width: 7),
         Text(
           _asking
@@ -204,7 +205,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   const SizedBox(height: 28),
                   FilledButton.icon(
                     onPressed: _ask,
-                    icon: const Icon(Icons.fingerprint_rounded, size: 20),
+                    icon: const Icon(LucideIcons.fingerprint_pattern, size: 20),
                     label: Text(l.unlock),
                   ),
                 ],

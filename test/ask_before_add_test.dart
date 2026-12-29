@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -299,7 +300,7 @@ void main() {
     await _open(tester, api, const CountDetailScreen(countId: 'c1'));
 
     // Typed, not saved.
-    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.tap(find.byIcon(LucideIcons.plus));
     await _settle(tester);
 
     await tester.enterText(find.byType(TextField), 'p');

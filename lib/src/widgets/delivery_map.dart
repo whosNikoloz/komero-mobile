@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -58,7 +59,7 @@ class DeliveryMap extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.location_off_outlined, size: 26, color: c.textDisabled),
+                        Icon(LucideIcons.map_pin_off, size: 26, color: c.textDisabled),
                         const SizedBox(height: 8),
                         Text(
                           l.noMapPin,
@@ -74,7 +75,7 @@ class DeliveryMap extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.place_outlined, size: 18, color: c.textMuted),
+                      Icon(LucideIcons.map_pin, size: 18, color: c.textMuted),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -99,7 +100,7 @@ class DeliveryMap extends StatelessWidget {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => _openMaps(context),
-                icon: const Icon(Icons.navigation_outlined, size: 20),
+                icon: const Icon(LucideIcons.navigation, size: 20),
                 label: Text(l.openInMaps),
               ),
             ),
@@ -107,7 +108,7 @@ class DeliveryMap extends StatelessWidget {
               const SizedBox(width: 10),
               OutlinedButton(
                 onPressed: () => _copyCoordinates(context),
-                child: const Icon(Icons.copy_outlined, size: 20),
+                child: const Icon(LucideIcons.copy, size: 20),
               ),
             ],
           ],
@@ -189,7 +190,7 @@ class _Map extends StatelessWidget {
               width: 40,
               height: 40,
               alignment: Alignment.topCenter,
-              child: Icon(Icons.location_on, size: 40, color: c.error),
+              child: Icon(LucideIcons.map_pin, size: 40, color: c.error),
             ),
           ],
         ),

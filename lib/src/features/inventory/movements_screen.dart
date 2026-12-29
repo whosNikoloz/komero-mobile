@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -119,7 +120,7 @@ class _MovementsScreenState extends ConsumerState<MovementsScreen> {
                   )
                   .last,
               emptyMessage: l.movementsEmpty,
-              emptyIcon: Icons.history,
+              emptyIcon: LucideIcons.arrow_down_up,
               separator: (context) => Divider(
                 height: 1,
                 thickness: 1,
@@ -152,7 +153,7 @@ class _ReasonPicker extends StatelessWidget {
 
     return SelectPill<StockMovementReason?>(
       title: l.reasonFilter,
-      icon: Icons.filter_list_rounded,
+      icon: LucideIcons.list_filter,
       value: reason,
       expand: true,
       options: [

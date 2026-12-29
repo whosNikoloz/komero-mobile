@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -112,11 +113,11 @@ enum InventorySection {
       (this == InventorySection.transfers && me.can(Perm.inventoryView));
 
   IconData get icon => switch (this) {
-    InventorySection.balances => Icons.inventory_2_outlined,
-    InventorySection.movements => Icons.history,
-    InventorySection.transfers => Icons.swap_horiz,
-    InventorySection.counts => Icons.fact_check_outlined,
-    InventorySection.branches => Icons.warehouse_outlined,
+    InventorySection.balances => LucideIcons.package,
+    InventorySection.movements => LucideIcons.arrow_down_up,
+    InventorySection.transfers => LucideIcons.truck,
+    InventorySection.counts => LucideIcons.clipboard_list,
+    InventorySection.branches => LucideIcons.warehouse,
   };
 }
 
@@ -231,7 +232,7 @@ class _SwitcherRow extends StatelessWidget {
             ),
           ),
         ),
-        if (selected) Icon(Icons.check, size: 16, color: c.primary),
+        if (selected) Icon(LucideIcons.check, size: 16, color: c.primary),
       ],
     );
   }
@@ -327,7 +328,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               context,
             ).push(MaterialPageRoute(builder: (_) => const CountsScreen()));
           },
-          icon: const Icon(Icons.fact_check_outlined),
+          icon: const Icon(LucideIcons.clipboard_list),
         ),
         // Gone while the filter is one the export cannot repeat: a file with
         // more in it than the list shows is worse than no button.
@@ -353,7 +354,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               context,
             ).push(MaterialPageRoute(builder: (_) => const TransfersScreen()));
           },
-          icon: const Icon(Icons.swap_horiz),
+          icon: const Icon(LucideIcons.truck),
         ),
         const SizedBox(width: 4),
       ],
@@ -381,7 +382,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     label: Text('${detail.activeCount}'),
                     backgroundColor: context.c.primary,
                     textColor: context.c.primaryForeground,
-                    child: const Icon(Icons.tune),
+                    child: const Icon(LucideIcons.sliders_horizontal),
                   ),
                 ),
               ],
@@ -439,7 +440,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 ),
               ),
               emptyMessage: l.noResults,
-              emptyIcon: Icons.inventory_2_outlined,
+              emptyIcon: LucideIcons.package,
               separator: (context) => Divider(
                 height: 1,
                 thickness: 1,
@@ -592,7 +593,7 @@ class _StockRow extends StatelessWidget {
                 ),
               ],
             ),
-            Icon(Icons.chevron_right, size: 18, color: c.textDisabled),
+            Icon(LucideIcons.chevron_right, size: 18, color: c.textDisabled),
           ],
         ),
       ),

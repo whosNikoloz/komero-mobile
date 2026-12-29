@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
+import '../../models/inventory.dart';
+import 'recognition/camera_search_screen.dart';
 
 /// The search box of every product list: type, or point the camera at the
 /// product. A scan fills the box, so the list below answers it like any other
@@ -61,7 +64,7 @@ class _ProductSearchFieldState extends State<ProductSearchField> {
       onChanged: widget.onChanged,
       decoration: InputDecoration(
         hintText: l.search,
-        prefixIcon: const Icon(Icons.search),
+        prefixIcon: const Icon(LucideIcons.search),
         isDense: true,
         suffixIcon: Row(
           mainAxisSize: MainAxisSize.min,
@@ -80,13 +83,13 @@ class _ProductSearchFieldState extends State<ProductSearchField> {
                     : IconButton(
                         tooltip: l.clearRecent,
                         onPressed: () => _set(''),
-                        icon: const Icon(Icons.cancel, size: 18),
+                        icon: const Icon(LucideIcons.circle_x, size: 18),
                       ),
               ),
             IconButton(
               tooltip: l.scanBarcode,
               onPressed: _scan,
-              icon: const Icon(Icons.photo_camera_outlined),
+              icon: const Icon(LucideIcons.camera),
             ),
           ],
         ),
@@ -113,6 +116,31 @@ class _ScanToSearchScreenState extends ConsumerState<_ScanToSearchScreen> {
   );
   bool _found = false;
 
+  /// Looking with the camera instead.
+  bool _away = false;
+
+  /// A picture the camera could not name, kept for the barcode that will.
+  Uint8List? _unnamed;
+
+  Future<void> _openCamera() async {
+    if (_found || _away) return;
+
+    _away = true;
+
+    final exit = await openCameraSearch(context, _controller);
+
+    _away = false;
+    _unnamed = exit?.unnamed;
+
+    if (exit?.product case final product? when mounted) {
+      Navigator.of(context).pop(_term(product));
+    }
+  }
+
+  /// The lists search by name and SKU.
+  static String _term(BarcodeLookup product) =>
+      product.sku.isNotEmpty ? product.sku : product.name;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -122,7 +150,7 @@ class _ScanToSearchScreenState extends ConsumerState<_ScanToSearchScreen> {
   Future<void> _onDetect(BarcodeCapture capture) async {
     final code = capture.barcodes.firstOrNull?.rawValue;
 
-    if (code == null || code.isEmpty || _found) return;
+    if (code == null || code.isEmpty || _found || _away) return;
 
     setState(() => _found = true);
     HapticFeedback.mediumImpact();
@@ -135,6 +163,12 @@ class _ScanToSearchScreenState extends ConsumerState<_ScanToSearchScreen> {
       final product = await ref.read(barcodeRepositoryProvider).lookup(code);
 
       if (product.sku.isNotEmpty) term = product.sku;
+
+      if (_unnamed case final picture? when mounted) {
+        await _controller.stop();
+
+        if (mounted) await offerView(context, ref, product, picture);
+      }
     } catch (_) {}
 
     if (mounted) Navigator.of(context).pop(term);
@@ -154,7 +188,7 @@ class _ScanToSearchScreenState extends ConsumerState<_ScanToSearchScreen> {
         actions: [
           IconButton(
             onPressed: () => _controller.toggleTorch(),
-            icon: const Icon(Icons.flashlight_on_outlined),
+            icon: const Icon(LucideIcons.flashlight),
           ),
         ],
       ),
@@ -199,6 +233,15 @@ class _ScanToSearchScreenState extends ConsumerState<_ScanToSearchScreen> {
                 l.scanToFind,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white, fontSize: 15),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SafeArea(
+              child: CameraModeSwitch(
+                onCamera: _openCamera,
+                padding: const EdgeInsets.all(16),
               ),
             ),
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -43,7 +44,7 @@ class LocationChip extends ConsumerWidget {
       padding: const EdgeInsets.only(left: 8),
       child: SelectPill<String?>(
         title: l.location,
-        icon: Icons.warehouse_outlined,
+        icon: LucideIcons.warehouse,
         // The name only when one is picked: "every branch" is the resting
         // state and says nothing worth the width.
         showLabel: false,
@@ -55,17 +56,17 @@ class LocationChip extends ConsumerWidget {
             SelectOption(
               value: null,
               label: l.allLocations,
-              icon: Icons.all_inbox_outlined,
+              icon: LucideIcons.boxes,
             ),
           for (final loc in locations)
             SelectOption(
               value: loc.id,
               label: loc.name,
               icon: loc.kind == StockLocationKind.store
-                  ? Icons.storefront_outlined
-                  : Icons.warehouse_outlined,
+                  ? LucideIcons.store
+                  : LucideIcons.warehouse,
               trailing: loc.isWebSource
-                  ? Icon(Icons.language, size: 14, color: c.textMuted)
+                  ? Icon(LucideIcons.globe, size: 14, color: c.textMuted)
                   : null,
             ),
         ],

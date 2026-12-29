@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:komero_mobile/l10n/app_localizations.dart';
@@ -35,8 +36,8 @@ void main() {
 
     await pumpError(tester, ApiException(0, 'Network error'));
 
-    expect(find.byIcon(Icons.wifi_off_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
+    expect(find.byIcon(LucideIcons.wifi_off), findsOneWidget);
+    expect(find.byIcon(LucideIcons.circle_exclamation_point), findsNothing);
     // The client's own "Network error" never reaches the operator.
     expect(find.text(l.noConnection), findsOneWidget);
   });
@@ -49,7 +50,7 @@ void main() {
       ApiException(403, 'Forbidden', errorCode: 'permission_denied'),
     );
 
-    expect(find.byIcon(Icons.no_accounts_outlined), findsOneWidget);
+    expect(find.byIcon(LucideIcons.user_x), findsOneWidget);
     expect(find.text(l.permissionDenied), findsOneWidget);
   });
 
@@ -58,7 +59,7 @@ void main() {
   ) async {
     await pumpError(tester, ApiException(404, 'That location holds no stock.'));
 
-    expect(find.byIcon(Icons.search_off_rounded), findsOneWidget);
+    expect(find.byIcon(LucideIcons.search_x), findsOneWidget);
     expect(find.text('That location holds no stock.'), findsOneWidget);
   });
 
@@ -68,7 +69,7 @@ void main() {
 
     await pumpError(tester, ApiException(500, 'ConnectionString error'));
 
-    expect(find.byIcon(Icons.cloud_off_rounded), findsOneWidget);
+    expect(find.byIcon(LucideIcons.cloud_off), findsOneWidget);
     expect(find.text(l.serverProblem), findsOneWidget);
     // A stack-trace-flavoured backend message is not shown to a shop floor.
     expect(find.textContaining('ConnectionString'), findsNothing);
@@ -77,7 +78,7 @@ void main() {
   testWidgets('anything else is still the plain error', (tester) async {
     await pumpError(tester, ApiException(422, 'Quantity must be positive'));
 
-    expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+    expect(find.byIcon(LucideIcons.circle_exclamation_point), findsOneWidget);
     expect(find.text('Quantity must be positive'), findsOneWidget);
   });
 }

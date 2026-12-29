@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -9,7 +10,9 @@ import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
 import '../../models/inventory.dart';
 import '../../widgets/common.dart';
+import '../../widgets/sheet.dart';
 import 'add_unlisted.dart';
+import 'recognition/camera_search_screen.dart';
 import 'scan_pane.dart';
 
 /// Collecting or counting a transfer with the camera. One scan is one unit,
@@ -61,7 +64,60 @@ class _TransferScanScreenState extends ConsumerState<TransferScanScreen> {
     super.dispose();
   }
 
+  /// Looking with the camera instead: the barcode scanner stays off.
+  bool _away = false;
+
+  Future<void> _openCamera() async {
+    if (_away) return;
+
+    _away = true;
+    // A question about the last scan has the camera to itself first.
+    await _sending;
+
+    if (mounted && !_over) {
+      await openCameraSearch(context, _controller, onProduct: _addSeen);
+    }
+
+    _away = false;
+  }
+
+  /// A product the camera named. A barcode is certain and counts at once; this
+  /// is only likely, so it asks. Answers what to say over the camera, which
+  /// hides the list.
+  Future<String?> _addSeen(BarcodeLookup product) async {
+    final code = product.code;
+
+    if (code == null) return context.l.productHasNoCode;
+
+    final yes = await confirmSheet(
+      context,
+      title: product.name,
+      message: [code, ...product.variant].join('  ·  '),
+      confirmLabel: context.l.addQuantity,
+    );
+
+    if (!yes || !mounted) return null;
+
+    _names[product.productId] = product.name;
+
+    final before = _scans.length;
+
+    setState(() {
+      _error = null;
+      _waiting++;
+    });
+    await (_sending = _sending.then((_) => _send(code)));
+
+    if (_error != null || _scans.length == before) return _error;
+
+    final scan = _scans.first;
+
+    return '${scan.name}: ${scan.total ?? '+1'}';
+  }
+
   void _onDetect(BarcodeCapture capture) {
+    if (_away) return;
+
     final now = DateTime.now();
 
     for (final barcode in capture.barcodes) {
@@ -79,7 +135,7 @@ class _TransferScanScreenState extends ConsumerState<TransferScanScreen> {
   /// afterwards is not one more unit.
   Future<bool> _ask(UnlistedProduct product, String code) async {
     HapticFeedback.heavyImpact();
-    await _controller.stop();
+    if (!_away) await _controller.stop();
 
     if (!mounted) return false;
 
@@ -91,7 +147,7 @@ class _TransferScanScreenState extends ConsumerState<TransferScanScreen> {
       confirmLabel: l.transferAdd,
     );
 
-    if (mounted) {
+    if (mounted && !_away) {
       await _controller.start();
       _gate.accepts(code, DateTime.now());
     }
@@ -143,7 +199,13 @@ class _TransferScanScreenState extends ConsumerState<TransferScanScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(reason)));
-        Navigator.of(context).pop();
+
+        // The camera may be open on top of this one.
+        final here = ModalRoute.of(context);
+
+        Navigator.of(context)
+          ..popUntil((route) => route == here || route.isFirst)
+          ..pop();
 
         return;
       }
@@ -195,7 +257,7 @@ class _TransferScanScreenState extends ConsumerState<TransferScanScreen> {
           actions: [
             IconButton(
               onPressed: () => _controller.toggleTorch(),
-              icon: const Icon(Icons.flashlight_on_outlined),
+              icon: const Icon(LucideIcons.flashlight),
             ),
           ],
         ),
@@ -207,11 +269,15 @@ class _TransferScanScreenState extends ConsumerState<TransferScanScreen> {
               busy: _waiting > 0,
               error: _error,
             ),
+            CameraModeSwitch(
+              onCamera: _openCamera,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            ),
             Expanded(
               child: _scans.isEmpty
                   ? EmptyState(
                       message: l.stocktakeStart,
-                      icon: Icons.qr_code_scanner_rounded,
+                      icon: LucideIcons.scan_barcode,
                     )
                   : ListView.separated(
                       itemCount: _scans.length,

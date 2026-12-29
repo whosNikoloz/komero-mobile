@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart' show MultipartFile;
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -88,7 +89,7 @@ Future<void> showProductStockSheet(
               ),
             );
           },
-          icon: const Icon(Icons.history, size: 18),
+          icon: const Icon(LucideIcons.arrow_down_up, size: 18),
           label: Text(context.l.invMovements),
         ),
       ),
@@ -206,13 +207,13 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
       builder: (sheetContext) => Column(
         children: [
           ListTile(
-            leading: const Icon(Icons.inventory_2_outlined),
+            leading: const Icon(LucideIcons.package),
             title: Text(l.stockPhoto),
             subtitle: Text(l.stockPhotoHint),
             onTap: () => Navigator.of(sheetContext).pop(true),
           ),
           ListTile(
-            leading: const Icon(Icons.storefront_outlined),
+            leading: const Icon(LucideIcons.store),
             title: Text(l.shopPhoto),
             subtitle: Text(l.shopPhotoHint),
             onTap: () => Navigator.of(sheetContext).pop(false),
@@ -229,12 +230,12 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
       builder: (sheetContext) => Column(
         children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const Icon(LucideIcons.camera),
             title: Text(l.takePhoto),
             onTap: () => Navigator.of(sheetContext).pop(true),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const Icon(LucideIcons.images),
             title: Text(l.chooseFromLibrary),
             onTap: () => Navigator.of(sheetContext).pop(false),
           ),
@@ -472,7 +473,7 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                   child: OutlinedButton.icon(
                     onPressed: _uploading ? null : _addPhoto,
                     style: _compact,
-                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                    icon: const Icon(LucideIcons.image_plus, size: 18),
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(l.photos, semanticsLabel: l.addPhoto),
@@ -484,7 +485,7 @@ class _ProductStockSheetState extends ConsumerState<_ProductStockSheet> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _edit,
-                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    icon: const Icon(LucideIcons.pencil, size: 18),
                     style: _compact,
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -612,7 +613,7 @@ class _BranchRow extends StatelessWidget {
             if (onAdjust != null)
               Padding(
                 padding: const EdgeInsets.only(left: 6),
-                child: Icon(Icons.edit_outlined, size: 16, color: c.textMuted),
+                child: Icon(LucideIcons.pencil, size: 16, color: c.textMuted),
               ),
           ],
         ),

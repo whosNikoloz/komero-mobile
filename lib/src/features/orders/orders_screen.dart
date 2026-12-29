@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -104,7 +105,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             label: Text('${filter.activeCount}'),
             backgroundColor: context.c.primary,
             textColor: context.c.primaryForeground,
-            child: const Icon(Icons.tune),
+            child: const Icon(LucideIcons.sliders_horizontal),
           ),
         ),
         const SizedBox(width: 8),
@@ -136,7 +137,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
               return EmptyState(
                 message: l.noResults,
-                icon: Icons.receipt_long_outlined,
+                icon: LucideIcons.receipt_text,
               );
             }
 
@@ -250,7 +251,7 @@ class _OrderRow extends StatelessWidget {
                       // operator has to know before opening it.
                       if (order.hasPreOrder) ...[
                         const SizedBox(width: 8),
-                        Icon(Icons.schedule, size: 12, color: c.warning),
+                        Icon(LucideIcons.clock, size: 12, color: c.warning),
                         const SizedBox(width: 3),
                         Text(
                           l.preOrder,

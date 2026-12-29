@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -221,10 +222,9 @@ class ProductsScreen extends ConsumerWidget {
     final filter = ref.watch(productFilterProvider);
     final canCreate = ref.allowed(Perm.productsCreate);
     final selection = ref.watch(productSelectionProvider);
-    // Selection mode is simply "something is ticked" — there is no mode to
-    // enter and leave, the way the web admin's checkbox column has none
-    // either. A long press starts it, Clear ends it.
-    final selecting = selection.isNotEmpty;
+    // Started by the button above, or by a long press on a row; Clear ends it.
+    final selecting =
+        ref.watch(productSelectingProvider) || selection.isNotEmpty;
 
     return AppScaffold(
       title: selecting ? l.bulkSelected(selection.length) : l.navProducts,
@@ -251,9 +251,27 @@ class ProductsScreen extends ConsumerWidget {
                       ? const {}
                       : {for (final p in all) p.id: p};
                 },
-                icon: Icon(allPicked ? Icons.deselect : Icons.select_all),
+                icon: Icon(allPicked ? LucideIcons.list_x : LucideIcons.check_check),
               );
             },
+          ),
+        // The bar over the list has its own way out once something is ticked.
+        if (selecting && selection.isEmpty)
+          IconButton(
+            tooltip: l.close,
+            onPressed: ref.clearProductSelection,
+            icon: const Icon(LucideIcons.x),
+          ),
+        if (!selecting &&
+            ref.allowed(Perm.productsBulk) &&
+            (products.value ?? const []).isNotEmpty)
+          IconButton(
+            tooltip: l.selectProducts,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              ref.read(productSelectingProvider.notifier).state = true;
+            },
+            icon: const Icon(LucideIcons.list_checks),
           ),
         if (canCreate && !selecting)
           IconButton(
@@ -264,7 +282,7 @@ class ProductsScreen extends ConsumerWidget {
                 MaterialPageRoute(builder: (_) => const ProductEditScreen()),
               );
             },
-            icon: const Icon(Icons.add),
+            icon: const Icon(LucideIcons.plus),
           ),
         _FilterAction(filter: filter),
         const SizedBox(width: 4),
@@ -321,7 +339,7 @@ class ProductsScreen extends ConsumerWidget {
 
                         return EmptyState(
                           message: l.noResults,
-                          icon: Icons.inventory_2_outlined,
+                          icon: LucideIcons.package,
                           action: canCreate && !isSearching
                               ? FilledButton.icon(
                                   onPressed: () => Navigator.of(context).push(
@@ -329,7 +347,7 @@ class ProductsScreen extends ConsumerWidget {
                                       builder: (_) => const ProductEditScreen(),
                                     ),
                                   ),
-                                  icon: const Icon(Icons.add, size: 18),
+                                  icon: const Icon(LucideIcons.plus, size: 18),
                                   label: Text(l.addProduct),
                                 )
                               : null,
@@ -439,7 +457,7 @@ class _Pager extends StatelessWidget {
           IconButton(
             onPressed: busy || !hasPrevious ? null : onPrevious,
             tooltip: l.previousPage,
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(LucideIcons.chevron_left),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -464,7 +482,7 @@ class _Pager extends StatelessWidget {
           IconButton(
             onPressed: busy || !hasNext ? null : onNext,
             tooltip: l.nextPage,
-            icon: const Icon(Icons.chevron_right),
+            icon: const Icon(LucideIcons.chevron_right),
           ),
         ],
       ),
@@ -547,8 +565,8 @@ class _ProductRow extends ConsumerWidget {
                 builder: (_) => ProductEditScreen(productId: product.id),
               ),
             ),
-      // A long press starts a selection, the way it does in a photo gallery —
-      // no mode to switch into first.
+      // A long press starts a selection too, the way it does in a photo
+      // gallery — no mode to switch into first.
       onLongPress: canSelect
           ? () {
               HapticFeedback.selectionClick();
@@ -690,7 +708,7 @@ class _SelectDot extends StatelessWidget {
         ),
       ),
       child: Icon(
-        Icons.check_rounded,
+        LucideIcons.check,
         size: 20,
         color: selected ? c.primaryForeground : c.textDisabled,
       ),
@@ -760,7 +778,7 @@ class _FilterAction extends ConsumerWidget {
         label: Text('$count'),
         backgroundColor: c.primary,
         textColor: c.primaryForeground,
-        child: const Icon(Icons.tune),
+        child: const Icon(LucideIcons.sliders_horizontal),
       ),
     );
   }
@@ -806,7 +824,7 @@ Future<void> showCatalogSwitcher(BuildContext titleContext) async {
         enabled: false,
         height: 44,
         child: _MenuRow(
-          icon: Icons.inventory_2_outlined,
+          icon: LucideIcons.package,
           label: l.navProducts,
           selected: true,
         ),
@@ -858,7 +876,7 @@ class _MenuRow extends StatelessWidget {
             ),
           ),
         ),
-        if (selected) Icon(Icons.check_rounded, size: 18, color: c.primary),
+        if (selected) Icon(LucideIcons.check, size: 18, color: c.primary),
       ],
     );
   }

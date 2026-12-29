@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -70,7 +71,7 @@ class _AiConversationsScreenState extends ConsumerState<AiConversationsScreen> {
               controller: _text,
               onChanged: _typed,
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search, size: 20),
+                prefixIcon: const Icon(LucideIcons.search, size: 20),
                 hintText: l.aiConvSearch,
                 isDense: true,
               ),
@@ -110,7 +111,7 @@ class _AiConversationsScreenState extends ConsumerState<AiConversationsScreen> {
                     page: page,
                   ),
               emptyMessage: l.aiConvEmpty,
-              emptyIcon: Icons.forum_outlined,
+              emptyIcon: LucideIcons.messages_square,
               countLabel: l.aiConvCount,
               separator: (_) => Divider(height: 1, indent: 20, color: c.border),
               itemBuilder: (_, chat) => _ChatTile(chat),
@@ -182,7 +183,7 @@ class _ChatTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(Icons.chevron_right_rounded, size: 20, color: c.textDisabled),
+            Icon(LucideIcons.chevron_right, size: 20, color: c.textDisabled),
           ],
         ),
       ),
@@ -250,7 +251,7 @@ class _AiConversationScreenState extends ConsumerState<AiConversationScreen> {
               foregroundColor: c.primary,
               shape: const CircleBorder(),
               onPressed: _toEnd,
-              child: const Icon(Icons.arrow_downward_rounded),
+              child: const Icon(LucideIcons.arrow_down),
             )
           : null,
       body: AsyncView(
@@ -440,7 +441,7 @@ class _ProductLine extends StatelessWidget {
             ),
             if (name != null)
               Icon(
-                Icons.chevron_right_rounded,
+                LucideIcons.chevron_right,
                 size: 20,
                 color: c.textDisabled,
               ),

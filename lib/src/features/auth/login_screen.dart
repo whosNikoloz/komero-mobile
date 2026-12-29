@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -139,7 +140,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           for (final store in stores)
             ListTile(
               leading: Icon(
-                Icons.storefront_rounded,
+                LucideIcons.store,
                 color: context.c.textMuted,
               ),
               title: Text(store.displayName),
@@ -205,7 +206,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         if (Navigator.of(context).canPop())
                           IconButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            icon: const Icon(Icons.arrow_back),
+                            icon: const Icon(LucideIcons.arrow_left),
                           )
                         else
                           const KomeroLogo(size: 52),
@@ -235,7 +236,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
                         labelText: l.email,
-                        prefixIcon: const Icon(Icons.alternate_email),
+                        prefixIcon: const Icon(LucideIcons.at_sign),
                       ),
                       validator: (v) =>
                           (v == null || !v.contains('@')) ? l.enterEmail : null,
@@ -248,13 +249,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onFieldSubmitted: (_) => _busy ? null : _submit(),
                       decoration: InputDecoration(
                         labelText: l.password,
-                        prefixIcon: const Icon(Icons.lock_outline),
+                        prefixIcon: const Icon(LucideIcons.lock),
                         suffixIcon: IconButton(
                           onPressed: () => setState(() => _obscure = !_obscure),
                           icon: Icon(
                             _obscure
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+                                ? LucideIcons.eye
+                                : LucideIcons.eye_off,
                           ),
                         ),
                       ),
@@ -285,7 +286,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.error_outline, size: 18, color: c.error),
+                            Icon(LucideIcons.circle_exclamation_point, size: 18, color: c.error),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(

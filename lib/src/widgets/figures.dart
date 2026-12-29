@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../core/theme/tokens.dart';
 import 'common.dart';
@@ -216,7 +217,7 @@ class PageSection extends StatelessWidget {
           ),
         ),
         if (onOpen != null)
-          Icon(Icons.chevron_right, size: 24, color: c.textMuted),
+          Icon(LucideIcons.chevron_right, size: 24, color: c.textMuted),
       ],
     );
 

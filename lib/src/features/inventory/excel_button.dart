@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -96,7 +97,7 @@ class _InventoryExcelButtonState extends ConsumerState<InventoryExcelButton> {
           SelectOption(
             value: template,
             label: template.name,
-            icon: Icons.table_chart_outlined,
+            icon: LucideIcons.file_spreadsheet,
           ),
       ],
     );
@@ -138,7 +139,7 @@ class _InventoryExcelButtonState extends ConsumerState<InventoryExcelButton> {
             height: 18,
             child: CircularProgressIndicator(strokeWidth: 2),
           )
-        : const Icon(Icons.table_chart_outlined, size: 18);
+        : Icon(LucideIcons.file_spreadsheet, size: widget.dense ? 18 : null);
 
     void tap() {
       HapticFeedback.lightImpact();

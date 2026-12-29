@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/tokens.dart';
@@ -122,7 +123,7 @@ class LanguageBar extends ConsumerWidget {
               ),
             ],
             const SizedBox(width: 8),
-            Icon(Icons.translate, size: 16, color: c.textMuted),
+            Icon(LucideIcons.languages, size: 16, color: c.textMuted),
           ],
         ),
       ),

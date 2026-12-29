@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../widgets/press.dart';
 import 'page_transitions.dart';
@@ -73,7 +74,7 @@ ThemeData komeroTheme(KomeroColors c, Brightness brightness) {
     highlightColor: c.text.withValues(alpha: 0.06),
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (_) =>
-          const Icon(Icons.arrow_back_ios_new_rounded, size: 21),
+          const Icon(LucideIcons.chevron_left, size: 21),
     ),
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -203,28 +204,28 @@ class _AppShellState extends ConsumerState<AppShell>
             },
             items: [
               (
-                icon: Icons.insights_outlined,
-                selected: Icons.insights,
+                icon: LucideIcons.chart_no_axes_combined,
+                selected: LucideIcons.chart_no_axes_combined,
                 label: l.navHome,
               ),
               (
-                icon: Icons.receipt_long_outlined,
-                selected: Icons.receipt_long,
+                icon: LucideIcons.receipt_text,
+                selected: LucideIcons.receipt_text,
                 label: l.navOrders,
               ),
               (
-                icon: Icons.inventory_2_outlined,
-                selected: Icons.inventory_2,
+                icon: LucideIcons.warehouse,
+                selected: LucideIcons.warehouse,
                 label: l.navInventory,
               ),
               (
-                icon: Icons.sell_outlined,
-                selected: Icons.sell,
+                icon: LucideIcons.package,
+                selected: LucideIcons.package,
                 label: l.navProducts,
               ),
               (
-                icon: Icons.settings_outlined,
-                selected: Icons.settings,
+                icon: LucideIcons.settings,
+                selected: LucideIcons.settings,
                 label: l.navSettings,
               ),
             ],
@@ -264,7 +265,7 @@ class _PendingBar extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
               child: Row(
                 children: [
-                  Icon(Icons.cloud_off_rounded, size: 16, color: c.warning),
+                  Icon(LucideIcons.cloud_off, size: 16, color: c.warning),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
@@ -389,7 +390,7 @@ class _FloatingNav extends StatelessWidget {
             _Floating(
               width: _Floating.height,
               child: _IconTap(
-                icon: Icons.search_rounded,
+                icon: LucideIcons.search,
                 label: l.search,
                 onTap: onSearch,
               ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +20,12 @@ const kApiBaseUrl = String.fromEnvironment(
 /// writes under `api/admin/*` answer `{ code, message, next }` instead — same
 /// two fields under different names, plus a hint to show under the message.
 class ApiException implements Exception {
-  ApiException(this.status, this.message, {this.errorCode, this.details, this.next});
+  ApiException(this.status, this.message, {
+    this.errorCode,
+    this.details,
+    this.next,
+    this.retryAfter,
+  });
 
   final int status;
   final String message;
@@ -27,6 +34,9 @@ class ApiException implements Exception {
 
   /// The server's hint for what to do next; show it under [message].
   final String? next;
+
+  /// How long the server asked to be left alone (429, 503).
+  final Duration? retryAfter;
 
   bool get isAuth => status == 401 || errorCode == 'auth_required';
   bool get isTenantUnresolved => errorCode == 'tenant_not_resolved';
@@ -249,6 +259,31 @@ class KomeroApi {
             options: Options(headers: headers),
           ));
 
+  /// A POST that is worth nothing late: past [timeout] it is cancelled, not
+  /// just forgotten, so the next one never runs beside it.
+  Future<T> postWithin<T>(
+    Duration timeout,
+    String path, {
+    Object? body,
+    Map<String, dynamic>? query,
+  }) async {
+    final cancel = CancelToken();
+    final timer = Timer(timeout, cancel.cancel);
+
+    try {
+      return await _send<T>(
+        () => dio.post(
+          path,
+          data: body,
+          queryParameters: query,
+          cancelToken: cancel,
+        ),
+      );
+    } finally {
+      timer.cancel();
+    }
+  }
+
   Future<T> put<T>(
     String path, {
     Object? body,
@@ -376,7 +411,15 @@ class KomeroApi {
 
     final status = res.statusCode ?? 0;
 
-    if (status < 200 || status >= 300) throw _toException(status, res.data);
+    if (status < 200 || status >= 300) {
+      final seconds = int.tryParse(res.headers.value('retry-after') ?? '');
+
+      throw _toException(
+        status,
+        res.data,
+        seconds == null ? null : Duration(seconds: seconds),
+      );
+    }
 
     // Endpoints that answer 204 / empty body are typed as void by the caller.
     if (res.data == null) return null as T;
@@ -384,7 +427,7 @@ class KomeroApi {
     return res.data as T;
   }
 
-  ApiException _toException(int status, dynamic data) {
+  ApiException _toException(int status, dynamic data, Duration? retryAfter) {
     if (data is Map) {
       return ApiException(
         status,
@@ -392,6 +435,7 @@ class KomeroApi {
         errorCode: (data['errorCode'] ?? data['code'] ?? data['error'])?.toString(),
         details: data['details'],
         next: data['next']?.toString(),
+        retryAfter: retryAfter,
       );
     }
 
@@ -400,6 +444,7 @@ class KomeroApi {
     return ApiException(
       status,
       text == null || text.isEmpty ? 'Request failed ($status)' : text,
+      retryAfter: retryAfter,
     );
   }
 }

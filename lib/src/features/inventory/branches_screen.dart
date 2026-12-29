@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -48,7 +49,7 @@ class BranchesScreen extends ConsumerWidget {
             if (list.isEmpty) {
               return EmptyState(
                 message: l.noResults,
-                icon: Icons.warehouse_outlined,
+                icon: LucideIcons.warehouse,
               );
             }
 
@@ -106,8 +107,8 @@ class _BranchRow extends ConsumerWidget {
           children: [
             Icon(
               location.kind == StockLocationKind.store
-                  ? Icons.storefront_outlined
-                  : Icons.warehouse_outlined,
+                  ? LucideIcons.store
+                  : LucideIcons.warehouse,
               size: 20,
               color: isSelected ? c.primary : c.textMuted,
             ),
@@ -134,7 +135,7 @@ class _BranchRow extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.only(left: 6),
                           child: Icon(
-                            Icons.pause_circle_outline,
+                            LucideIcons.circle_pause,
                             size: 14,
                             color: c.textMuted,
                           ),
@@ -182,7 +183,7 @@ class _BranchRow extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const MovementsScreen()),
                 );
               },
-              icon: Icon(Icons.history, size: 18, color: c.textSecondary),
+              icon: Icon(LucideIcons.arrow_down_up, size: 18, color: c.textSecondary),
             ),
           ],
         ),

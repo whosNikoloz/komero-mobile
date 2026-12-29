@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../l10n_ext.dart';
@@ -529,7 +530,7 @@ class _StockCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Icon(
-                  Icons.inventory_2_outlined,
+                  LucideIcons.package,
                   size: 17,
                   color: c.warning,
                 ),
@@ -611,7 +612,7 @@ class _ProductCard extends StatelessWidget {
                   color: c.primary.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(Icons.sell_outlined, size: 18, color: c.primary),
+                child: Icon(LucideIcons.tag, size: 18, color: c.primary),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -710,7 +711,7 @@ class _Delta extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.arrow_upward, size: 10, color: tone),
+          Icon(LucideIcons.arrow_up, size: 10, color: tone),
           const SizedBox(width: 1),
           Text(
             value,
@@ -777,7 +778,7 @@ class _OrderRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(7),
           ),
           child: Icon(
-            Icons.receipt_long_outlined,
+            LucideIcons.receipt_text,
             size: 13,
             color: c.textMuted,
           ),

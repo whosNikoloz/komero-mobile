@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart' show MultipartFile;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -163,7 +164,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
         Builder(
           builder: (context) => FilledButton.icon(
             onPressed: () => Navigator.of(context).pop('copy'),
-            icon: const Icon(Icons.link, size: 18),
+            icon: const Icon(LucideIcons.link, size: 18),
             label: Text(l.copyLink),
           ),
         ),
@@ -171,7 +172,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
         Builder(
           builder: (context) => OutlinedButton.icon(
             onPressed: () => Navigator.of(context).pop('delete'),
-            icon: const Icon(Icons.delete_outline, size: 18),
+            icon: const Icon(LucideIcons.trash, size: 18),
             label: Text(l.delete),
           ),
         ),
@@ -224,7 +225,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
         IconButton(
           tooltip: l.takePhoto,
           onPressed: _uploading ? null : () => _upload(fromCamera: true),
-          icon: const Icon(Icons.photo_camera_outlined),
+          icon: const Icon(LucideIcons.camera),
         ),
         IconButton(
           tooltip: l.upload,
@@ -235,7 +236,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.add_photo_alternate_outlined),
+              : const Icon(LucideIcons.image_plus),
         ),
         ],
         const SizedBox(width: 4),
@@ -256,12 +257,12 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
                   if (list.isEmpty) {
                     return EmptyState(
                       message: l.noResults,
-                      icon: Icons.perm_media_outlined,
+                      icon: LucideIcons.images,
                       action: !ref.allowed(Perm.mediaUpload)
                           ? null
                           : FilledButton.icon(
                         onPressed: () => _upload(fromCamera: false),
-                        icon: const Icon(Icons.add, size: 18),
+                        icon: const Icon(LucideIcons.plus, size: 18),
                         label: Text(l.upload),
                       ),
                     );
@@ -335,7 +336,7 @@ class _Thumb extends StatelessWidget {
       return Container(
         color: c.surfaceHover,
         alignment: Alignment.center,
-        child: Icon(Icons.insert_drive_file_outlined, color: c.textMuted),
+        child: Icon(LucideIcons.file, color: c.textMuted),
       );
     }
 
@@ -356,7 +357,7 @@ class _Thumb extends StatelessWidget {
       errorWidget: (_, _, _) => Container(
         color: c.surfaceHover,
         alignment: Alignment.center,
-        child: Icon(Icons.broken_image_outlined, color: c.textMuted),
+        child: Icon(LucideIcons.image_off, color: c.textMuted),
       ),
     );
   }

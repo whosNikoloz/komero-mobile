@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -372,7 +373,7 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
             IconButton(
               tooltip: l.scanToCount,
               onPressed: _scan,
-              icon: const Icon(Icons.qr_code_scanner),
+              icon: const Icon(LucideIcons.scan_barcode),
             ),
           if (ref.allowed(Perm.inventoryExport))
           InventoryExcelButton(
@@ -406,7 +407,7 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
                     message: view.lines.isEmpty
                         ? l.countEmptyLines
                         : l.noResults,
-                    icon: Icons.fact_check_outlined,
+                    icon: LucideIcons.clipboard_list,
                   )
                 : ListView.separated(
                     // The header, then what is not on the sheet.
@@ -541,7 +542,7 @@ class _OutsideRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(Icons.add_circle_outline, size: 22, color: c.primary),
+            Icon(LucideIcons.circle_plus, size: 22, color: c.primary),
           ],
         ),
       ),
@@ -703,11 +704,11 @@ class _CountLineRow extends StatelessWidget {
                     ],
                     if (line.moved) ...[
                       const SizedBox(width: 8),
-                      Icon(Icons.priority_high, size: 13, color: c.error),
+                      Icon(LucideIcons.triangle_exclamation_point, size: 13, color: c.error),
                     ],
                     if (dirty) ...[
                       const SizedBox(width: 6),
-                      Icon(Icons.edit, size: 12, color: c.info),
+                      Icon(LucideIcons.pencil, size: 12, color: c.info),
                     ],
                   ],
                 ),
@@ -832,7 +833,7 @@ class _CountedStepper extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _StepButton(
-            icon: Icons.remove_rounded,
+            icon: LucideIcons.minus,
             // Zero is a real count — the shelf is empty — so it stops there
             // rather than going negative.
             onTap: enabled && (value ?? 0) > 0
@@ -863,7 +864,7 @@ class _CountedStepper extends StatelessWidget {
             ),
           ),
           _StepButton(
-            icon: Icons.add_rounded,
+            icon: LucideIcons.plus,
             onTap: enabled ? () => onChanged((value ?? 0) + 1) : null,
           ),
         ],
@@ -927,7 +928,7 @@ class _ApplyOptions extends StatelessWidget {
         if (moved > 0) ...[
           Row(
             children: [
-              Icon(Icons.priority_high, size: 16, color: c.error),
+              Icon(LucideIcons.triangle_exclamation_point, size: 16, color: c.error),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(

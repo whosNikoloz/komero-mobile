@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -245,13 +246,13 @@ void main() {
     expect(colourOf('ორხევი'), isNull);
     expect(colourOf('გლდანი მოლი'), colours.warning);
     expect(colourOf('ცარიელი'), colours.error);
-    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+    expect(find.byIcon(LucideIcons.camera), findsOneWidget);
 
     // Search, then the clear button brings the line back.
     await tester.enterText(find.byType(TextField), 'nothing like it');
     await tester.pumpAndSettle();
     expect(find.text('COURAGE GRAPHIC T-SHIRT'), findsNothing);
-    await tester.tap(find.byIcon(Icons.cancel));
+    await tester.tap(find.byIcon(LucideIcons.circle_x));
     await tester.pumpAndSettle();
     expect(find.text('COURAGE GRAPHIC T-SHIRT'), findsOneWidget);
   });

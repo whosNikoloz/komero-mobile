@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -176,7 +177,7 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
               onPressed: () => setState(
                 () => _amount.text = '${(_value - 1).clamp(0, 999999)}',
               ),
-              icon: const Icon(Icons.remove),
+              icon: const Icon(LucideIcons.minus),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -200,7 +201,7 @@ class _StockAdjustSheetState extends ConsumerState<_StockAdjustSheet> {
             const SizedBox(width: 10),
             IconButton.filledTonal(
               onPressed: () => setState(() => _amount.text = '${_value + 1}'),
-              icon: const Icon(Icons.add),
+              icon: const Icon(LucideIcons.plus),
             ),
           ],
         ),

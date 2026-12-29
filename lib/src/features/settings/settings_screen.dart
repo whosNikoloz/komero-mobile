@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_info.dart';
@@ -97,7 +98,7 @@ class SettingsScreen extends ConsumerWidget {
               // title; these have no tab of their own.
               if (ref.allowed(Perm.promotionsView))
               _Row(
-                icon: Icons.local_offer_outlined,
+                icon: LucideIcons.badge_percent,
                 label: l.promotions,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const PromotionsScreen()),
@@ -105,7 +106,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.blogView))
               _Row(
-                icon: Icons.article_outlined,
+                icon: LucideIcons.newspaper,
                 label: l.blog,
                 onTap: () => Navigator.of(
                   context,
@@ -113,7 +114,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.mediaView))
               _Row(
-                icon: Icons.perm_media_outlined,
+                icon: LucideIcons.images,
                 label: l.media,
                 onTap: () => Navigator.of(
                   context,
@@ -121,7 +122,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.faqsView))
               _Row(
-                icon: Icons.help_outline_rounded,
+                icon: LucideIcons.circle_question_mark,
                 label: l.faqs,
                 onTap: () => Navigator.of(
                   context,
@@ -144,7 +145,7 @@ class SettingsScreen extends ConsumerWidget {
               // is still answering.
               if (ref.allowed(Perm.customersView))
               _Row(
-                icon: Icons.people_outlined,
+                icon: LucideIcons.users,
                 label: l.customers,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const CustomersScreen()),
@@ -152,7 +153,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.usersView))
               _Row(
-                icon: Icons.badge_outlined,
+                icon: LucideIcons.id_card,
                 label: l.staff,
                 onTap: () => Navigator.of(
                   context,
@@ -160,7 +161,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.shippingView))
               _Row(
-                icon: Icons.local_shipping_outlined,
+                icon: LucideIcons.truck,
                 label: l.deliveryZones,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const DeliveryScreen()),
@@ -168,7 +169,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               if (ref.allowed(Perm.integrationsView))
               _Row(
-                icon: Icons.extension_outlined,
+                icon: LucideIcons.blocks,
                 label: l.integrations,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const IntegrationsScreen()),
@@ -183,7 +184,7 @@ class SettingsScreen extends ConsumerWidget {
               // Changed right here, in one tap, with the page turning under
               // the finger: a sheet to pick one of three was a step too many.
               _Row(
-                icon: Icons.brightness_6_outlined,
+                icon: LucideIcons.sun_moon,
                 label: l.appearance,
                 chevronSlot: false,
                 trailing: _Choice<ThemeMode>(
@@ -193,22 +194,22 @@ class SettingsScreen extends ConsumerWidget {
                     for (final (mode, icon, label) in [
                       (
                         ThemeMode.system,
-                        Icons.phone_iphone_outlined,
+                        LucideIcons.smartphone,
                         l.themeSystem,
                       ),
                       (
                         ThemeMode.light,
-                        Icons.light_mode_outlined,
+                        LucideIcons.sun,
                         l.themeLight,
                       ),
-                      (ThemeMode.dark, Icons.dark_mode_outlined, l.themeDark),
+                      (ThemeMode.dark, LucideIcons.moon, l.themeDark),
                     ])
                       (mode, label, Icon(icon, size: 20)),
                   ],
                 ),
               ),
               _Row(
-                icon: Icons.language_rounded,
+                icon: LucideIcons.globe,
                 label: l.language,
                 chevronSlot: false,
                 trailing: _Choice<String?>(
@@ -218,7 +219,7 @@ class SettingsScreen extends ConsumerWidget {
                     (
                       null,
                       l.themeSystem,
-                      const Icon(Icons.phone_iphone_outlined, size: 20),
+                      const Icon(LucideIcons.smartphone, size: 20),
                     ),
                     for (final locale in kSupportedLocales)
                       (
@@ -231,8 +232,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
               _Row(
                 icon: pushOn
-                    ? Icons.notifications_outlined
-                    : Icons.notifications_off_outlined,
+                    ? LucideIcons.bell
+                    : LucideIcons.bell_off,
                 label: l.notifications,
                 value: pushOn ? l.notifyNewOrders : l.pushUnavailable,
               ),
@@ -246,19 +247,19 @@ class SettingsScreen extends ConsumerWidget {
               // rather than in a help menu, because the moment an operator
               // needs it is the moment something is going wrong.
               _Row(
-                icon: Icons.support_agent_outlined,
+                icon: LucideIcons.headset,
                 label: l.supportTitle,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SupportScreen()),
                 ),
               ),
               _Row(
-                icon: Icons.info_outline_rounded,
+                icon: LucideIcons.info,
                 label: l.appVersion,
                 value: ref.watch(appInfoProvider).value?.display ?? '—',
               ),
               _Row(
-                icon: Icons.logout_rounded,
+                icon: LucideIcons.log_out,
                 label: l.signOut,
                 destructive: true,
                 onTap: () async {
@@ -366,7 +367,7 @@ class _AccountHeader extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.swap_horiz_rounded, size: 15, color: c.primary),
+                  Icon(LucideIcons.arrow_left_right, size: 15, color: c.primary),
                   const SizedBox(width: 4),
                   Text(
                     context.l.switchStore,
@@ -508,7 +509,7 @@ class _Row extends StatelessWidget {
           if (!destructive && chevronSlot) ...[
             const SizedBox(width: 6),
             Icon(
-              Icons.chevron_right_rounded,
+              LucideIcons.chevron_right,
               size: 20,
               color: onTap == null ? Colors.transparent : c.textDisabled,
             ),
@@ -684,8 +685,8 @@ Future<void> showStoreSwitcher(BuildContext context, WidgetRef ref) async {
           ListTile(
             leading: Icon(
               domain == current
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.storefront_rounded,
+                  ? LucideIcons.circle_dot
+                  : LucideIcons.store,
               color: domain == current
                   ? context.c.primary
                   : context.c.textMuted,
@@ -694,7 +695,7 @@ Future<void> showStoreSwitcher(BuildContext context, WidgetRef ref) async {
             onTap: () => Navigator.of(context).pop(domain),
           ),
         ListTile(
-          leading: Icon(Icons.add_rounded, color: context.c.textMuted),
+          leading: Icon(LucideIcons.plus, color: context.c.textMuted),
           title: Text(l.addStore),
           // Signing in is how a store gets on the list, so adding one is
           // simply signing out into the login screen with the field blank.
@@ -775,7 +776,7 @@ class _LockRowState extends ConsumerState<_LockRow> {
     final lock = ref.watch(lockProvider);
 
     return _Row(
-      icon: lock.enabled ? Icons.lock_outline_rounded : Icons.lock_open_rounded,
+      icon: lock.enabled ? LucideIcons.lock : LucideIcons.lock_open,
       label: l.appLock,
       chevronSlot: false,
       // The whole line toggles, so the switch can be drawn at a line's

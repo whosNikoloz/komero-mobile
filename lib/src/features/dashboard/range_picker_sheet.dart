@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/tokens.dart';
@@ -222,7 +223,7 @@ class _RangeCalendarState extends State<_RangeCalendar> {
           Row(
             children: [
               _Arrow(
-                icon: Icons.chevron_left_rounded,
+                icon: LucideIcons.chevron_left,
                 onTap: _page > 0 ? () => _jump(-1) : null,
               ),
               Expanded(
@@ -237,7 +238,7 @@ class _RangeCalendarState extends State<_RangeCalendar> {
                 ),
               ),
               _Arrow(
-                icon: Icons.chevron_right_rounded,
+                icon: LucideIcons.chevron_right,
                 onTap: _page < months - 1 ? () => _jump(1) : null,
               ),
             ],
@@ -342,7 +343,7 @@ class _Summary extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Icon(
-              Icons.arrow_forward_rounded,
+              LucideIcons.arrow_right,
               size: 15,
               color: c.textMuted,
             ),

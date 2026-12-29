@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -11,6 +12,7 @@ import '../../widgets/common.dart';
 import '../../widgets/sheet.dart';
 import '../../models/inventory.dart';
 import 'add_unlisted.dart';
+import 'recognition/camera_search_screen.dart';
 import 'scan_pane.dart';
 
 /// Counting a shelf with the camera, against a count sheet that lives on the
@@ -60,6 +62,51 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
   /// ignored, so one box is never counted twice by being held in view.
   bool _asking = false;
 
+  /// A picture the camera could not name, kept for the barcode that will.
+  Uint8List? _unnamed;
+
+  Future<void> _openCamera() async {
+    if (_busy || _asking) return;
+
+    setState(() {
+      _asking = true;
+      _error = null;
+    });
+
+    final exit = await openCameraSearch(
+      context,
+      _controller,
+      onProduct: _countSeen,
+    );
+
+    if (mounted) {
+      setState(() {
+        _asking = false;
+        _error = null;
+        _unnamed = exit?.unnamed;
+      });
+    }
+  }
+
+  /// A product the camera named: asked for its number like a scanned one.
+  /// Answers what to say over the camera, which hides the list.
+  Future<String?> _countSeen(BarcodeLookup product) async {
+    final code = product.code;
+
+    if (code == null) return context.l.productHasNoCode;
+
+    final before = _scans.length;
+
+    setState(() => _error = null);
+    await _countOne(code, seen: product);
+
+    if (_error != null || _scans.length == before) return _error;
+
+    final scan = _scans.first;
+
+    return '${scan.name ?? scan.code}: ${scan.counted ?? '+${scan.added}'}';
+  }
+
   Future<void> _onDetect(BarcodeCapture capture) async {
     final code = capture.barcodes.firstOrNull?.rawValue;
 
@@ -86,15 +133,15 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
   ///
   /// It used to send one unit per camera read, which meant a box held in view
   /// kept counting itself.
-  Future<void> _countOne(String code) async {
+  Future<void> _countOne(String code, {BarcodeLookup? seen}) async {
     final l = context.l;
 
     setState(() => _busy = true);
 
-    BarcodeLookup? found;
+    var found = seen;
 
     try {
-      found = await ref.read(barcodeRepositoryProvider).lookup(code);
+      found ??= await ref.read(barcodeRepositoryProvider).lookup(code);
     } on ApiException catch (e) {
       // No signal: still let them type the number; it queues against the
       // code. Anything else (404, …) is a real answer and is shown.
@@ -129,6 +176,16 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
             ].join('  ·  '),
       builder: (_) => _QuantityForm(initial: found?.packQuantity ?? 1),
     );
+
+    if (seen == null) {
+      final unnamed = _unnamed;
+
+      _unnamed = null;
+
+      if (unnamed != null && found != null && mounted) {
+        await offerView(context, ref, found, unnamed);
+      }
+    }
 
     if (quantity == null || quantity <= 0 || !mounted) return;
 
@@ -238,7 +295,7 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
         actions: [
           IconButton(
             onPressed: () => _controller.toggleTorch(),
-            icon: const Icon(Icons.flashlight_on_outlined),
+            icon: const Icon(LucideIcons.flashlight),
           ),
         ],
       ),
@@ -253,11 +310,15 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
             busy: _busy,
             error: _error,
           ),
+          CameraModeSwitch(
+            onCamera: _openCamera,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          ),
           Expanded(
             child: _scans.isEmpty
                 ? EmptyState(
                     message: l.stocktakeStart,
-                    icon: Icons.qr_code_scanner_rounded,
+                    icon: LucideIcons.scan_barcode,
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -502,7 +563,7 @@ class _QuantityFormState extends State<_QuantityForm> {
           children: [
             IconButton.filledTonal(
               onPressed: () => _step(-1),
-              icon: const Icon(Icons.remove),
+              icon: const Icon(LucideIcons.minus),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -523,7 +584,7 @@ class _QuantityFormState extends State<_QuantityForm> {
             const SizedBox(width: 12),
             IconButton.filledTonal(
               onPressed: () => _step(1),
-              icon: const Icon(Icons.add),
+              icon: const Icon(LucideIcons.plus),
             ),
           ],
         ),

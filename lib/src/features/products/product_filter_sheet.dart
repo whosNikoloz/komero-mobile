@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -152,7 +153,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
           ),
 
         FilterRow(
-          icon: Icons.swap_vert,
+          icon: LucideIcons.arrow_up_down,
           label: l.sortBy,
           value: _sortLabel(l, _draft.sort),
           isOpen: _open == _Group.sort,
@@ -177,7 +178,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
         // box more than they need to be on screen all at once.
         if (categories.isNotEmpty)
           FilterRow(
-            icon: Icons.category_outlined,
+            icon: LucideIcons.layout_grid,
             label: l.category,
             value: _namesOf(categories, _draft.categoryIds),
             isOpen: _open == _Group.category,
@@ -196,7 +197,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
 
         if (brands.isNotEmpty)
           FilterRow(
-            icon: Icons.sell_outlined,
+            icon: LucideIcons.tag,
             label: l.brand,
             value: _namesOf(brands, _draft.brandIds),
             isOpen: _open == _Group.brand,
@@ -214,7 +215,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
         // The filtering endpoint has taken a price range all along; nothing
         // on the phone ever sent one.
         FilterRow(
-          icon: Icons.payments_outlined,
+          icon: LucideIcons.banknote,
           label: l.priceRange,
           value: _priceSummary,
           isOpen: _open == _Group.price,
@@ -272,7 +273,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
         ),
 
         FilterRow(
-          icon: Icons.inventory_2_outlined,
+          icon: LucideIcons.package,
           label: l.stockStatus,
           value: switch (_draft.stockStatus) {
             StockStatus.inStock => l.inStock,
@@ -308,7 +309,7 @@ class _FilterBodyState extends ConsumerState<_FilterBody> {
         // "new and discounted" is a question worth being able to ask, and
         // turning one off used to turn the other two off with it.
         FilterRow(
-          icon: Icons.local_offer_outlined,
+          icon: LucideIcons.badge_percent,
           label: l.promoFlags,
           value: _statusSummary(l),
           isOpen: _open == _Group.status,
@@ -424,7 +425,7 @@ class _TreePickerState extends State<TreePicker> {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: l.search,
-                  prefixIcon: const Icon(Icons.search, size: 20),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20),
                 ),
               ),
             ),

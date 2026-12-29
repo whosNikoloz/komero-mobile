@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../core/theme/tokens.dart';
@@ -154,7 +155,7 @@ class _PullToPreviewState extends State<PullToPreview> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      progress == 1 ? Icons.arrow_upward : Icons.arrow_downward,
+                      progress == 1 ? LucideIcons.arrow_up : LucideIcons.arrow_down,
                       size: 14,
                       color: c.textSecondary,
                     ),
@@ -295,7 +296,7 @@ class _PreviewScreenState extends State<_PreviewScreen> {
         title: Text(context.l.preview),
         centerTitle: true,
         actions: [
-          IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
+          IconButton(onPressed: _reload, icon: const Icon(LucideIcons.refresh_cw)),
         ],
       ),
       body: Stack(
@@ -333,7 +334,7 @@ class _PreviewScreenState extends State<_PreviewScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(context.l.edit, style: TextStyle(color: c.text)),
-                  Icon(Icons.keyboard_arrow_up, color: c.textSecondary),
+                  Icon(LucideIcons.chevron_up, color: c.textSecondary),
                 ],
               ),
             ),

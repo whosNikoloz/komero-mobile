@@ -170,6 +170,7 @@ class BarcodeLookup {
     this.isActive,
     this.variant = const [],
     this.stockPhotos = const [],
+    this.barcode,
   });
 
   final String productId;
@@ -177,6 +178,14 @@ class BarcodeLookup {
   final String sku;
   final num price;
   final int stockAmount;
+
+  /// The code matched, or the product's main one when a camera named it.
+  final String? barcode;
+
+  /// What stands for the product where the server takes a code. The SKU first:
+  /// it is always one unit, and a barcode can be a case of twelve. Null when
+  /// it has neither.
+  String? get code => sku.isNotEmpty ? sku : barcode;
 
   /// A scanned case barcode can stand for N units.
   final int packQuantity;
@@ -208,6 +217,10 @@ class BarcodeLookup {
             (j['variant'] as List?)?.map((e) => '$e').toList() ?? const [],
         stockPhotos:
             (j['stockPhotos'] as List?)?.map((e) => '$e').toList() ?? const [],
+        barcode: switch (j['barcode']) {
+          {'value': final String value} when value.isNotEmpty => value,
+          _ => null,
+        },
       );
 }
 

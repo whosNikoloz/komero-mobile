@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -76,7 +77,7 @@ class CustomersScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             child: TextField(
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search, size: 20),
+                prefixIcon: const Icon(LucideIcons.search, size: 20),
                 hintText: l.searchCustomers,
                 isDense: true,
               ),
@@ -108,7 +109,7 @@ class CustomersScreen extends ConsumerWidget {
                   if (rows.isEmpty) {
                     return EmptyState(
                       message: l.noResults,
-                      icon: Icons.people_outline,
+                      icon: LucideIcons.users,
                     );
                   }
 
@@ -290,7 +291,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () => _launch('tel:${customer.phone}'),
-                          icon: const Icon(Icons.call_outlined, size: 18),
+                          icon: const Icon(LucideIcons.phone, size: 18),
                           label: Text(l.callCustomer),
                         ),
                       ),
@@ -302,7 +303,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                         child: OutlinedButton.icon(
                           onPressed: () =>
                               _launch('mailto:${customer.email}'),
-                          icon: const Icon(Icons.mail_outline, size: 18),
+                          icon: const Icon(LucideIcons.mail, size: 18),
                           label: Text(l.emailCustomer),
                         ),
                       ),

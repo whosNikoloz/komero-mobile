@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:komero_mobile/l10n/app_localizations.dart';
@@ -29,7 +30,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(InteractiveViewer), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byIcon(LucideIcons.x));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(InteractiveViewer), findsNothing);

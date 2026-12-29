@@ -792,6 +792,7 @@
   "security": "Security",
   "date": "Date",
   "selectAll": "Select all",
+  "selectProducts": "Select products",
   "bulkSelected": "{count} selected",
   "@bulkSelected": {
     "placeholders": {
@@ -1124,5 +1125,22 @@
   "transferChangesSaved": "Changes saved",
   "transferErrorChanged": "The transfer was changed. Check the new quantities.",
   "transferEditNeedsConnection": "This needs a connection. The changes are not saved yet.",
-  "@transferChangedCount": {"placeholders": {"count": {"type": "int"}}}
+  "@transferChangedCount": {"placeholders": {"count": {"type": "int"}}},
+  "scanModeBarcode": "Barcode",
+  "scanModeCamera": "Camera",
+  "scanOneProduct": "One product",
+  "scanSeveralProducts": "Several products",
+  "cameraChecking": "Checking…",
+  "cameraProbably": "Probably this one",
+  "cameraChoose": "Which one is it?",
+  "cameraUnknown": "No known product in view",
+  "searchByName": "Search by name",
+  "tapToContinue": "Tap to continue",
+  "cameraUnavailable": "Camera search is not available now",
+  "productHasNoCode": "This product has no SKU or barcode, so it cannot be added here",
+  "saveView": "Save this view",
+  "saveViewHint": "The next camera scan will know this side of {name}. Staff can see the picture; it never appears in the web shop.",
+  "cameraTipsTitle": "Camera tips",
+  "cameraTips": "• Hold one product inside the square, with good light and a calm background.\n• Turn it so the side with the most print faces the camera.\n• For several products, leave a little space between them.\n• Not recognized? Scan the barcode, then save the view.",
+  "@saveViewHint": {"placeholders": {"name": {"type": "String"}}}
 }

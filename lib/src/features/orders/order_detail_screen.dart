@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -98,8 +99,8 @@ class _OrderBody extends ConsumerWidget {
                 children: [
                   Icon(
                     order.channel == OrderChannel.pos
-                        ? Icons.point_of_sale_outlined
-                        : Icons.language,
+                        ? LucideIcons.store
+                        : LucideIcons.globe,
                     size: 14,
                     color: c.textMuted,
                   ),
@@ -116,7 +117,7 @@ class _OrderBody extends ConsumerWidget {
               Row(
                 children: [
                   Icon(
-                    Icons.local_shipping_outlined,
+                    LucideIcons.truck,
                     size: 14,
                     color: c.textMuted,
                   ),
@@ -157,7 +158,7 @@ class _OrderBody extends ConsumerWidget {
                 Row(
                   children: [
                     Icon(
-                      Icons.business_outlined,
+                      LucideIcons.building,
                       size: 14,
                       color: c.textMuted,
                     ),
@@ -206,7 +207,7 @@ class _OrderBody extends ConsumerWidget {
                       child: OutlinedButton.icon(
                         onPressed: () =>
                             _launch('tel:${order.customer!.phoneNumber}'),
-                        icon: const Icon(Icons.phone_outlined, size: 18),
+                        icon: const Icon(LucideIcons.phone, size: 18),
                         label: Text(l.callCustomer),
                       ),
                     ),
@@ -220,7 +221,7 @@ class _OrderBody extends ConsumerWidget {
                           'mailto:${order.customer!.email}'
                           '?subject=${Uri.encodeComponent(l.orderNumber(order.orderNumber ?? order.id))}',
                         ),
-                        icon: const Icon(Icons.mail_outline, size: 18),
+                        icon: const Icon(LucideIcons.mail, size: 18),
                         label: Text(l.emailCustomer),
                       ),
                     ),
@@ -379,7 +380,7 @@ class _OrderBody extends ConsumerWidget {
           // A till sale's status is owned by the till, not by this app.
           Row(
             children: [
-              Icon(Icons.info_outline, size: 18, color: c.textMuted),
+              Icon(LucideIcons.info, size: 18, color: c.textMuted),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -668,17 +669,17 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
     final (IconData, String, VoidCallback)? primary = switch (status) {
       _ when !mayStatus => null,
       OrderStatus.pending => (
-        Icons.inventory_2_outlined,
+        LucideIcons.package,
         l.statusProcessing,
         () => _setStatus(OrderStatus.processing),
       ),
       _ when canFulfil => (
-        Icons.local_shipping_outlined,
+        LucideIcons.truck,
         l.markAsFulfilled,
         () => _edit(preset: OrderStatus.shipped, title: l.markAsFulfilled),
       ),
       _ when canDeliver => (
-        Icons.check_circle_outline,
+        LucideIcons.circle_check,
         l.statusDelivered,
         () => _setStatus(OrderStatus.delivered),
       ),
@@ -697,13 +698,13 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
                 children: [
                   if (canRefundOnline && mayRefund)
                     ActionTile(
-                      icon: Icons.currency_exchange_rounded,
+                      icon: LucideIcons.undo_2,
                       label: l.refundPayment,
                       onTap: _busy ? null : _refundOnline,
                     ),
                   if (canRefund && mayRefund)
                     ActionTile(
-                      icon: Icons.currency_exchange_rounded,
+                      icon: LucideIcons.undo_2,
                       label: l.markRefunded,
                       // The one action here whose name does not say what it does:
                       // it records a refund, it does not send one.
@@ -723,19 +724,19 @@ class _OrderActionsState extends ConsumerState<_OrderActions> {
                     ),
                   if (ref.allowed(Perm.ordersInvoice))
                     ActionTile(
-                      icon: Icons.receipt_long_rounded,
+                      icon: LucideIcons.receipt_text,
                       label: l.invoice,
                       onTap: _busy ? null : _invoice,
                     ),
                   if (mayStatus)
                     ActionTile(
-                      icon: Icons.edit_rounded,
+                      icon: LucideIcons.pencil,
                       label: l.updateStatus,
                       onTap: _busy ? null : () => _edit(title: l.updateStatus),
                     ),
                   if (canCancel)
                     ActionTile(
-                      icon: Icons.close_rounded,
+                      icon: LucideIcons.x,
                       label: l.cancelOrder,
                       destructive: true,
                       onTap: _busy ? null : _cancel,
@@ -848,7 +849,7 @@ class _StatusFields extends ConsumerWidget {
             decoration: InputDecoration(
               labelText: l.trackingNumber,
               hintText: l.trackingNumberHint,
-              prefixIcon: const Icon(Icons.qr_code_2_outlined),
+              prefixIcon: const Icon(LucideIcons.qr_code),
             ),
           ),
           const SizedBox(height: 12),
@@ -864,7 +865,7 @@ class _StatusFields extends ConsumerWidget {
 
               if (picked != null) draft.eta = picked;
             },
-            icon: const Icon(Icons.event_outlined, size: 18),
+            icon: const Icon(LucideIcons.calendar, size: 18),
             label: Text(
               draft.eta == null
                   ? l.estimatedDelivery
@@ -898,7 +899,7 @@ class _StatusSubmit extends StatelessWidget {
   Widget build(BuildContext context) {
     return FilledButton.icon(
       onPressed: () => Navigator.pop(context, draft.value),
-      icon: const Icon(Icons.check, size: 18),
+      icon: const Icon(LucideIcons.check, size: 18),
       label: Text(label),
     );
   }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -233,7 +234,7 @@ class EntityThumb extends StatelessWidget {
         color: c.surfaceHover,
         child: url == null
             ? Icon(
-                icon ?? Icons.inventory_2_outlined,
+                icon ?? LucideIcons.package,
                 size: size * 0.45,
                 color: c.textMuted,
               )
@@ -249,7 +250,7 @@ class EntityThumb extends StatelessWidget {
                 memCacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
                     .round(),
                 errorWidget: (_, _, _) => Icon(
-                  icon ?? Icons.broken_image_outlined,
+                  icon ?? LucideIcons.image_off,
                   size: size * 0.45,
                   color: c.textMuted,
                 ),
@@ -315,7 +316,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon ?? Icons.inbox_outlined, size: 44, color: c.textDisabled),
+            Icon(icon ?? LucideIcons.inbox, size: 44, color: c.textDisabled),
             const SizedBox(height: 14),
             Text(
               message,
@@ -357,7 +358,7 @@ class ErrorState extends StatelessWidget {
   ) {
     if (error is! ApiException) {
       return (
-        icon: Icons.error_outline_rounded,
+        icon: LucideIcons.circle_exclamation_point,
         tone: _Tone.error,
         message: (l) => l.somethingWentWrong,
       );
@@ -365,7 +366,7 @@ class ErrorState extends StatelessWidget {
 
     if (error.status == 0) {
       return (
-        icon: Icons.wifi_off_rounded,
+        icon: LucideIcons.wifi_off,
         tone: _Tone.muted,
         message: (l) => l.noConnection,
       );
@@ -373,7 +374,7 @@ class ErrorState extends StatelessWidget {
 
     if (error.isAuth) {
       return (
-        icon: Icons.lock_outline_rounded,
+        icon: LucideIcons.lock,
         tone: _Tone.warning,
         message: (l) => l.sessionExpired,
       );
@@ -381,7 +382,7 @@ class ErrorState extends StatelessWidget {
 
     if (error.isForbidden) {
       return (
-        icon: Icons.no_accounts_outlined,
+        icon: LucideIcons.user_x,
         tone: _Tone.warning,
         message: (l) => l.permissionDenied,
       );
@@ -389,7 +390,7 @@ class ErrorState extends StatelessWidget {
 
     if (error.isTenantUnresolved) {
       return (
-        icon: Icons.storefront_outlined,
+        icon: LucideIcons.store,
         tone: _Tone.warning,
         message: (l) => l.storeNotFound,
       );
@@ -397,7 +398,7 @@ class ErrorState extends StatelessWidget {
 
     if (error.status == 404) {
       return (
-        icon: Icons.search_off_rounded,
+        icon: LucideIcons.search_x,
         tone: _Tone.muted,
         message: (l) => error.message,
       );
@@ -405,14 +406,14 @@ class ErrorState extends StatelessWidget {
 
     if (error.status >= 500) {
       return (
-        icon: Icons.cloud_off_rounded,
+        icon: LucideIcons.cloud_off,
         tone: _Tone.muted,
         message: (l) => l.serverProblem,
       );
     }
 
     return (
-      icon: Icons.error_outline_rounded,
+      icon: LucideIcons.circle_exclamation_point,
       tone: _Tone.error,
       message: (l) => error.message,
     );
@@ -457,7 +458,7 @@ class ErrorState extends StatelessWidget {
               const SizedBox(height: 18),
               OutlinedButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh, size: 18),
+                icon: const Icon(LucideIcons.refresh_cw, size: 18),
                 label: Text(l.retry),
               ),
             ],
@@ -599,7 +600,7 @@ class TreeTwisty extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
           child: Icon(
-            Icons.chevron_right_rounded,
+            LucideIcons.chevron_right,
             size: 20,
             color: c.textSecondary,
           ),
@@ -1211,7 +1212,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                     fadeOutDuration: Duration.zero,
                     fit: BoxFit.contain,
                     errorWidget: (_, _, _) => const Icon(
-                      Icons.broken_image_outlined,
+                      LucideIcons.image_off,
                       color: Colors.white54,
                       size: 48,
                     ),
@@ -1229,7 +1230,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
               children: [
                 IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.close, color: Colors.white),
+                  icon: const Icon(LucideIcons.x, color: Colors.white),
                 ),
                 if (widget.urls.length > 1)
                   Padding(

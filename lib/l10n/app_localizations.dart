@@ -3171,6 +3171,12 @@ abstract class L {
   /// **'Select all'**
   String get selectAll;
 
+  /// No description provided for @selectProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Select products'**
+  String get selectProducts;
+
   /// No description provided for @bulkSelected.
   ///
   /// In en, this message translates to:
@@ -4478,6 +4484,102 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This needs a connection. The changes are not saved yet.'**
   String get transferEditNeedsConnection;
+
+  /// No description provided for @scanModeBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get scanModeBarcode;
+
+  /// No description provided for @scanModeCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get scanModeCamera;
+
+  /// No description provided for @scanOneProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'One product'**
+  String get scanOneProduct;
+
+  /// No description provided for @scanSeveralProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Several products'**
+  String get scanSeveralProducts;
+
+  /// No description provided for @cameraChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get cameraChecking;
+
+  /// No description provided for @cameraProbably.
+  ///
+  /// In en, this message translates to:
+  /// **'Probably this one'**
+  String get cameraProbably;
+
+  /// No description provided for @cameraChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Which one is it?'**
+  String get cameraChoose;
+
+  /// No description provided for @cameraUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'No known product in view'**
+  String get cameraUnknown;
+
+  /// No description provided for @searchByName.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get searchByName;
+
+  /// No description provided for @tapToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to continue'**
+  String get tapToContinue;
+
+  /// No description provided for @cameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera search is not available now'**
+  String get cameraUnavailable;
+
+  /// No description provided for @productHasNoCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This product has no SKU or barcode, so it cannot be added here'**
+  String get productHasNoCode;
+
+  /// No description provided for @saveView.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this view'**
+  String get saveView;
+
+  /// No description provided for @saveViewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The next camera scan will know this side of {name}. Staff can see the picture; it never appears in the web shop.'**
+  String saveViewHint(String name);
+
+  /// No description provided for @cameraTipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera tips'**
+  String get cameraTipsTitle;
+
+  /// No description provided for @cameraTips.
+  ///
+  /// In en, this message translates to:
+  /// **'• Hold one product inside the square, with good light and a calm background.\n• Turn it so the side with the most print faces the camera.\n• For several products, leave a little space between them.\n• Not recognized? Scan the barcode, then save the view.'**
+  String get cameraTips;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

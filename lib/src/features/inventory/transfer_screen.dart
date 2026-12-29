@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -31,8 +32,8 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
         value: loc.id,
         label: loc.name,
         icon: loc.kind == StockLocationKind.store
-            ? Icons.storefront_outlined
-            : Icons.warehouse_outlined,
+            ? LucideIcons.store
+            : LucideIcons.warehouse,
       ),
   ];
 
@@ -113,7 +114,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
           if (own.isEmpty || senders.length < 2) {
             return EmptyState(
               message: l.noResults,
-              icon: Icons.warehouse_outlined,
+              icon: LucideIcons.warehouse,
             );
           }
 

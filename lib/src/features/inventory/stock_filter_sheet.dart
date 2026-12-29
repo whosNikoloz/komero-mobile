@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/prefs.dart';
@@ -206,7 +207,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
             ],
           ),
         FilterRow(
-          icon: Icons.numbers,
+          icon: LucideIcons.hash,
           label: widget.quantityLabel ?? l.transferQuantity,
           value: _quantitySummary,
           isOpen: _open == _Group.quantity,
@@ -251,7 +252,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
         ),
         if (brands.isNotEmpty)
           FilterRow(
-            icon: Icons.sell_outlined,
+            icon: LucideIcons.tag,
             label: l.brand,
             value: _namesOf(brands, _brands),
             isOpen: _open == _Group.brand,
@@ -265,7 +266,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
           ),
         if (categories.isNotEmpty)
           FilterRow(
-            icon: Icons.category_outlined,
+            icon: LucideIcons.layout_grid,
             label: l.category,
             value: _namesOf(categories, _categories),
             isOpen: _open == _Group.category,
@@ -278,7 +279,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
             ),
           ),
         FilterRow(
-          icon: Icons.tune,
+          icon: LucideIcons.sliders_horizontal,
           label: l.status,
           value: status.isEmpty ? null : status,
           isOpen: _open == _Group.status,
@@ -303,7 +304,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
           ),
         ),
         FilterRow(
-          icon: Icons.swap_vert,
+          icon: LucideIcons.arrow_up_down,
           label: l.sortBy,
           value: _sortLabel(l, _sort),
           isOpen: _open == _Group.sort,
@@ -319,7 +320,7 @@ class _StockFilterBodyState extends ConsumerState<_StockFilterBody> {
         ),
         if (widget.quantityLabel == null)
         FilterRow(
-          icon: Icons.warning_amber_outlined,
+          icon: LucideIcons.triangle_exclamation_point,
           label: l.lowStock,
           value: '<= ${_lowUnits ?? ref.watch(prefsProvider).lowStock}',
           isOpen: _open == _Group.low,

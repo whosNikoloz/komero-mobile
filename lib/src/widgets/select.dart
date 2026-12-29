@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../core/theme/tokens.dart';
 import '../l10n_ext.dart';
@@ -107,7 +108,7 @@ class _SelectListState<T> extends State<_SelectList<T>> {
             onChanged: (v) => setState(() => _query = v),
             decoration: InputDecoration(
               hintText: l.search,
-              prefixIcon: const Icon(Icons.search, size: 20),
+              prefixIcon: const Icon(LucideIcons.search, size: 20),
               isDense: true,
             ),
           ),
@@ -215,7 +216,7 @@ class SelectRow extends StatelessWidget {
                 if (trailing != null) ...[const SizedBox(width: 8), trailing!],
                 if (selected) ...[
                   const SizedBox(width: 8),
-                  Icon(Icons.check_rounded, size: 20, color: c.primary),
+                  Icon(LucideIcons.check, size: 20, color: c.primary),
                 ],
               ],
             ),
@@ -279,7 +280,7 @@ class SelectField<T> extends StatelessWidget {
           enabled: enabled,
           prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
           suffixIcon: Icon(
-            Icons.keyboard_arrow_down_rounded,
+            LucideIcons.chevron_down,
             color: enabled ? c.textSecondary : c.textDisabled,
           ),
         ),
@@ -391,7 +392,7 @@ class SelectPill<T> extends StatelessWidget {
                     ),
                 ],
                 Icon(
-                  Icons.expand_more,
+                  LucideIcons.chevron_down,
                   size: 17,
                   color: isActive ? c.primary : c.textMuted,
                 ),
@@ -425,7 +426,7 @@ class MoreMenuButton extends StatelessWidget {
     super.key,
     required this.actions,
     this.title,
-    this.icon = Icons.more_horiz,
+    this.icon = LucideIcons.ellipsis,
   });
 
   final List<MenuAction> actions;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -62,7 +63,7 @@ class StaffScreen extends ConsumerWidget {
         IconButton(
           tooltip: l.addNew,
           onPressed: () => _edit(context, ref, null),
-          icon: const Icon(Icons.person_add_alt_1_outlined),
+          icon: const Icon(LucideIcons.user_plus),
         ),
         const SizedBox(width: 4),
       ],
@@ -78,7 +79,7 @@ class StaffScreen extends ConsumerWidget {
             if (items.isEmpty) {
               return EmptyState(
                 message: l.noResults,
-                icon: Icons.people_outline,
+                icon: LucideIcons.users,
               );
             }
 
@@ -192,18 +193,18 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
           ? null
           : MoreMenuButton(
               title: op.email,
-              icon: Icons.more_vert,
+              icon: LucideIcons.ellipsis_vertical,
               actions: [
                 MenuAction(
                   label: l.permissions,
-                  icon: Icons.tune_rounded,
+                  icon: LucideIcons.sliders_horizontal,
                   onSelected: () => _edit(context, ref, op),
                 ),
                 MenuAction(
                   label: op.isActive ? l.suspend : l.reactivate,
                   icon: op.isActive
-                      ? Icons.pause_circle_outline
-                      : Icons.play_circle_outline,
+                      ? LucideIcons.circle_pause
+                      : LucideIcons.circle_play,
                   onSelected: () => _run(
                     (repo) => repo.setActive(
                       userId: op.userId,
@@ -213,7 +214,7 @@ class _OperatorTileState extends ConsumerState<_OperatorTile> {
                 ),
                 MenuAction(
                   label: l.remove,
-                  icon: Icons.person_remove_outlined,
+                  icon: LucideIcons.user_minus,
                   destructive: true,
                   onSelected: () async {
                     final ok = await confirmSheet(

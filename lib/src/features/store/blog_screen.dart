@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -72,7 +73,7 @@ class _BlogScreenState extends ConsumerState<BlogScreen> {
           IconButton(
             tooltip: l.addNew,
             onPressed: _open,
-            icon: const Icon(Icons.add),
+            icon: const Icon(LucideIcons.plus),
           ),
         const SizedBox(width: 4),
       ],
@@ -87,14 +88,14 @@ class _BlogScreenState extends ConsumerState<BlogScreen> {
                     onChanged: _typed,
                     decoration: InputDecoration(
                       hintText: l.search,
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(LucideIcons.search),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 SelectPill<BlogStatus?>(
                   title: l.status,
-                  icon: Icons.tune,
+                  icon: LucideIcons.sliders_horizontal,
                   showLabel: false,
                   maxLabelWidth: 96,
                   value: _status,
@@ -120,7 +121,7 @@ class _BlogScreenState extends ConsumerState<BlogScreen> {
                 data: (items) => items.isEmpty
                     ? EmptyState(
                         message: l.noResults,
-                        icon: Icons.article_outlined,
+                        icon: LucideIcons.newspaper,
                       )
                     : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -170,7 +171,7 @@ class _PostRow extends StatelessWidget {
             EntityThumb(
               path: post.coverImage,
               size: 60,
-              icon: Icons.article_outlined,
+              icon: LucideIcons.newspaper,
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -287,20 +288,20 @@ class _PostActionsState extends ConsumerState<_PostActions> {
           if (!post.isPublished)
             MenuAction(
               label: l.publish,
-              icon: Icons.public_rounded,
+              icon: LucideIcons.globe,
               onSelected: () => _run((repo) => repo.publish(post.id)),
             ),
           if (post.status != BlogStatus.archived)
             MenuAction(
               label: l.archive,
-              icon: Icons.archive_outlined,
+              icon: LucideIcons.archive,
               onSelected: () => _run((repo) => repo.archive(post.id)),
             ),
         ],
         if (ref.allowed(Perm.blogDelete))
           MenuAction(
             label: l.delete,
-            icon: Icons.delete_outline,
+            icon: LucideIcons.trash,
             destructive: true,
             onSelected: _delete,
           ),

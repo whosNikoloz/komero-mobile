@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -34,7 +35,7 @@ class FaqsScreen extends ConsumerWidget {
         IconButton(
           tooltip: l.addNew,
           onPressed: () => _edit(context, ref),
-          icon: const Icon(Icons.add),
+          icon: const Icon(LucideIcons.plus),
         ),
         const SizedBox(width: 4),
       ],
@@ -49,7 +50,7 @@ class FaqsScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(faqsProvider),
           data: (items) {
             if (items.isEmpty) {
-              return EmptyState(message: l.noResults, icon: Icons.help_outline);
+              return EmptyState(message: l.noResults, icon: LucideIcons.circle_question_mark);
             }
 
             return ListView.separated(
@@ -93,7 +94,7 @@ class FaqsScreen extends ConsumerWidget {
                       }
                     },
                     icon: Icon(
-                      Icons.delete_outline,
+                      LucideIcons.trash,
                       size: 20,
                       color: c.textMuted,
                     ),

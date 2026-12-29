@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../core/theme/tokens.dart';
 import '../l10n_ext.dart';
@@ -50,7 +51,7 @@ class EditorRow extends StatelessWidget {
             Icon(
               // An empty field offers to be filled; a filled one just names
               // itself.
-              icon ?? (filled ? Icons.edit_outlined : Icons.add_circle_outline),
+              icon ?? (filled ? LucideIcons.pencil : LucideIcons.circle_plus),
               size: 20,
               color: enabled
                   ? (filled ? c.textMuted : c.textSecondary)
@@ -88,7 +89,7 @@ class EditorRow extends StatelessWidget {
                     ),
             ),
             const SizedBox(width: 8),
-            Icon(Icons.chevron_right, size: 20, color: c.textDisabled),
+            Icon(LucideIcons.chevron_right, size: 20, color: c.textDisabled),
           ],
         ),
       ),
@@ -254,7 +255,7 @@ class _TextEditorScreenState extends State<_TextEditorScreen> {
           // Close, not back: this is a sheet over the product, and leaving it
           // discards rather than navigates.
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close),
+          icon: const Icon(LucideIcons.x),
         ),
         title: Column(
           mainAxisSize: MainAxisSize.min,
@@ -367,7 +368,7 @@ class _FormatBar extends StatelessWidget {
             onTap: onItalic,
           ),
           _FormatButton(
-            icon: Icons.format_list_bulleted,
+            icon: LucideIcons.list,
             label: l.formatBulletList,
             onTap: onBullets,
           ),
@@ -566,7 +567,7 @@ class _PickerScreenState<T> extends State<_PickerScreen<T>> {
         centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close),
+          icon: const Icon(LucideIcons.x),
         ),
         title: Text(
           widget.title,
@@ -585,7 +586,7 @@ class _PickerScreenState<T> extends State<_PickerScreen<T>> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 hintText: l.search,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(LucideIcons.search),
               ),
             ),
           ),
@@ -684,7 +685,7 @@ class _Choice extends StatelessWidget {
                 ),
               ),
             ),
-            if (isSelected) Icon(Icons.check, size: 20, color: c.primary),
+            if (isSelected) Icon(LucideIcons.check, size: 20, color: c.primary),
           ],
         ),
       ),

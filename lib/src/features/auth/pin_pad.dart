@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/app_lock.dart';
 import '../../core/theme/tokens.dart';
@@ -109,7 +110,7 @@ class PinPadState extends State<PinPad> {
             key('0'),
             _Key(
               onTap: widget.enabled ? _back : null,
-              child: Icon(Icons.backspace_outlined, color: c.textMuted),
+              child: Icon(LucideIcons.delete, color: c.textMuted),
             ),
           ],
         ),
@@ -205,7 +206,7 @@ class _CreatePinScreenState extends State<CreatePinScreen> {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                Icon(Icons.pin_outlined, size: 40, color: c.textMuted),
+                Icon(LucideIcons.key_round, size: 40, color: c.textMuted),
                 const SizedBox(height: 16),
                 Text(
                   confirming ? l.pinConfirm : l.pinCreate,

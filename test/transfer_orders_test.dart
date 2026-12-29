@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -508,7 +509,7 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'typed');
-    expect(find.byIcon(Icons.wifi_off_rounded), findsNothing);
+    expect(find.byIcon(LucideIcons.wifi_off), findsNothing);
 
     KomeroApi.offline.value = true;
     await tester.pump();
@@ -518,7 +519,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 5));
     await tester.pump();
-    expect(find.byIcon(Icons.wifi_off_rounded), findsNothing);
+    expect(find.byIcon(LucideIcons.wifi_off), findsNothing);
     expect(find.text('typed'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -859,7 +860,7 @@ void main() {
       await _open(tester, server, own: ['w']);
       await edit(tester);
       expect(find.text('12'), findsOneWidget, reason: '3 left and 9 on the way');
-      expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
+      expect(find.byIcon(LucideIcons.scan_barcode), findsNothing);
 
       await tester.enterText(_quantity, '13');
       await tester.pumpAndSettle();

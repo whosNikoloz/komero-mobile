@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -73,7 +74,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
           IconButton(
             tooltip: l.newTransfer,
             onPressed: _create,
-            icon: const Icon(Icons.add),
+            icon: const Icon(LucideIcons.plus),
           ),
         const SizedBox(width: 4),
       ],
@@ -119,7 +120,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
               ),
               emptyMessage: _status == null ? l.transfersEmpty : l.noResults,
               countLabel: l.transferCount,
-              emptyIcon: Icons.swap_horiz,
+              emptyIcon: LucideIcons.truck,
               separator: (context) => Divider(
                 height: 1,
                 thickness: 1,
@@ -204,7 +205,7 @@ class _TransferRow extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         child: Icon(
-                          Icons.arrow_forward,
+                          LucideIcons.arrow_right,
                           size: 14,
                           color: c.textMuted,
                         ),
@@ -241,7 +242,7 @@ class _TransferRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(Icons.chevron_right, size: 18, color: c.textDisabled),
+            Icon(LucideIcons.chevron_right, size: 18, color: c.textDisabled),
           ],
         ),
       ),

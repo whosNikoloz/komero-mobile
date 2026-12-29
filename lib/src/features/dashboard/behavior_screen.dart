@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -613,7 +614,7 @@ class _Products extends ConsumerWidget {
       title: l.productInterest,
       trailing: SelectPill<BehaviorSort>(
         title: l.productInterest,
-        icon: Icons.sort_rounded,
+        icon: LucideIcons.arrow_down_wide_narrow,
         // Every sort is a real choice here, none of them "unfiltered".
         active: false,
         value: sort,
@@ -840,7 +841,7 @@ class _RowTile extends StatelessWidget {
           ),
           if (row.onTap != null) ...[
             const SizedBox(width: 6),
-            Icon(Icons.chevron_right_rounded, size: 20, color: c.textDisabled),
+            Icon(LucideIcons.chevron_right, size: 20, color: c.textDisabled),
           ],
         ],
       ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -219,7 +220,7 @@ class _PairSignInOverlayState extends ConsumerState<PairSignInOverlay> {
                       const SizedBox(height: 20),
                       Text(l.pairSigningIn, style: TextStyle(color: c.textSecondary)),
                     ] else ...[
-                      Icon(Icons.error_outline, color: c.error, size: 32),
+                      Icon(LucideIcons.circle_exclamation_point, color: c.error, size: 32),
                       const SizedBox(height: 16),
                       Text(
                         _error!,

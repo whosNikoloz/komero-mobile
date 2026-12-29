@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -52,7 +53,7 @@ class IntegrationsScreen extends ConsumerWidget {
             if (items.isEmpty) {
               return EmptyState(
                 message: l.noIntegrations,
-                icon: Icons.extension_outlined,
+                icon: LucideIcons.blocks,
               );
             }
 
@@ -236,17 +237,17 @@ class _IntegrationTileState extends ConsumerState<_IntegrationTile> {
           else if (ref.allowed(Perm.integrationsManage))
             MoreMenuButton(
               title: item.name.isEmpty ? null : item.name,
-              icon: Icons.more_vert,
+              icon: LucideIcons.ellipsis_vertical,
               actions: [
                 MenuAction(
                   label: l.testConnection,
-                  icon: Icons.wifi_tethering_rounded,
+                  icon: LucideIcons.radio,
                   onSelected: _test,
                 ),
                 if (item.isEnabled)
                   MenuAction(
                     label: l.disable,
-                    icon: Icons.block_rounded,
+                    icon: LucideIcons.ban,
                     destructive: true,
                     onSelected: _disable,
                   ),
@@ -268,20 +269,20 @@ class _IntegrationLogo extends StatelessWidget {
   static const _size = 44.0;
 
   IconData get _icon => switch (integration.code) {
-    'RequestProduct' => Icons.assignment_outlined,
-    'BasicAuth' => Icons.password_rounded,
-    'SMTP' => Icons.mail_outline_rounded,
+    'RequestProduct' => LucideIcons.clipboard_pen,
+    'BasicAuth' => LucideIcons.key_round,
+    'SMTP' => LucideIcons.mail,
     _ => switch (integration.category) {
-      'Accounting' => Icons.calculate_outlined,
-      'Payment' => Icons.credit_card_rounded,
-      'Shipping' => Icons.local_shipping_outlined,
-      'Marketing' => Icons.campaign_outlined,
-      'Analytics' => Icons.insights_rounded,
-      'Storage' => Icons.folder_outlined,
-      'Authentication' => Icons.login_rounded,
-      'Messaging' => Icons.chat_bubble_outline_rounded,
-      'Document' => Icons.description_outlined,
-      _ => Icons.extension_outlined,
+      'Accounting' => LucideIcons.calculator,
+      'Payment' => LucideIcons.credit_card,
+      'Shipping' => LucideIcons.truck,
+      'Marketing' => LucideIcons.megaphone,
+      'Analytics' => LucideIcons.chart_no_axes_combined,
+      'Storage' => LucideIcons.folder,
+      'Authentication' => LucideIcons.log_in,
+      'Messaging' => LucideIcons.message_circle,
+      'Document' => LucideIcons.file_text,
+      _ => LucideIcons.blocks,
     },
   };
 

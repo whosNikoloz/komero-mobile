@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../l10n_ext.dart';
@@ -180,7 +181,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
           ),
 
         FilterRow(
-          icon: Icons.flag_outlined,
+          icon: LucideIcons.flag,
           label: l.status,
           value: _statusSummary,
           isOpen: _open == _Group.status,
@@ -201,7 +202,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
         ),
 
         FilterRow(
-          icon: Icons.storefront_outlined,
+          icon: LucideIcons.store,
           label: l.channel,
           value: _draft.channel == null
               ? null
@@ -230,7 +231,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
         ),
 
         FilterRow(
-          icon: Icons.event_outlined,
+          icon: LucideIcons.calendar,
           label: l.dateRange,
           value: _dateSummary,
           isOpen: _open == _Group.date,
@@ -261,7 +262,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _pickDay(isFrom: true),
-                      icon: const Icon(Icons.today, size: 17),
+                      icon: const Icon(LucideIcons.calendar_check, size: 17),
                       label: Text(
                         isCustom && _draft.from != null
                             ? _day(_draft.from!)
@@ -275,7 +276,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _pickDay(isFrom: false),
-                      icon: const Icon(Icons.event, size: 17),
+                      icon: const Icon(LucideIcons.calendar, size: 17),
                       label: Text(
                         isCustom && _draft.to != null
                             ? _day(_draft.to!)
@@ -292,7 +293,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
         ),
 
         FilterRow(
-          icon: Icons.payments_outlined,
+          icon: LucideIcons.banknote,
           label: l.total,
           value: _amountSummary,
           isOpen: _open == _Group.amount,
@@ -341,7 +342,7 @@ class _OrderFilterBodyState extends State<_OrderFilterBody> {
         ),
 
         FilterRow(
-          icon: Icons.label_outline,
+          icon: LucideIcons.tag,
           label: l.filters,
           value: _flagSummary,
           isOpen: _open == _Group.flags,

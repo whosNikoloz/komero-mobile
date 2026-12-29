@@ -1743,6 +1743,9 @@ class LRu extends L {
   String get selectAll => 'Выбрать все';
 
   @override
+  String get selectProducts => 'Выбрать товары';
+
+  @override
   String bulkSelected(int count) {
     return 'Выбрано $count';
   }
@@ -2478,4 +2481,56 @@ class LRu extends L {
   @override
   String get transferEditNeedsConnection =>
       'Нужен интернет. Изменения ещё не сохранены.';
+
+  @override
+  String get scanModeBarcode => 'Штрихкод';
+
+  @override
+  String get scanModeCamera => 'Камера';
+
+  @override
+  String get scanOneProduct => 'Один товар';
+
+  @override
+  String get scanSeveralProducts => 'Несколько товаров';
+
+  @override
+  String get cameraChecking => 'Проверяю…';
+
+  @override
+  String get cameraProbably => 'Вероятно, этот';
+
+  @override
+  String get cameraChoose => 'Какой из них?';
+
+  @override
+  String get cameraUnknown => 'Знакомых товаров не видно';
+
+  @override
+  String get searchByName => 'Поиск по названию';
+
+  @override
+  String get tapToContinue => 'Нажмите, чтобы продолжить';
+
+  @override
+  String get cameraUnavailable => 'Поиск камерой сейчас недоступен';
+
+  @override
+  String get productHasNoCode =>
+      'У товара нет ни артикула, ни штрихкода, поэтому добавить его здесь нельзя';
+
+  @override
+  String get saveView => 'Сохранить этот ракурс';
+
+  @override
+  String saveViewHint(String name) {
+    return 'В следующий раз камера узнает товар с этой стороны: $name. Фото видят только сотрудники, в интернет-магазине оно не появится.';
+  }
+
+  @override
+  String get cameraTipsTitle => 'Советы по съёмке';
+
+  @override
+  String get cameraTips =>
+      '• Держите один товар в квадрате, при хорошем свете и на спокойном фоне.\n• Поверните его к камере стороной, где больше всего надписей.\n• Между несколькими товарами оставьте немного места.\n• Не узнала? Отсканируйте штрихкод и сохраните ракурс.';
 }

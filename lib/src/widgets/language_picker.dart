@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/prefs.dart';
@@ -23,7 +24,7 @@ class LanguageFlag extends StatelessWidget {
 
     if (flag == null) {
       return Icon(
-        Icons.phone_iphone_outlined,
+        LucideIcons.smartphone,
         size: size,
         color: context.c.textSecondary,
       );
@@ -74,7 +75,7 @@ class LanguageButton extends ConsumerWidget {
                 color: c.textSecondary,
               ),
             ),
-            Icon(Icons.expand_more, size: 16, color: c.textMuted),
+            Icon(LucideIcons.chevron_down, size: 16, color: c.textMuted),
           ],
         ),
       ),
@@ -169,7 +170,7 @@ class _LanguageRow extends StatelessWidget {
                   ),
                 ),
               ),
-              if (selected) Icon(Icons.check, size: 20, color: c.primary),
+              if (selected) Icon(LucideIcons.check, size: 20, color: c.primary),
             ],
           ),
         ),

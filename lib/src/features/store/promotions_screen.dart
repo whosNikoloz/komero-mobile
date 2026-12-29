@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -36,7 +37,7 @@ class PromotionsScreen extends ConsumerWidget {
         IconButton(
           tooltip: l.addNew,
           onPressed: () => _create(context, ref),
-          icon: const Icon(Icons.add),
+          icon: const Icon(LucideIcons.plus),
         ),
         const SizedBox(width: 4),
       ],
@@ -53,7 +54,7 @@ class PromotionsScreen extends ConsumerWidget {
             if (items.isEmpty) {
               return EmptyState(
                 message: l.noResults,
-                icon: Icons.local_offer_outlined,
+                icon: LucideIcons.badge_percent,
               );
             }
 
@@ -167,19 +168,19 @@ class _PromotionTileState extends ConsumerState<_PromotionTile> {
                 if (p.status.canPause && ref.allowed(Perm.promotionsEdit))
                   MenuAction(
                     label: l.pause,
-                    icon: Icons.pause_circle_outline,
+                    icon: LucideIcons.circle_pause,
                     onSelected: () => _run((repo) => repo.pause(p.id)),
                   ),
                 if (p.status.canResume && ref.allowed(Perm.promotionsEdit))
                   MenuAction(
                     label: l.activate,
-                    icon: Icons.play_circle_outline,
+                    icon: LucideIcons.circle_play,
                     onSelected: () => _run((repo) => repo.activate(p.id)),
                   ),
                 if (ref.allowed(Perm.promotionsDelete))
                 MenuAction(
                   label: l.archive,
-                  icon: Icons.archive_outlined,
+                  icon: LucideIcons.archive,
                   destructive: true,
                   onSelected: () => _run((repo) => repo.archive(p.id)),
                 ),

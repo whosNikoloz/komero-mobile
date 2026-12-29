@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -435,12 +436,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       builder: (sheetContext) => Column(
         children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const Icon(LucideIcons.camera),
             title: Text(l.takePhoto),
             onTap: () => Navigator.of(sheetContext).pop(true),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const Icon(LucideIcons.images),
             title: Text(l.chooseFromLibrary),
             onTap: () => Navigator.of(sheetContext).pop(false),
           ),
@@ -493,18 +494,18 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       builder: (sheetContext) => Column(
         children: [
           ListTile(
-            leading: const Icon(Icons.zoom_in_outlined),
+            leading: const Icon(LucideIcons.zoom_in),
             title: Text(l.viewPhoto),
             onTap: () => Navigator.of(sheetContext).pop('view'),
           ),
           if (!isFirst)
             ListTile(
-              leading: const Icon(Icons.star_outline_rounded),
+              leading: const Icon(LucideIcons.star),
               title: Text(l.showFirst),
               onTap: () => Navigator.of(sheetContext).pop('first'),
             ),
           ListTile(
-            leading: Icon(Icons.delete_outline, color: c.error),
+            leading: Icon(LucideIcons.trash, color: c.error),
             title: Text(l.delete, style: TextStyle(color: c.error)),
             onTap: () => Navigator.of(sheetContext).pop('delete'),
           ),
@@ -602,18 +603,18 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       builder: (sheetContext) => Column(
         children: [
           ListTile(
-            leading: const Icon(Icons.zoom_in_outlined),
+            leading: const Icon(LucideIcons.zoom_in),
             title: Text(l.viewPhoto),
             onTap: () => Navigator.of(sheetContext).pop('view'),
           ),
           if (!image.isCover)
             ListTile(
-              leading: const Icon(Icons.star_outline_rounded),
+              leading: const Icon(LucideIcons.star),
               title: Text(l.setAsCover),
               onTap: () => Navigator.of(sheetContext).pop('cover'),
             ),
           ListTile(
-            leading: Icon(Icons.delete_outline, color: c.error),
+            leading: Icon(LucideIcons.trash, color: c.error),
             title: Text(l.delete, style: TextStyle(color: c.error)),
             onTap: () => Navigator.of(sheetContext).pop('delete'),
           ),
@@ -732,12 +733,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       builder: (sheetContext) => Column(
         children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const Icon(LucideIcons.camera),
             title: Text(l.takePhoto),
             onTap: () => Navigator.of(sheetContext).pop(true),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const Icon(LucideIcons.images),
             title: Text(l.chooseFromLibrary),
             onTap: () => Navigator.of(sheetContext).pop(false),
           ),
@@ -1062,7 +1063,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                                     shape: BoxShape.circle,
                                   ),
                                   child: Icon(
-                                    Icons.close,
+                                    LucideIcons.x,
                                     size: 14,
                                     color: c.onOverlay,
                                   ),
@@ -1261,7 +1262,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               Column(
                 children: [
                   EditorRow(
-                    icon: Icons.category_outlined,
+                    icon: LucideIcons.layout_grid,
                     label: _categoryId == null
                         ? l.selectValue(l.category)
                         : l.category,
@@ -1278,7 +1279,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   ),
                   const _RowDivider(),
                   EditorRow(
-                    icon: Icons.sell_outlined,
+                    icon: LucideIcons.tag,
                     label: _brandId == null
                         ? l.selectValue(l.brand)
                         : l.brand,
@@ -1520,7 +1521,7 @@ class _AddPhotoTile extends StatelessWidget {
           color: c.surfaceHover,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(Icons.add, size: 26, color: c.textSecondary),
+        child: Icon(LucideIcons.plus, size: 26, color: c.textSecondary),
       ),
     );
   }

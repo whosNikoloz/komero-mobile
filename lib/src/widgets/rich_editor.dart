@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -49,12 +50,12 @@ Future<XFile?> pickPhoto(BuildContext context) async {
     builder: (sheetContext) => Column(
       children: [
         ListTile(
-          leading: const Icon(Icons.photo_camera_outlined),
+          leading: const Icon(LucideIcons.camera),
           title: Text(l.takePhoto),
           onTap: () => Navigator.of(sheetContext).pop(true),
         ),
         ListTile(
-          leading: const Icon(Icons.photo_library_outlined),
+          leading: const Icon(LucideIcons.images),
           title: Text(l.chooseFromLibrary),
           onTap: () => Navigator.of(sheetContext).pop(false),
         ),
@@ -636,7 +637,7 @@ class _RichEditorScreenState extends ConsumerState<_RichEditorScreen> {
           // Close, not back: this is a sheet over the product, and leaving it
           // discards rather than navigates.
           onPressed: _leave,
-          icon: const Icon(Icons.close),
+          icon: const Icon(LucideIcons.x),
         ),
         title: Column(
           mainAxisSize: MainAxisSize.min,
@@ -770,16 +771,16 @@ class _MediaRow extends StatelessWidget {
                           MediaQuery.devicePixelRatioOf(context))
                       .round(),
                   errorWidget: (_, _, _) => _Placeholder(
-                    icon: Icons.broken_image_outlined,
+                    icon: LucideIcons.image_off,
                     label: l.photos,
                   ),
-                  placeholder: (_, _) => const _Placeholder(icon: Icons.image_outlined),
+                  placeholder: (_, _) => const _Placeholder(icon: LucideIcons.image),
                 ),
               // An embedded player is not worth a webview inside an editor:
               // the row says a video sits here and which one, and the
               // storefront plays it.
               VideoBlock(:final embedUrl) => _Placeholder(
-                  icon: Icons.play_circle_outline,
+                  icon: LucideIcons.circle_play,
                   label: embedUrl,
                 ),
               KeptBlock(:final image, :final text) => Column(
@@ -794,7 +795,7 @@ class _MediaRow extends StatelessWidget {
                                 MediaQuery.devicePixelRatioOf(context))
                             .round(),
                         errorWidget: (_, _, _) =>
-                            const _Placeholder(icon: Icons.broken_image_outlined),
+                            const _Placeholder(icon: LucideIcons.image_off),
                       ),
                     Container(
                       color: c.surfaceHover,
@@ -817,13 +818,13 @@ class _MediaRow extends StatelessWidget {
               IconButton(
                 onPressed: onUp,
                 tooltip: l.moveUp,
-                icon: const Icon(Icons.arrow_upward, size: 18),
+                icon: const Icon(LucideIcons.arrow_up, size: 18),
                 color: c.textMuted,
               ),
               IconButton(
                 onPressed: onDown,
                 tooltip: l.moveDown,
-                icon: const Icon(Icons.arrow_downward, size: 18),
+                icon: const Icon(LucideIcons.arrow_down, size: 18),
                 color: c.textMuted,
               ),
               const Spacer(),
@@ -833,7 +834,7 @@ class _MediaRow extends StatelessWidget {
                   onRemove();
                 },
                 tooltip: l.delete,
-                icon: const Icon(Icons.delete_outline, size: 18),
+                icon: const Icon(LucideIcons.trash, size: 18),
                 color: c.error,
               ),
             ],
@@ -921,28 +922,28 @@ class _FormatBar extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  _FormatButton(icon: Icons.title, label: l.formatHeading, onTap: onHeading),
+                  _FormatButton(icon: LucideIcons.heading_1, label: l.formatHeading, onTap: onHeading),
                   _FormatButton(icon: Icons.format_bold, label: l.formatBold, onTap: onBold),
                   _FormatButton(icon: Icons.format_italic, label: l.formatItalic, onTap: onItalic),
-                  _FormatButton(icon: Icons.link, label: l.formatLink, onTap: onLink),
+                  _FormatButton(icon: LucideIcons.link, label: l.formatLink, onTap: onLink),
                   _FormatButton(
-                    icon: Icons.format_list_bulleted,
+                    icon: LucideIcons.list,
                     label: l.formatBulletList,
                     onTap: onBullets,
                   ),
                   _FormatButton(
-                    icon: Icons.format_list_numbered,
+                    icon: LucideIcons.list_ordered,
                     label: l.formatNumberedList,
                     onTap: onNumbers,
                   ),
-                  _FormatButton(icon: Icons.format_quote, label: l.formatQuote, onTap: onQuote),
+                  _FormatButton(icon: LucideIcons.quote, label: l.formatQuote, onTap: onQuote),
                 ],
               ),
             ),
           ),
-          _FormatButton(icon: Icons.image_outlined, label: l.addPhoto, onTap: onPhoto),
+          _FormatButton(icon: LucideIcons.image, label: l.addPhoto, onTap: onPhoto),
           _FormatButton(
-            icon: Icons.videocam_outlined,
+            icon: LucideIcons.video,
             label: l.addVideo,
             onTap: onVideo,
           ),

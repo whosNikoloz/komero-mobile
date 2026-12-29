@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -182,7 +183,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: Row(
                 children: [
                   _CircleButton(
-                    icon: Icons.close_rounded,
+                    icon: LucideIcons.x,
                     label: l.cancel,
                     onTap: () => Navigator.of(context).pop(),
                   ),
@@ -266,7 +267,7 @@ class _SearchField extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 20, color: c.textMuted),
+          Icon(LucideIcons.search, size: 20, color: c.textMuted),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -290,13 +291,13 @@ class _SearchField extends StatelessWidget {
           ),
           if (hasText)
             _FieldAction(
-              icon: Icons.cancel,
+              icon: LucideIcons.circle_x,
               label: l.clearRecent,
               onTap: onClear,
             )
           else
             _FieldAction(
-              icon: Icons.photo_camera_outlined,
+              icon: LucideIcons.camera,
               label: l.scanBarcode,
               onTap: () {
                 HapticFeedback.lightImpact();
@@ -430,7 +431,7 @@ class _RecentList extends ConsumerWidget {
     if (recent.isEmpty) {
       return EmptyState(
         message: l.noRecentSearches,
-        icon: Icons.search_rounded,
+        icon: LucideIcons.search,
       );
     }
 
@@ -462,7 +463,7 @@ class _RecentList extends ConsumerWidget {
         ),
         for (final term in recent)
           ListTile(
-            leading: Icon(Icons.history_rounded, color: c.textMuted),
+            leading: Icon(LucideIcons.rotate_ccw_clock, color: c.textMuted),
             title: Text(term, style: TextStyle(fontSize: 15, color: c.text)),
             onTap: () => onPick(term),
           ),
@@ -529,7 +530,7 @@ class _Results extends StatelessWidget {
             leading: EntityThumb(
               path: o.coverImage,
               size: 40,
-              icon: Icons.receipt_long_outlined,
+              icon: LucideIcons.receipt_text,
             ),
             title: o.customerName?.isNotEmpty == true
                 ? o.customerName!
@@ -563,7 +564,7 @@ class _Results extends StatelessWidget {
     if (sections.isEmpty) {
       return busy
           ? const SkeletonList(hasThumb: true, rows: 5)
-          : EmptyState(message: l.noResults, icon: Icons.search_off_rounded);
+          : EmptyState(message: l.noResults, icon: LucideIcons.search_x);
     }
 
     return Stack(
@@ -736,29 +737,29 @@ List<_Destination> _destinations(BuildContext context, WidgetRef ref) {
 
   return [
     if (ref.allowed(Perm.analyticsView))
-    (icon: Icons.insights_outlined, label: l.navHome, go: () => tab(0)),
+    (icon: LucideIcons.chart_no_axes_combined, label: l.navHome, go: () => tab(0)),
     if (ref.allowed(Perm.ordersView))
-    (icon: Icons.receipt_long_outlined, label: l.navOrders, go: () => tab(1)),
+    (icon: LucideIcons.receipt_text, label: l.navOrders, go: () => tab(1)),
     if (ref.allowed(Perm.inventoryView))
-    (icon: Icons.inventory_2_outlined, label: l.navInventory, go: () => tab(2)),
+    (icon: LucideIcons.warehouse, label: l.navInventory, go: () => tab(2)),
     if (ref.allowed(Perm.productsView))
-    (icon: Icons.sell_outlined, label: l.navProducts, go: () => tab(3)),
-    (icon: Icons.settings_outlined, label: l.navSettings, go: () => tab(4)),
+    (icon: LucideIcons.package, label: l.navProducts, go: () => tab(3)),
+    (icon: LucideIcons.settings, label: l.navSettings, go: () => tab(4)),
     if (ref.allowed(Perm.promotionsView))
     (
-      icon: Icons.local_offer_outlined,
+      icon: LucideIcons.badge_percent,
       label: l.promotions,
       go: () => push(const PromotionsScreen()),
     ),
     if (ref.allowed(Perm.blogView))
     (
-      icon: Icons.article_outlined,
+      icon: LucideIcons.newspaper,
       label: l.blog,
       go: () => push(const BlogScreen()),
     ),
     if (ref.allowed(Perm.faqsView))
     (
-      icon: Icons.help_outline,
+      icon: LucideIcons.circle_question_mark,
       label: l.faqs,
       go: () => push(const FaqsScreen()),
     ),

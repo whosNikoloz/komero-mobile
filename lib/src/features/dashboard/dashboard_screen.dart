@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/session.dart';
@@ -98,7 +99,7 @@ class DashboardScreen extends ConsumerWidget {
               ? const _DashboardBody()
               : EmptyState(
                   message: l.permissionDenied,
-                  icon: Icons.lock_outline,
+                  icon: LucideIcons.lock,
                 ),
         ),
       ),
@@ -482,7 +483,7 @@ class _Delta extends StatelessWidget {
       children: [
         if (percent != 0)
           Icon(
-            percent > 0 ? Icons.arrow_upward : Icons.arrow_downward,
+            percent > 0 ? LucideIcons.arrow_up : LucideIcons.arrow_down,
             size: size + 1,
             color: tone,
           ),
@@ -705,7 +706,7 @@ class _TaskList extends ConsumerWidget {
     final tasks = [
       if (open > 0)
         (
-          icon: Icons.receipt_long_outlined,
+          icon: LucideIcons.receipt_text,
           color: c.info,
           text: l.ordersToFulfil,
           count: open,
@@ -716,7 +717,7 @@ class _TaskList extends ConsumerWidget {
         ),
       if (out > 0)
         (
-          icon: Icons.remove_shopping_cart_outlined,
+          icon: LucideIcons.shopping_cart,
           color: c.error,
           text: l.outOfStock,
           count: out,
@@ -724,7 +725,7 @@ class _TaskList extends ConsumerWidget {
         ),
       if (low > 0)
         (
-          icon: Icons.warning_amber_outlined,
+          icon: LucideIcons.triangle_exclamation_point,
           color: c.warning,
           text: l.lowStock,
           count: low,
@@ -803,7 +804,7 @@ class _Task extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            Icon(Icons.chevron_right, size: 20, color: c.textDisabled),
+            Icon(LucideIcons.chevron_right, size: 20, color: c.textDisabled),
           ],
         ),
       ),
@@ -897,7 +898,7 @@ class _MetricRow extends StatelessWidget {
             ),
           if (onTap != null) ...[
             const SizedBox(width: 4),
-            Icon(Icons.chevron_right, size: 20, color: c.textDisabled),
+            Icon(LucideIcons.chevron_right, size: 20, color: c.textDisabled),
           ],
         ],
       ),
@@ -1041,7 +1042,7 @@ class _ExportButtonState extends ConsumerState<_ExportButton> {
                 color: c.textMuted,
               ),
             )
-          : Icon(Icons.ios_share_rounded, size: 21, color: c.primary),
+          : Icon(LucideIcons.share, size: 21, color: c.primary),
     );
   }
 }

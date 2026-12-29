@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -756,13 +757,13 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
                 if (ref.allowed(Perm.inventoryExport) && !_exporting)
                   MenuAction(
                     label: l.excelExport,
-                    icon: Icons.table_chart_outlined,
+                    icon: LucideIcons.file_spreadsheet,
                     onSelected: _export,
                   ),
                 if (ordering && !editing && !_finishing)
                   MenuAction(
                     label: l.delete,
-                    icon: Icons.delete_outline,
+                    icon: LucideIcons.trash,
                     destructive: true,
                     onSelected: _delete,
                   ),
@@ -805,14 +806,14 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
                   if (ordering && _only == null)
                     _SquareButton(
                       tooltip: l.filters,
-                      icon: Icons.tune,
+                      icon: LucideIcons.sliders_horizontal,
                       count: _filter.activeCount,
                       onPressed: _openFilters,
                     )
                   else if (mine && !ordering && !editing)
                     _SquareButton(
                       tooltip: l.scanBarcode,
-                      icon: Icons.qr_code_scanner,
+                      icon: LucideIcons.scan_barcode,
                       filled: true,
                       onPressed: _finishing ? null : _scan,
                     ),
@@ -956,7 +957,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
         page: page,
       ),
       emptyMessage: context.l.transferSenderHasNone,
-      emptyIcon: Icons.search,
+      emptyIcon: LucideIcons.search,
       separator: (context) =>
           Divider(height: 1, thickness: 1, color: context.c.border),
       itemBuilder: (_, product) => row(
@@ -1005,7 +1006,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
                     message: term.isEmpty && _lineView == _LineView.all
                         ? l.transferNoLines
                         : l.noResults,
-                    icon: Icons.swap_horiz,
+                    icon: LucideIcons.truck,
                   ),
                 ),
               ],
@@ -1023,7 +1024,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
   Widget _editButton() => OutlinedButton.icon(
     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
     onPressed: _finishing ? null : _startEdit,
-    icon: const Icon(Icons.edit_outlined, size: 20),
+    icon: const Icon(LucideIcons.pencil, size: 20),
     label: Text(context.l.transferEdit),
   );
 
@@ -1164,7 +1165,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
                     IconButton(
                       tooltip: l.retry,
                       onPressed: _saver.flush,
-                      icon: const Icon(Icons.refresh),
+                      icon: const Icon(LucideIcons.refresh_cw),
                     ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1277,7 +1278,7 @@ class _Title extends StatelessWidget {
             branch(t.fromLocationName),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Icon(Icons.arrow_forward, size: 15, color: c.primary),
+              child: Icon(LucideIcons.arrow_right, size: 15, color: c.primary),
             ),
             branch(t.toLocationName),
           ],
@@ -1473,10 +1474,26 @@ class _LineRow extends StatelessWidget {
     }.where((code) => (code ?? '').isNotEmpty).join(' · ');
 
     // The two ends by role: the title says which branches they are.
-    final stocks = Wrap(
-      spacing: 10,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [for (final place in places) _stock(l, place)],
+    // They are what the number is decided by; the rest is only for reference.
+    bool isEnd(StockLocation place) =>
+        place.id == transfer.fromLocationId || place.id == transfer.toLocationId;
+    final others = [
+      for (final place in places)
+        if (!isEnd(place)) _stock(l, place),
+    ];
+    final stocks = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 3),
+        Wrap(
+          spacing: 14,
+          children: [
+            for (final place in places)
+              if (isEnd(place)) _stock(l, place),
+          ],
+        ),
+        if (others.isNotEmpty) Wrap(spacing: 10, children: others),
+      ],
     );
 
     return ColoredBox(
@@ -1590,8 +1607,9 @@ class _LineRow extends StatelessWidget {
       // The address after the comma says nothing new.
       role ?? place.name.split(',').first,
       '$units',
-      alarm: units <= 0,
+      alarm: units <= 0 && role != null,
       quiet: role == null,
+      main: role != null,
     );
   }
 
@@ -1620,7 +1638,13 @@ class _LineRow extends StatelessWidget {
 
 /// "Sender 28". The name is what gets cut, never the number.
 class _Fact extends StatelessWidget {
-  const _Fact(this.name, this.value, {this.alarm = false, this.quiet = false});
+  const _Fact(
+    this.name,
+    this.value, {
+    this.alarm = false,
+    this.quiet = false,
+    this.main = false,
+  });
 
   final String name;
   final String value;
@@ -1630,6 +1654,9 @@ class _Fact extends StatelessWidget {
 
   /// A branch this transfer does not touch.
   final bool quiet;
+
+  /// One of the two ends: read at arm's length, in a stockroom.
+  final bool main;
 
   @override
   Widget build(BuildContext context) {
@@ -1644,7 +1671,8 @@ class _Fact extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: main ? 14 : 12,
+              fontWeight: main ? FontWeight.w500 : null,
               color: quiet ? c.textMuted : c.textSecondary,
             ),
           ),
@@ -1653,7 +1681,11 @@ class _Fact extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            fontSize: quiet ? 11.5 : 13,
+            fontSize: main
+                ? 17
+                : quiet
+                ? 11.5
+                : 13,
             fontWeight: quiet ? FontWeight.w600 : FontWeight.w700,
             color: alarm
                 ? c.error
@@ -1779,7 +1811,7 @@ class _QuantityState extends State<_Quantity> {
         width: _Quantity.width,
         child: Row(
           children: [
-            _step(Icons.remove_rounded, '−1', -1),
+            _step(LucideIcons.minus, '−1', -1),
             Expanded(
               child: Semantics(
                 label: widget.label,
@@ -1824,7 +1856,7 @@ class _QuantityState extends State<_Quantity> {
                 ),
               ),
             ),
-            _step(Icons.add_rounded, '+1', 1),
+            _step(LucideIcons.plus, '+1', 1),
           ],
         ),
       ),

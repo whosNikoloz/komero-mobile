@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -542,7 +543,7 @@ class _Cover extends StatelessWidget {
             .round();
 
     final broken = Center(
-      child: Icon(Icons.broken_image_outlined, size: 30, color: c.textMuted),
+      child: Icon(LucideIcons.image_off, size: 30, color: c.textMuted),
     );
 
     return Column(
@@ -576,7 +577,7 @@ class _Cover extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            Icons.add_photo_alternate_outlined,
+                            LucideIcons.image_plus,
                             size: 32,
                             color: c.textSecondary,
                           ),
@@ -660,7 +661,7 @@ class _Terms extends StatelessWidget {
             },
           ),
         ActionChip(
-          avatar: Icon(Icons.add, size: 18, color: c.primary),
+          avatar: Icon(LucideIcons.plus, size: 18, color: c.primary),
           label: Text(addLabel),
           onPressed: onAdd,
         ),

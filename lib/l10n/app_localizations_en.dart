@@ -1726,6 +1726,9 @@ class LEn extends L {
   String get selectAll => 'Select all';
 
   @override
+  String get selectProducts => 'Select products';
+
+  @override
   String bulkSelected(int count) {
     return '$count selected';
   }
@@ -2463,4 +2466,56 @@ class LEn extends L {
   @override
   String get transferEditNeedsConnection =>
       'This needs a connection. The changes are not saved yet.';
+
+  @override
+  String get scanModeBarcode => 'Barcode';
+
+  @override
+  String get scanModeCamera => 'Camera';
+
+  @override
+  String get scanOneProduct => 'One product';
+
+  @override
+  String get scanSeveralProducts => 'Several products';
+
+  @override
+  String get cameraChecking => 'Checking…';
+
+  @override
+  String get cameraProbably => 'Probably this one';
+
+  @override
+  String get cameraChoose => 'Which one is it?';
+
+  @override
+  String get cameraUnknown => 'No known product in view';
+
+  @override
+  String get searchByName => 'Search by name';
+
+  @override
+  String get tapToContinue => 'Tap to continue';
+
+  @override
+  String get cameraUnavailable => 'Camera search is not available now';
+
+  @override
+  String get productHasNoCode =>
+      'This product has no SKU or barcode, so it cannot be added here';
+
+  @override
+  String get saveView => 'Save this view';
+
+  @override
+  String saveViewHint(String name) {
+    return 'The next camera scan will know this side of $name. Staff can see the picture; it never appears in the web shop.';
+  }
+
+  @override
+  String get cameraTipsTitle => 'Camera tips';
+
+  @override
+  String get cameraTips =>
+      '• Hold one product inside the square, with good light and a calm background.\n• Turn it so the side with the most print faces the camera.\n• For several products, leave a little space between them.\n• Not recognized? Scan the barcode, then save the view.';
 }

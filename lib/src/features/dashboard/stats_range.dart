@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -202,7 +203,7 @@ class _CalendarButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(SegmentedSwitch.height / 2),
             ),
             child: Icon(
-              Icons.date_range_rounded,
+              LucideIcons.calendar_days,
               size: 19,
               color: selected ? c.primary : c.textSecondary,
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -287,12 +288,12 @@ enum _Topic {
   };
 
   IconData get icon => switch (this) {
-    _Topic.none => Icons.chat_bubble_outline,
-    _Topic.orders => Icons.receipt_long_rounded,
-    _Topic.products => Icons.sell_rounded,
-    _Topic.payments => Icons.payments_rounded,
-    _Topic.bug => Icons.bug_report_rounded,
-    _Topic.human => Icons.support_agent_rounded,
+    _Topic.none => LucideIcons.message_circle,
+    _Topic.orders => LucideIcons.receipt_text,
+    _Topic.products => LucideIcons.package,
+    _Topic.payments => LucideIcons.banknote,
+    _Topic.bug => LucideIcons.bug,
+    _Topic.human => LucideIcons.headset,
   };
 
   /// "Talk to a person" has no answer of its own — the channels below it are
@@ -507,7 +508,7 @@ class _Handoff extends StatelessWidget {
               children: [
                 Expanded(
                   child: _ChannelButton(
-                    icon: Icons.mail_rounded,
+                    icon: LucideIcons.mail,
                     label: l.supportEmail,
                     onTap: onEmail,
                     primary: true,
@@ -516,7 +517,7 @@ class _Handoff extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _ChannelButton(
-                    icon: Icons.call_rounded,
+                    icon: LucideIcons.phone,
                     label: l.supportCall,
                     onTap: onCall,
                   ),
@@ -524,7 +525,7 @@ class _Handoff extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _ChannelButton(
-                    icon: Icons.menu_book_rounded,
+                    icon: LucideIcons.book_open,
                     label: l.supportHelpCentre,
                     onTap: onHelpCentre,
                   ),
@@ -535,7 +536,7 @@ class _Handoff extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              Icon(Icons.lock_outline_rounded, size: 12, color: c.textMuted),
+              Icon(LucideIcons.lock, size: 12, color: c.textMuted),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(

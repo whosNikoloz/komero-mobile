@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -103,7 +104,7 @@ class _PairScanScreenState extends ConsumerState<PairScanScreen> {
         actions: [
           IconButton(
             onPressed: () => _controller.toggleTorch(),
-            icon: const Icon(Icons.flashlight_on_outlined),
+            icon: const Icon(LucideIcons.flashlight),
           ),
         ],
       ),
@@ -166,7 +167,7 @@ class _PairScanScreenState extends ConsumerState<PairScanScreen> {
                   children: [
                     // White on the error fill, like the barcode scanner's
                     // banner: both sit over the camera, not over a surface.
-                    const Icon(Icons.error_outline, size: 18, color: Colors.white),
+                    const Icon(LucideIcons.circle_exclamation_point, size: 18, color: Colors.white),
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(
@@ -201,7 +202,7 @@ class PairScanButton extends StatelessWidget {
               );
             }
           : null,
-      icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+      icon: const Icon(LucideIcons.scan_qr_code, size: 18),
       label: Text(context.l.pairScanAction, textAlign: TextAlign.center),
     );
   }

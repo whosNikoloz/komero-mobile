@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -10,6 +13,7 @@ import '../../models/inventory.dart';
 import '../../widgets/common.dart';
 import 'inventory_screen.dart' show reloadStock;
 import 'product_stock_sheet.dart';
+import 'recognition/camera_search_screen.dart';
 import 'stock_adjust_sheet.dart';
 import '../../widgets/press.dart';
 
@@ -31,6 +35,10 @@ import '../../widgets/press.dart';
 ///  * Count — find the product, then type how many to add or remove. It used
 ///    to add one per scan, which counted a box twice whenever it was read
 ///    twice.
+///
+/// Where the store has it on, Camera stands next to Barcode and names a
+/// product by its looks ([CameraSearchScreen]). It opens the same two sheets, so a camera match never
+/// changes a number by itself.
 class ScannerScreen extends ConsumerStatefulWidget {
   const ScannerScreen({super.key});
 
@@ -64,6 +72,67 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   /// spinner, no reticle, no live feed.
   bool _sheetOpen = false;
 
+  /// A picture the camera could not name, kept for the barcode that will.
+  Uint8List? _unnamed;
+
+  Future<void> _openCamera() async {
+    if (_busy || _sheetOpen) return;
+
+    setState(() {
+      _sheetOpen = true;
+      _message = null;
+    });
+
+    final exit = await openCameraSearch(
+      context,
+      _controller,
+      onProduct: (found) async {
+        await _present(found);
+
+        return null;
+      },
+    );
+
+    if (mounted) {
+      setState(() {
+        _sheetOpen = false;
+        _unnamed = exit?.unnamed;
+      });
+    }
+  }
+
+  /// The sheet a product opens.
+  Future<void> _present(BarcodeLookup found) async {
+    await (_rapidCount ? _openAdjust(found) : _openStock(found));
+
+    // It may have written a number.
+    if (mounted) reloadStock(ref);
+  }
+
+  Future<void> _openFound(BarcodeLookup found) async {
+    // The camera off while a sheet is up: a scanner that keeps firing behind a
+    // modal re-reads the same box and stacks sheets on top of it.
+    setState(() => _sheetOpen = true);
+    await _controller.stop();
+
+    if (!mounted) return;
+
+    await _present(found);
+
+    final unnamed = _unnamed;
+
+    _unnamed = null;
+
+    if (unnamed != null && mounted) {
+      await offerView(context, ref, found, unnamed);
+    }
+
+    if (mounted) {
+      setState(() => _sheetOpen = false);
+      await _controller.start();
+    }
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -74,6 +143,9 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     final code = capture.barcodes.firstOrNull?.rawValue;
 
     if (code == null || code.isEmpty || _busy) return;
+
+    // Read just before the camera changed hands.
+    if (_sheetOpen) return;
 
     // noDuplicates already de-bounces, but a re-entered frame after an error
     // would otherwise retry in a tight loop.
@@ -100,11 +172,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       // sheet for as long as the operator reads it.
       setState(() => _busy = false);
 
-      if (_rapidCount) {
-        await _openAdjust(found);
-      } else {
-        await _openStock(found);
-      }
+      await _openFound(found);
     } on ApiException catch (e) {
       _show(e.status == 404 ? l.productNotFound : e.message, isError: true);
     } finally {
@@ -117,59 +185,28 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   ///
   /// It used to open the adjust sheet straight away, against one pooled
   /// number — which answered a question nobody on a shop floor asks first.
-  Future<void> _openStock(BarcodeLookup found) async {
-    // The camera off while the sheet is up: a scanner that keeps firing
-    // behind a modal re-reads the same box and stacks sheets on top of it.
-    setState(() => _sheetOpen = true);
-
-    await _controller.stop();
-
-    if (!mounted) return;
-
-    await showProductStockSheet(
-      context,
-      productId: found.productId,
-      productName: found.name,
-      sku: found.sku,
-      price: found.price,
-      discountPrice: found.discountPrice,
-      image: found.coverImage,
-      stockPhotos: found.stockPhotos,
-      packQuantity: found.packQuantity,
-    );
-
-    if (mounted) {
-      // The adjust sheet behind it may have written a number.
-      reloadStock(ref);
-      setState(() => _sheetOpen = false);
-      await _controller.start();
-    }
-  }
+  Future<void> _openStock(BarcodeLookup found) => showProductStockSheet(
+    context,
+    productId: found.productId,
+    productName: found.name,
+    sku: found.sku,
+    price: found.price,
+    discountPrice: found.discountPrice,
+    image: found.coverImage,
+    stockPhotos: found.stockPhotos,
+    packQuantity: found.packQuantity,
+  );
 
   /// Count mode: the product, and a number to type — prefilled with the
   /// pack size, on Add or Remove as the switch below the camera says.
-  Future<void> _openAdjust(BarcodeLookup found) async {
-    setState(() => _sheetOpen = true);
-
-    await _controller.stop();
-
-    if (!mounted) return;
-
-    await showStockAdjustSheet(
-      context,
-      productId: found.productId,
-      productName: found.name,
-      currentQuantity: found.stockAmount,
-      packQuantity: found.packQuantity,
-      initialMode: _delta > 0 ? AdjustMode.add : AdjustMode.remove,
-    );
-
-    if (mounted) {
-      reloadStock(ref);
-      setState(() => _sheetOpen = false);
-      await _controller.start();
-    }
-  }
+  Future<void> _openAdjust(BarcodeLookup found) => showStockAdjustSheet(
+    context,
+    productId: found.productId,
+    productName: found.name,
+    currentQuantity: found.stockAmount,
+    packQuantity: found.packQuantity,
+    initialMode: _delta > 0 ? AdjustMode.add : AdjustMode.remove,
+  );
 
   void _show(String message, {required bool isError}) {
     if (!mounted) return;
@@ -195,7 +232,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
         actions: [
           IconButton(
             onPressed: () => _controller.toggleTorch(),
-            icon: const Icon(Icons.flashlight_on_outlined),
+            icon: const Icon(LucideIcons.flashlight),
           ),
         ],
       ),
@@ -263,8 +300,8 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                         children: [
                           Icon(
                             _messageIsError
-                                ? Icons.error_outline
-                                : Icons.check_circle_outline,
+                                ? LucideIcons.circle_exclamation_point
+                                : LucideIcons.circle_check,
                             color: Colors.white,
                             size: 18,
                           ),
@@ -292,6 +329,10 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
               top: false,
               child: Column(
                 children: [
+                  CameraModeSwitch(
+                    onCamera: _openCamera,
+                    padding: const EdgeInsets.only(bottom: 10),
+                  ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _rapidCount,

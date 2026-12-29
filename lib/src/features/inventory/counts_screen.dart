@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/net/api_client.dart';
@@ -207,7 +208,7 @@ class _CountsScreenState extends ConsumerState<CountsScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.add),
+                : const Icon(LucideIcons.plus),
           ),
         const SizedBox(width: 4),
       ],
@@ -251,7 +252,7 @@ class _CountsScreenState extends ConsumerState<CountsScreen> {
                   height: 320,
                   child: EmptyState(
                     message: l.countsEmpty,
-                    icon: Icons.fact_check_outlined,
+                    icon: LucideIcons.clipboard_list,
                   ),
                 ),
               ],
@@ -357,10 +358,10 @@ class _CountRow extends StatelessWidget {
               IconButton(
                 tooltip: l.delete,
                 onPressed: onDelete,
-                icon: Icon(Icons.delete_outline, size: 18, color: c.textMuted),
+                icon: Icon(LucideIcons.trash, size: 18, color: c.textMuted),
               )
             else
-              Icon(Icons.chevron_right, size: 18, color: c.textDisabled),
+              Icon(LucideIcons.chevron_right, size: 18, color: c.textDisabled),
           ],
         ),
       ),
@@ -423,8 +424,8 @@ class _StartCountSheetState extends ConsumerState<_StartCountSheet> {
                 value: loc.id,
                 label: loc.name,
                 icon: loc.kind == StockLocationKind.store
-                    ? Icons.storefront_outlined
-                    : Icons.warehouse_outlined,
+                    ? LucideIcons.store
+                    : LucideIcons.warehouse,
               ),
           ],
           onChanged: (v) => setState(() => _locationId = v),

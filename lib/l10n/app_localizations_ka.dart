@@ -1726,6 +1726,9 @@ class LKa extends L {
   String get selectAll => 'ყველას მონიშვნა';
 
   @override
+  String get selectProducts => 'პროდუქტების მონიშვნა';
+
+  @override
   String bulkSelected(int count) {
     return 'არჩეულია $count';
   }
@@ -2456,4 +2459,56 @@ class LKa extends L {
   @override
   String get transferEditNeedsConnection =>
       'საჭიროა ინტერნეტ კავშირი. ცვლილებები ჯერ არ შენახულა.';
+
+  @override
+  String get scanModeBarcode => 'ბარკოდი';
+
+  @override
+  String get scanModeCamera => 'კამერა';
+
+  @override
+  String get scanOneProduct => 'ერთი პროდუქტი';
+
+  @override
+  String get scanSeveralProducts => 'რამდენიმე პროდუქტი';
+
+  @override
+  String get cameraChecking => 'ვამოწმებ…';
+
+  @override
+  String get cameraProbably => 'სავარაუდოდ ეს არის';
+
+  @override
+  String get cameraChoose => 'რომელია?';
+
+  @override
+  String get cameraUnknown => 'ნაცნობი პროდუქტი არ ჩანს';
+
+  @override
+  String get searchByName => 'სახელით ძებნა';
+
+  @override
+  String get tapToContinue => 'შეეხეთ გასაგრძელებლად';
+
+  @override
+  String get cameraUnavailable => 'კამერით ძებნა ახლა მიუწვდომელია';
+
+  @override
+  String get productHasNoCode =>
+      'პროდუქტს არც კოდი აქვს და არც ბარკოდი, ამიტომ აქ ვერ დაემატება';
+
+  @override
+  String get saveView => 'ამ ხედის შენახვა';
+
+  @override
+  String saveViewHint(String name) {
+    return 'შემდეგი სკანირებისას კამერა ამ მხრიდანაც იცნობს პროდუქტს: $name. ფოტოს მხოლოდ თანამშრომლები ხედავენ, ონლაინ მაღაზიაში არ გამოჩნდება.';
+  }
+
+  @override
+  String get cameraTipsTitle => 'რჩევები კამერისთვის';
+
+  @override
+  String get cameraTips =>
+      '• მოათავსეთ ერთი პროდუქტი კვადრატში, კარგ განათებაზე და მშვიდ ფონზე.\n• კამერისკენ მიმართეთ ის მხარე, რომელზეც ყველაზე მეტი წარწერაა.\n• რამდენიმე პროდუქტს შორის დატოვეთ ცოტა ადგილი.\n• ვერ იცნო? დაასკანერეთ ბარკოდი და შეინახეთ ხედი.';
 }

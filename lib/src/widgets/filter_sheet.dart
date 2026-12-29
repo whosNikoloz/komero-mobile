@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../core/theme/tokens.dart';
 import '../l10n_ext.dart';
@@ -83,7 +84,7 @@ class FilterRow extends StatelessWidget {
                   ),
                 ),
                 Icon(
-                  isOpen ? Icons.expand_less : Icons.expand_more,
+                  isOpen ? LucideIcons.chevron_up : LucideIcons.chevron_down,
                   size: 20,
                   color: c.textMuted,
                 ),
@@ -204,7 +205,7 @@ class _DiscountFilterRowState extends State<DiscountFilterRow> {
     final l = context.l;
 
     return FilterRow(
-      icon: Icons.percent,
+      icon: LucideIcons.percent,
       label: l.discount,
       value: widget.range?.toString(),
       isOpen: widget.isOpen,

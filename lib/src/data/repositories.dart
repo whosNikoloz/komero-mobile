@@ -13,6 +13,7 @@ import '../models/inventory.dart';
 import '../models/me.dart';
 import '../models/order.dart';
 import '../models/product.dart';
+import '../models/recognition.dart';
 import '../models/stats.dart';
 
 // ─────────────────────────────────────────────────────────────── auth
@@ -639,6 +640,52 @@ class BarcodeRepository {
 
 final barcodeRepositoryProvider = Provider(
   (ref) => BarcodeRepository(ref.watch(apiProvider)),
+);
+
+// ────────────────────────────────────────────────────── camera search
+
+/// Names products from a camera picture. The recognition is the server's; the
+/// app only sends pictures.
+class RecognitionRepository {
+  RecognitionRepository(this._api);
+
+  final KomeroApi _api;
+
+  /// Whether this store has it switched on and has photos to compare with.
+  Future<bool> ready() async {
+    final res = await _api.get<Map<String, dynamic>>(
+      'Product/recognize/status',
+    );
+
+    return res['enabled'] == true && res['ready'] == true;
+  }
+
+  Future<List<RecognizedItem>> recognize(
+    Uint8List jpeg, {
+    required bool several,
+  }) async {
+    final res = await _api.postWithin<Map<String, dynamic>>(
+      const Duration(seconds: 10),
+      'Product/recognize',
+      query: {'mode': several ? 'several' : 'one'},
+      body: FormData.fromMap({'file': cameraJpeg(jpeg)}),
+    );
+
+    return [
+      for (final e in (res['items'] as List).whereType<Map>())
+        RecognizedItem.fromJson(e.cast<String, dynamic>()),
+    ];
+  }
+
+  static MultipartFile cameraJpeg(Uint8List jpeg) => MultipartFile.fromBytes(
+    jpeg,
+    filename: 'camera.jpg',
+    contentType: DioMediaType('image', 'jpeg'),
+  );
+}
+
+final recognitionRepositoryProvider = Provider(
+  (ref) => RecognitionRepository(ref.watch(apiProvider)),
 );
 
 // ──────────────────────────────────────────────────────────── catalog

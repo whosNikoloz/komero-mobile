@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -207,6 +208,52 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the select button ticks products without a long press', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          meProvider.overrideWith((ref) => Stream.value(_me)),
+          stockPhotoCoversProvider.overrideWith((ref) async => const {}),
+          productListProvider.overrideWith(() => _FakeProducts([
+                for (final id in ['p1', 'p2'])
+                  Product(
+                    id: id,
+                    name: 'Product $id',
+                    price: 1,
+                    status: StockStatus.inStock,
+                    condition: ProductCondition.isNew,
+                  ),
+              ])),
+        ],
+        child: _app(const ProductsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+
+    Future<void> tap(Finder what) async {
+      await tester.tap(what);
+      await tester.pumpAndSettle();
+    }
+
+    final select = find.byTooltip('პროდუქტების მონიშვნა');
+
+    await tap(select);
+    expect(select, findsNothing);
+    // Ticked and unticked: still selecting, until it is closed.
+    await tap(find.text('Product p1'));
+    await tap(find.text('Product p1'));
+    expect(select, findsNothing);
+    await tap(find.byTooltip('დახურვა'));
+    expect(select, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('products list chrome renders with no rows', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3.0;
@@ -303,7 +350,7 @@ void main() {
     expect(price.discountPrice, 1099.99);
 
     // The filter sheet: pick a range, and the list says it is filtered.
-    await tester.tap(find.byIcon(Icons.tune));
+    await tester.tap(find.byIcon(LucideIcons.sliders_horizontal));
     await tester.pumpAndSettle();
     await tester.tap(find.text('რაოდენობა').first);
     await tester.pumpAndSettle();
@@ -316,7 +363,7 @@ void main() {
     expect(find.text('1 ფილტრი'), findsOneWidget);
 
     // The low line is changed in the same sheet, is no filter, and is kept.
-    await tester.tap(find.byIcon(Icons.tune));
+    await tester.tap(find.byIcon(LucideIcons.sliders_horizontal));
     await tester.pumpAndSettle();
     await tester.tap(find.text('<= 5'));
     await tester.pumpAndSettle();
@@ -357,7 +404,7 @@ void main() {
     );
     await tester.scrollUntilVisible(find.byTooltip('Русский'), 200);
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.dark_mode_outlined));
+    await tester.tap(find.byIcon(LucideIcons.moon));
     await tester.tap(find.byTooltip('Русский'));
     await tester.pumpAndSettle();
     expect(prefs.read(prefsProvider).themeMode, ThemeMode.dark);

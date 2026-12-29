@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -161,7 +162,7 @@ void main() {
     // Two shelf pictures: one up top, the other below it, no plus on either.
     // A tap looks at them, it does not offer to add another.
     expect(find.byType(EntityThumb), findsNWidgets(2));
-    expect(find.byIcon(Icons.add_a_photo_outlined), findsOneWidget);
+    expect(find.byIcon(LucideIcons.image_plus), findsOneWidget);
     await tester.tap(find.byType(EntityThumb).first);
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(PageView), findsOneWidget);

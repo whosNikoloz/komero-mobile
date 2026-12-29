@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -28,9 +29,9 @@ extension CatalogKindX on CatalogKind {
   };
 
   IconData get icon => switch (this) {
-    CatalogKind.categories => Icons.category_outlined,
-    CatalogKind.brands => Icons.sell_outlined,
-    CatalogKind.groups => Icons.layers_outlined,
+    CatalogKind.categories => LucideIcons.layout_grid,
+    CatalogKind.brands => LucideIcons.tag,
+    CatalogKind.groups => LucideIcons.layers,
   };
 
   /// Variant groups are created and filled from the product side — this screen
@@ -157,7 +158,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           IconButton(
             tooltip: l.addNew,
             onPressed: () => _edit(),
-            icon: const Icon(Icons.add),
+            icon: const Icon(LucideIcons.plus),
           ),
         const SizedBox(width: 4),
       ],
@@ -169,7 +170,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 hintText: l.search,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(LucideIcons.search),
               ),
             ),
           ),
@@ -262,7 +263,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                 tooltip: l.delete,
                                 onPressed: () => _delete(item),
                                 icon: Icon(
-                                  Icons.delete_outline,
+                                  LucideIcons.trash,
                                   size: 20,
                                   color: c.textMuted,
                                 ),
@@ -456,7 +457,7 @@ class _ParentRow extends ConsumerWidget {
     return ValueListenableBuilder<String?>(
       valueListenable: parent,
       builder: (context, picked, _) => EditorRow(
-        icon: Icons.account_tree_outlined,
+        icon: LucideIcons.folder_tree,
         label: l.parent,
         // The whole trail, not just the parent's name: where a branch
         // lands is the thing being decided here, and "Audio" alone does

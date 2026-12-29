@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../core/theme/tokens.dart';
 
@@ -131,7 +132,7 @@ class _PageTitle extends StatelessWidget {
           children: [
             Flexible(child: text),
             const SizedBox(width: 4),
-            Icon(Icons.expand_more, size: 22, color: c.onOverlay),
+            Icon(LucideIcons.chevron_down, size: 22, color: c.onOverlay),
           ],
         ),
       ),

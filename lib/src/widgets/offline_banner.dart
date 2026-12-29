@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../core/net/api_client.dart';
 import '../core/theme/tokens.dart';
@@ -82,7 +83,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.wifi_off_rounded, size: 15, color: c.card),
+                      Icon(LucideIcons.wifi_off, size: 15, color: c.card),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
