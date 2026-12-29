@@ -86,6 +86,9 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     final exit = await openCameraSearch(
       context,
       _controller,
+      // Looking up only reads, so nothing has to stop for it. Counting asks
+      // for a number each time.
+      live: !_rapidCount,
       onProduct: (found) async {
         await _present(found);
 

@@ -62,10 +62,14 @@ class CameraModeSwitch extends ConsumerWidget {
 /// With [onProduct] the camera stays open for the next product, and says what
 /// that answered. Without, the first product closes it and is the answer; the
 /// scanner then stays off, as its screen has what it was opened for.
+///
+/// [live] shows what the camera names on a card and goes on looking;
+/// [onProduct] is then only for a tap.
 Future<CameraExit?> openCameraSearch(
   BuildContext context,
   MobileScannerController scanner, {
   Future<String?> Function(BarcodeLookup product)? onProduct,
+  bool live = false,
 }) async {
   // A scanner still starting ignores a stop, and would start after it.
   while (context.mounted && scanner.value.isStarting) {
@@ -88,7 +92,8 @@ Future<CameraExit?> openCameraSearch(
     PageRouteBuilder(
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => CameraSearchScreen(onProduct: onProduct),
+      pageBuilder: (_, _, _) => 
+          CameraSearchScreen(onProduct: onProduct, live: live),
     ),
   );
 
@@ -203,9 +208,10 @@ Future<void> offerView(
 /// Theme exception, as in the scanner: the bar over the camera is fixed black
 /// and white; the controls under it are themed.
 class CameraSearchScreen extends ConsumerStatefulWidget {
-  const CameraSearchScreen({super.key, this.onProduct});
+  const CameraSearchScreen({super.key, this.onProduct, this.live = false});
 
   final Future<String?> Function(BarcodeLookup product)? onProduct;
+  final bool live;
 
   @override
   ConsumerState<CameraSearchScreen> createState() => _CameraSearchScreenState();
@@ -295,6 +301,7 @@ class _CameraSearchScreenState extends ConsumerState<CameraSearchScreen> {
               child: CameraSearchPane(
                 key: _pane,
                 several: _several,
+                live: widget.live,
                 onOpen: _open,
                 onBarcode: (unnamed) => _leave(unnamed: unnamed),
                 onSearch: _searchByName,

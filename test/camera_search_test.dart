@@ -151,11 +151,31 @@ class _Api extends KomeroApi {
   }) async => null;
 
   @override
+  Stream<T> cached<T>(
+    String path, {
+    Map<String, dynamic>? query,
+    Map<String, String>? headers,
+  }) => get<T>(path).asStream();
+
+  @override
   Future<T> get<T>(
     String path, {
     Map<String, dynamic>? query,
     Map<String, String>? headers,
-  }) async => <dynamic>[] as T;
+  }) async =>
+      (path.contains('stock-locations/products/')
+              ? <dynamic>[
+                  for (final (name, n) in [('Vake', 5), ('Gldani', 7)])
+                    {
+                      'locationId': name,
+                      'locationName': name,
+                      'hasRow': true,
+                      'quantity': n,
+                      'availableQuantity': n,
+                    },
+                ]
+              : <dynamic>[])
+          as T;
 
   @override
   Future<T> post<T>(
@@ -394,6 +414,56 @@ void main() {
     await frame(tester);
     await settle(tester);
   }
+
+  testWidgets('looking up: a card with price and stock, and on to the next', (
+    tester,
+  ) async {
+    await open(tester);
+    await seeDrill(tester);
+
+    expect(find.text('Drill'), findsOneWidget);
+    expect(find.text('სულ 12'), findsOneWidget);
+    expect(find.text('Gldani 7  ·  Vake 5'), findsOneWidget);
+    expect(find.text('ნაშთები'), findsNothing);
+    expect(_log.last, 'camera on');
+
+    // Nothing in view for a moment: the card stays to be read.
+    recognition.answer = RecognizedItem.fromJson({'status': 'unknown'});
+    await frame(tester);
+    expect(find.text('Drill'), findsOneWidget);
+
+    recognition.answer = RecognizedItem.fromJson({
+      'status': 'match',
+      'candidates': [
+        {
+          'score': 0.9,
+          'product': {'productId': 'b', 'name': 'Saw', 'sku': 'SW-1'},
+        },
+      ],
+    });
+    await frame(tester);
+    await frame(tester);
+    await settle(tester);
+    expect(find.text('Saw'), findsOneWidget);
+    expect(find.text('Drill'), findsNothing);
+    expect(_log.where((e) => e == 'camera on'), hasLength(1));
+
+    // A tap has the whole sheet, and closing it looks again.
+    await tap(tester, 'Saw');
+    expect(find.text('ნაშთები'), findsOneWidget);
+    expect(_log.last, 'camera off');
+    await tester.tapAt(const Offset(180, 5));
+    await settle(tester);
+    expect(_log.last, 'camera on');
+
+    // Unknown for longer: the other ways to find it are back.
+    recognition.answer = RecognizedItem.fromJson({'status': 'unknown'});
+    for (var i = 0; i < 3; i++) {
+      await frame(tester);
+    }
+    expect(find.text('ბარკოდის სკანირება'), findsWidgets);
+    expect(api.posts, isEmpty);
+  });
 
   testWidgets('a search box is filled with what the camera sees', (
     tester,

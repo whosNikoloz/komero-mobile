@@ -14,6 +14,7 @@ import '../../../l10n_ext.dart';
 import '../../../models/inventory.dart';
 import '../../../models/perm.dart';
 import '../../../models/recognition.dart';
+import '../../../widgets/common.dart';
 import '../../../widgets/sheet.dart';
 import '../../dashboard/dashboard_screen.dart' show meProvider;
 import 'camera_picture.dart';
@@ -60,10 +61,15 @@ class CameraSearchPane extends ConsumerStatefulWidget {
     required this.onBarcode,
     required this.onSearch,
     required this.onClosed,
+    this.live = false,
   });
 
   /// Everything in view, rather than the one product in the square.
   final bool several;
+
+  /// A named product is shown on a card, with its price and stock, and the
+  /// camera goes on to the next one. Otherwise it is opened.
+  final bool live;
 
   /// Shows the product. `unnamed` is the last picture, when the camera did not
   /// name the product by itself.
@@ -106,6 +112,15 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
   List<Candidate> _list = const [];
   List<({RecognizedItem item, bool sure})> _items = const [];
 
+  /// Live: the last product named. It stays while the phone moves on, until
+  /// the next one or until nothing known is in view for a moment.
+  BarcodeLookup? _named;
+  int _misses = 0;
+
+  /// [_named] by branch; null until it is known.
+  List<ProductLocationStock>? _branches;
+  StreamSubscription<List<ProductLocationStock>>? _stock;
+
   @override
   void initState() {
     super.initState();
@@ -115,6 +130,7 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
       onSeveral: _onSeveral,
       onProblem: _onProblem,
       onTired: _onTired,
+      live: widget.live,
     );
     WidgetsBinding.instance.addObserver(this);
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -150,6 +166,7 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     SystemChrome.setPreferredOrientations(const []);
+    _stock?.cancel();
     _letGo();
     super.dispose();
   }
@@ -158,11 +175,41 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
     _state = ScanState.checking;
     _list = const [];
     _items = const [];
+    _forget();
     _problem = null;
     _barcodeInstead = false;
     _cameraError = null;
     _tired = false;
     _unreadable = 0;
+  }
+
+  void _forget() {
+    _stock?.cancel();
+    _named = null;
+    _branches = null;
+    _misses = 0;
+  }
+
+  void _name(BarcodeLookup product) {
+    if (product.productId == _named?.productId) {
+      _misses = 0;
+
+      return;
+    }
+
+    _forget();
+    _named = product;
+    HapticFeedback.vibrate();
+    _stock = ref
+        .read(locationRepositoryProvider)
+        .forProductLive(product.productId)
+        .listen(
+          (rows) {
+            if (mounted) setState(() => _branches = rows);
+          },
+          // The total that came with the product still stands.
+          onError: (Object _) {},
+        );
   }
 
   Future<void> _inTurn(Future<void> Function() step) =>
@@ -299,9 +346,22 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
     setState(() {
       _state = state;
       _list = list;
+
+      if (!widget.live) return;
+
+      switch (state) {
+        case ScanState.found:
+          _name(list.first.product);
+        case ScanState.unknown:
+          if (++_misses >= 3) _forget();
+        // Less sure of the same product is no reason to take its card away.
+        case ScanState.probably || ScanState.choose:
+          if (list.first.productId != _named?.productId) _forget();
+        case ScanState.checking:
+      }
     });
 
-    if (state == ScanState.found) {
+    if (state == ScanState.found && !widget.live) {
       HapticFeedback.vibrate();
       _cover(() => widget.onOpen(list.first.product));
     }
@@ -551,12 +611,18 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
     final c = context.c;
     final l = context.l;
     final problem = _problem;
+    final named = _named;
     final unknown =
-        problem == null && !widget.several && _state == ScanState.unknown;
+        problem == null &&
+        !widget.several &&
+        named == null &&
+        _state == ScanState.unknown;
     final title =
         problem ??
         (widget.several
             ? (_items.isEmpty ? l.cameraChecking : null)
+            : named != null
+            ? null
             : switch (_state) {
                 ScanState.checking || ScanState.found => l.cameraChecking,
                 ScanState.probably => l.cameraProbably,
@@ -567,7 +633,7 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
 
     if (waiting && _camera == null) return const SizedBox.shrink();
 
-    final tiles = problem != null
+    final tiles = problem != null || named != null
         ? const <Widget>[]
         : widget.several
         ? _severalTiles()
@@ -626,6 +692,19 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
                 ],
               ),
             ),
+          if (named != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, title == null ? 0 : 10, 12, 0),
+              child: Semantics(
+                liveRegion: true,
+                child: ProductTile(
+                  key: ValueKey(named.productId),
+                  product: named,
+                  footer: _numbers(named, _branches),
+                  onTap: () => _cover(() => widget.onOpen(named)),
+                ),
+              ),
+            ),
           if (tiles.isNotEmpty) ...[
             if (title != null) const SizedBox(height: 10),
             SingleChildScrollView(
@@ -672,6 +751,53 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
     );
   }
 
+  /// The price, how many there are, and at which branches.
+  Widget _numbers(BarcodeLookup product, List<ProductLocationStock>? rows) {
+    final c = context.c;
+    final l = context.l;
+    // Counted as the stock sheet does, so the two never disagree.
+    final total =
+        rows?.fold<int>(0, (sum, r) => sum + r.availableQuantity) ??
+        product.stockAmount;
+    final held = [...?rows?.where((r) => r.availableQuantity > 0)]
+      ..sort((a, b) => b.availableQuantity.compareTo(a.availableQuantity));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            ProductPriceText(
+              price: product.price,
+              discountPrice: product.discountPrice,
+              fontSize: 16,
+            ),
+            Text(
+              total > 0 ? '${l.total} $total' : l.outOfStock,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: total > 0 ? c.text : c.error,
+              ),
+            ),
+          ],
+        ),
+        if (held.isNotEmpty)
+          Text(
+            [
+              for (final r in held) '${r.locationName} ${r.availableQuantity}',
+            ].join('  ·  '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13, color: c.textSecondary),
+          ),
+      ],
+    );
+  }
+
   /// Equal products together, with how many of them are in view.
   List<Widget> _severalTiles() {
     final groups = <String, List<({RecognizedItem item, bool sure})>>{};
@@ -693,6 +819,9 @@ class CameraSearchPaneState extends ConsumerState<CameraSearchPane>
             product: best.item.candidates.first.product,
             count: group.length,
             sure: best.sure,
+            footer: widget.live
+                ? _numbers(best.item.candidates.first.product, null)
+                : null,
             onTap: () => _pickItem(best),
           );
         }(),

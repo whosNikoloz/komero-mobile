@@ -15,6 +15,7 @@ class RecognitionLoop {
     required this.onSeveral,
     required this.onProblem,
     required this.onTired,
+    this.live = false,
     this.now = DateTime.now,
   });
 
@@ -33,6 +34,9 @@ class RecognitionLoop {
   /// [patience] went by without a product being opened.
   final VoidCallback onTired;
   final DateTime Function() now;
+
+  /// Keeps looking after a product is named, for the next one.
+  final bool live;
 
   final _one = SteadyOne();
   final _several = SteadySeveral();
@@ -128,7 +132,14 @@ class RecognitionLoop {
   void _report((ScanState, List<Candidate>) answer) {
     var (state, list) = answer;
 
-    if (state == ScanState.found) {
+    if (state == ScanState.found && live) {
+      final id = list.first.productId;
+
+      // Someone working through a shelf is not idle.
+      if (id != opened) _tiredAt = now().add(patience);
+
+      opened = id;
+    } else if (state == ScanState.found) {
       if (list.first.productId == opened) {
         state = ScanState.probably;
       } else {

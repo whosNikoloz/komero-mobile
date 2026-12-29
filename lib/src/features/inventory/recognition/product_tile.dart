@@ -14,6 +14,7 @@ class ProductTile extends StatelessWidget {
     required this.onTap,
     this.count = 1,
     this.sure = true,
+    this.footer,
   });
 
   final BarcodeLookup product;
@@ -24,6 +25,9 @@ class ProductTile extends StatelessWidget {
 
   /// False draws the name with a question mark.
   final bool sure;
+
+  /// Under the name: the price and stock, where they are wanted.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +75,11 @@ class ProductTile extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 12, color: c.textMuted),
+                        ),
+                      if (footer case final footer?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: footer,
                         ),
                     ],
                   ),

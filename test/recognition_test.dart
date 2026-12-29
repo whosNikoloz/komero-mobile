@@ -256,6 +256,40 @@ void main() {
       },
     );
 
+    test('live: names one after another without stopping', () async {
+      loop = RecognitionLoop(
+        now: () => clock,
+        live: true,
+        send: (_, {required several}) {
+          sent.add(Completer());
+
+          return sent.last.future;
+        },
+        onOne: (state, list) =>
+            said.add('${state.name} ${list.firstOrNull?.productId}'),
+        onSeveral: (_) {},
+        onProblem: (_) {},
+        onTired: () => said.add('tired'),
+      )..start(several: false);
+
+      for (final id in ['A', 'A', 'A', 'B', 'B']) {
+        await frame(500);
+        await answer(_item('match', id));
+      }
+      expect(said.where((s) => s.startsWith('found')), [
+        'found A',
+        'found A',
+        'found B',
+      ]);
+
+      // Half a minute counts from the last new product.
+      await frame(29000);
+      expect(said, isNot(contains('tired')));
+      await answer(_item('match', 'B'));
+      await frame(1000);
+      expect(said.last, 'tired');
+    });
+
     test('waits as long as the server asks', () async {
       await frame();
       sent.last.completeError(
