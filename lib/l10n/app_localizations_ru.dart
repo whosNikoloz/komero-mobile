@@ -2006,8 +2006,8 @@ class LRu extends L {
   String get countApplied => 'Проведена';
 
   @override
-  String countProgress(int counted, int lines) {
-    return 'Посчитано $counted из $lines';
+  String countProgress(int done, int total) {
+    return 'Посчитано $done из $total';
   }
 
   @override
@@ -2548,4 +2548,10 @@ class LRu extends L {
   @override
   String get cameraTips =>
       '• Держите один товар в квадрате, при хорошем свете и на спокойном фоне.\n• Поверните его к камере стороной, где больше всего надписей.\n• Между несколькими товарами оставьте немного места.\n• Не узнала? Отсканируйте штрихкод и сохраните ракурс.';
+
+  @override
+  String get followOrder => 'Показывать на экране блокировки';
+
+  @override
+  String get unfollowOrder => 'Убрать с экрана блокировки';
 }

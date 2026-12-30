@@ -1990,8 +1990,8 @@ class LKa extends L {
   String get countApplied => 'გატარებული';
 
   @override
-  String countProgress(int counted, int lines) {
-    return '$lines-დან დათვლილია $counted';
+  String countProgress(int done, int total) {
+    return 'დათვლილია $done / $total';
   }
 
   @override
@@ -2526,4 +2526,10 @@ class LKa extends L {
   @override
   String get cameraTips =>
       '• მოათავსეთ ერთი პროდუქტი კვადრატში, კარგ განათებაზე და მშვიდ ფონზე.\n• კამერისკენ მიმართეთ ის მხარე, რომელზეც ყველაზე მეტი წარწერაა.\n• რამდენიმე პროდუქტს შორის დატოვეთ ცოტა ადგილი.\n• ვერ იცნო? დაასკანერეთ ბარკოდი და შეინახეთ ხედი.';
+
+  @override
+  String get followOrder => 'დაბლოკილ ეკრანზე გამოტანა';
+
+  @override
+  String get unfollowOrder => 'დაბლოკილი ეკრანიდან მოხსნა';
 }

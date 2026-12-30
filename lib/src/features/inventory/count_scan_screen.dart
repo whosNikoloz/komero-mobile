@@ -4,6 +4,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../core/home_widgets.dart';
 import '../../core/net/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
@@ -29,10 +30,19 @@ import 'scan_pane.dart';
 /// pending — it stands for the one scan it was, and goes out on its own. What
 /// never happens is a scan that is silently lost.
 class CountScanScreen extends ConsumerStatefulWidget {
-  const CountScanScreen({super.key, required this.countId, this.locationName});
+  const CountScanScreen({
+    super.key,
+    required this.countId,
+    this.locationName,
+    this.progress,
+  });
 
   final String countId;
   final String? locationName;
+
+  /// Where the sheet stood when the scanner opened; the live activity counts
+  /// on from here.
+  final StockCountSummary? progress;
 
   @override
   ConsumerState<CountScanScreen> createState() => _CountScanScreenState();
@@ -51,6 +61,27 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
 
   bool _busy = false;
   String? _error;
+
+  late int _counted = widget.progress?.counted ?? 0;
+  late int _lines = widget.progress?.lines ?? 0;
+
+  void _advance(StockCountScanResult result) {
+    if (widget.progress == null) return;
+
+    if (result.newLine) _lines++;
+    // Everything on the line came from this scan, so it had no number before.
+    if (result.line.counted == result.added) _counted++;
+
+    LiveActivity.update(
+      LiveActivity.countId(widget.countId),
+      LiveState(
+        headline: context.l.countProgress(_counted, _lines),
+        detail: result.line.name,
+        done: _counted,
+        total: _lines,
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -230,6 +261,7 @@ class _CountScanScreenState extends ConsumerState<CountScanScreen> {
       HapticFeedback.selectionClick();
 
       if (mounted) {
+        _advance(result);
         setState(() {
           _scans.insert(
             0,

@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- app_links delivers every link to Dart. Flutter's own handler, on by
+	     default, would also push the path as a route this app does not have. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
@@ -34,6 +38,8 @@
 	<string>Unlock Komero to see your store's orders and takings.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose existing photos to use as product images.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

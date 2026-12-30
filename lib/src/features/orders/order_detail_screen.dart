@@ -7,7 +7,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/home_widgets.dart';
 import '../../core/net/api_client.dart';
+import '../../core/session.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
@@ -21,6 +23,7 @@ import 'orders_screen.dart' show ordersProvider;
 import '../../widgets/select.dart';
 import '../auth/access.dart';
 import '../../widgets/product_thumb.dart';
+import '../shell/app_route.dart';
 
 final orderDetailProvider = FutureProvider.family<OrderDetail, String>(
   (ref, id) => ref.watch(orderRepositoryProvider).byId(id),
@@ -35,9 +38,28 @@ class OrderDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
     final order = ref.watch(orderDetailProvider(orderId));
+    final loaded = order.value;
+
+    ref.listen(orderDetailProvider(orderId), (_, next) {
+      final order = next.value;
+
+      if (order != null) {
+        syncFollowedOrder(
+          order.id,
+          order.status,
+          label: l.orderStatusLabel(order.status),
+        );
+      }
+    });
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.orderDetails)),
+      appBar: AppBar(
+        title: Text(l.orderDetails),
+        actions: [
+          if (loaded != null && orderStep(loaded.status) != null)
+            _FollowButton(order: loaded),
+        ],
+      ),
       body: AsyncView(
         value: order,
         onRetry: () => ref.invalidate(orderDetailProvider(orderId)),
@@ -46,6 +68,92 @@ class OrderDetailScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Keeps the order on the Lock Screen as a live activity. Not there at all on
+/// a phone that has none.
+class _FollowButton extends ConsumerStatefulWidget {
+  const _FollowButton({required this.order});
+
+  final OrderDetail order;
+
+  @override
+  ConsumerState<_FollowButton> createState() => _FollowButtonState();
+}
+
+class _FollowButtonState extends ConsumerState<_FollowButton> {
+  bool _supported = false;
+  bool _following = false;
+
+  String get _id => LiveActivity.orderId(widget.order.id);
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  Future<void> _read() async {
+    if (!await LiveActivity.supported) return;
+
+    final running = await LiveActivity.running();
+
+    if (mounted) {
+      setState(() {
+        _supported = true;
+        _following = running.contains(_id);
+      });
+    }
+  }
+
+  Future<void> _toggle() async {
+    final l = context.l;
+    final order = widget.order;
+
+    if (_following) {
+      await LiveActivity.end(_id);
+      if (mounted) setState(() => _following = false);
+
+      return;
+    }
+
+    final started = await LiveActivity.start(
+      _id,
+      kind: 'order',
+      title: l.orderNumber(order.orderNumber ?? order.id.split('-').first),
+      url: AppRoute(
+        AppScreen.order,
+        id: order.id,
+        store: ref.read(sessionProvider).domain,
+      ).url,
+      state: LiveState(
+        headline: l.orderStatusLabel(order.status),
+        done: orderStep(order.status) ?? 0,
+        total: kOrderSteps,
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (started) {
+      setState(() => _following = true);
+    } else {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l.somethingWentWrong)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => !_supported
+      ? const SizedBox.shrink()
+      : IconButton(
+          tooltip: _following ? context.l.unfollowOrder : context.l.followOrder,
+          onPressed: _toggle,
+          icon: Icon(
+            _following ? LucideIcons.pin_off : LucideIcons.pin,
+          ),
+        );
 }
 
 const _pagePadding = EdgeInsets.fromLTRB(20, 20, 20, 32);

@@ -3654,8 +3654,8 @@ abstract class L {
   /// No description provided for @countProgress.
   ///
   /// In en, this message translates to:
-  /// **'{counted} of {lines} counted'**
-  String countProgress(int counted, int lines);
+  /// **'Counted {done} of {total}'**
+  String countProgress(int done, int total);
 
   /// No description provided for @countDifferences.
   ///
@@ -4610,6 +4610,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'• Hold one product inside the square, with good light and a calm background.\n• Turn it so the side with the most print faces the camera.\n• For several products, leave a little space between them.\n• Not recognized? Scan the barcode, then save the view.'**
   String get cameraTips;
+
+  /// No description provided for @followOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep on the Lock Screen'**
+  String get followOrder;
+
+  /// No description provided for @unfollowOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the Lock Screen'**
+  String get unfollowOrder;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

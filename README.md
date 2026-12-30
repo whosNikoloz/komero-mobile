@@ -194,18 +194,13 @@ The APNs key and its upload to Firebase → Cloud Messaging are browser-only, so
 do those from any machine. What is left needs Xcode:
 
 1. Open `ios/Runner.xcworkspace` — the **workspace**, not the `.xcodeproj`.
-2. Drag `GoogleService-Info.plist` from the `Runner` folder into Xcode's
-   sidebar, ticking the **Runner target**. It is already on disk but not in
-   `project.pbxproj`, so it will not reach Copy Bundle Resources on its own and
-   Firebase will not find it at runtime. This is the step people miss.
-3. Runner target → Signing & Capabilities → set your Team, then `+ Capability`:
-   - **Push Notifications**
-   - **Background Modes** → tick *Remote notifications*
-   - **Time Sensitive Notifications** — `PushService` sets
-     `interruptionLevel: timeSensitive`; without the entitlement iOS silently
-     downgrades it and Focus modes hold the order.
-4. Commit the `Runner.entitlements` Xcode generates.
-5. `cd ios && pod install && cd .. && flutter run --release` on a **real
+2. Signing & Capabilities → set your Team on **both** targets, `Runner` and
+   `KomeroWidgets`. Push, App Groups, Associated Domains and Time Sensitive are
+   already in the `.entitlements`; Xcode registers them. They need the paid
+   Apple Developer Program.
+3. `GoogleService-Info.plist` is already in the Runner target. Its `BUNDLE_ID`
+   and the target's have to stay the same, or no push arrives.
+4. `cd ios && pod install && cd .. && flutter run --release` on a **real
    device** — push never works on the Simulator.
 
 **Tap handling.** Tapping an order notification opens that order. The id comes
@@ -214,6 +209,34 @@ from the push's `data.orderId` (background/killed, via
 payload (foreground, SSE path). `orderTapsProvider` carries it; `AppShell`
 listens and pushes `OrderDetailScreen`. A tap that lands before the shell is
 mounted — a cold start from a push — is held, not dropped.
+
+## Widgets and live activities
+
+Store numbers, a list (orders, stock, top products) and shortcuts for the Home
+Screen in any size, plus a stock count or a pinned order kept on the Lock
+Screen. The operator picks the data on the widget itself.
+
+| | iOS (`ios/KomeroWidgets`) | Android (`…/komero_mobile/widgets`) |
+| --- | --- | --- |
+| Widgets | WidgetKit, iOS 17+, Lock Screen and StandBy too | `AppWidgetProvider`, resizable |
+| Live | Live Activity, Dynamic Island | Live Update on 16+, ongoing notification before |
+| Buttons | Control Center, iOS 18+ | Quick Settings |
+
+- They are native and call the API themselves with the session
+  `lib/src/core/home_widgets.dart` hands over (shared keychain on iOS, a
+  keystore-encrypted value on Android). Sign-out clears it.
+- Numbers refresh about every 30 minutes, and at once when the app sees an
+  order. On iOS a push with `content-available: 1` refreshes them as well.
+- A live activity moves only while the app runs: the backend sends no pushes
+  for it yet.
+- Taps open `komero://open/<screen>`; the names are in
+  `lib/src/features/shell/app_route.dart`. A new metric or list has to be added
+  on both platforms.
+
+Before the first iOS build, on a Mac: `pod install`, then in Xcode pick the team
+for the `KomeroWidgets` target and let it register the App Group
+`group.ge.komero.komeroMobile` for both targets. Changing the bundle id means changing
+the group in `ios/Shared/KomeroShared.swift` and in both `.entitlements`.
 
 ## Known backend gaps
 

@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/home_widgets.dart';
 import '../../core/net/api_client.dart';
 import '../../core/session.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/pairing.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
+import '../shell/app_route.dart';
 
 /// Signing in from a sign-in QR the operator scanned with the **phone's own
 /// camera**, rather than from inside this app's scanner.
@@ -103,6 +105,16 @@ class _PairLinkListenerState extends ConsumerState<PairLinkListener> {
   void initState() {
     super.initState();
     _listen();
+    HomeWidgets.onRoute(_takeRoute);
+    _takeRoute();
+  }
+
+  /// A Control Center button leaves its screen with the native side, which
+  /// may have it before this app was up to hear about it.
+  Future<void> _takeRoute() async {
+    final route = await HomeWidgets.takeRoute();
+
+    if (route != null && mounted) _onLink(Uri.parse(route));
   }
 
   Future<void> _listen() async {
@@ -114,6 +126,14 @@ class _PairLinkListenerState extends ConsumerState<PairLinkListener> {
   }
 
   void _onLink(Uri uri) {
+    final route = AppRoute.parse(uri);
+
+    if (route != null) {
+      ref.read(pendingRouteProvider.notifier).set(route);
+
+      return;
+    }
+
     final pairing = PairingCode.parse(uri.toString());
 
     // Any other link the app is registered for simply is not a sign-in: it is

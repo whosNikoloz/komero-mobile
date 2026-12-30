@@ -7,21 +7,34 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../core/app_lock.dart';
+import '../../core/home_widgets.dart';
 import '../../core/net/api_client.dart';
 import '../../core/net/offline_queue.dart';
 import '../../core/notifications.dart';
+import '../../core/session.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/order_stream.dart';
+import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
+import '../dashboard/behavior_screen.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../inventory/count_detail_screen.dart';
+import '../inventory/counts_screen.dart';
 import '../inventory/inventory_screen.dart';
+import '../inventory/scanner_screen.dart';
+import '../inventory/transfers_screen.dart';
 import '../orders/order_detail_screen.dart';
+import '../orders/order_filter.dart';
 import '../orders/orders_screen.dart';
 import '../products/products_screen.dart';
 import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 import '../auth/access.dart';
+import '../../models/order.dart';
 import '../../models/perm.dart';
 import '../../widgets/press.dart';
+import 'app_route.dart';
 
 /// What a tab's scroll view leaves below its last row to clear the floating
 /// nav: the pill, the padding around it, and a little air. The nav floats over
@@ -62,6 +75,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
   late final StreamSubscription<DroppedWrite> _dropped;
+  late final ProviderSubscription<AppRoute?> _routes;
 
   @override
   void initState() {
@@ -69,15 +83,27 @@ class _AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.addObserver(this);
     _dropped = OfflineQueue.dropped.listen(_onDropped);
     KomeroApi.offline.addListener(_onSignal);
+    // On the container, not `ref`: Riverpod pauses a widget's own listeners
+    // while another screen covers it, and a widget is tapped with any screen
+    // open.
+    _routes = ProviderScope.containerOf(context, listen: false).listen(
+      pendingRouteProvider,
+      (_, _) => _takeRoute(),
+      fireImmediately: true,
+    );
     // Whatever is left over from last time goes out as soon as there is an
     // app to send it from.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _flushQueue());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _flushQueue();
+      _refreshFollowed();
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _dropped.cancel();
+    _routes.close();
     KomeroApi.offline.removeListener(_onSignal);
     super.dispose();
   }
@@ -88,7 +114,180 @@ class _AppShellState extends ConsumerState<AppShell>
     // about the world outside it — including, usually, the signal. Cheaper
     // and more reliable than watching connectivity, which reports a captive
     // wifi portal as a connection.
-    if (state == AppLifecycleState.resumed) _flushQueue();
+    if (state == AppLifecycleState.resumed) {
+      _flushQueue();
+      _refreshFollowed();
+      _takeRoute();
+    }
+
+    // On the way to the Home Screen, where the widgets are: what was just done
+    // in the app should already be on them.
+    if (state == AppLifecycleState.paused) HomeWidgets.reload();
+  }
+
+  /// Followed orders missed whatever happened while the app was away.
+  Future<void> _refreshFollowed() async {
+    const prefix = 'order:';
+
+    for (final id in await LiveActivity.running()) {
+      if (!id.startsWith(prefix) || !mounted) continue;
+
+      try {
+        final order = await ref
+            .read(orderRepositoryProvider)
+            .byId(id.substring(prefix.length));
+
+        if (!mounted) return;
+
+        await syncFollowedOrder(
+          order.id,
+          order.status,
+          label: context.l.orderStatusLabel(order.status),
+        );
+      } on ApiException {
+        // No signal, or an order of another store: it keeps its last state.
+      }
+    }
+  }
+
+  bool _routing = false;
+
+  /// Later rather than now: this is also called while building. A link can
+  /// arrive a moment before the app is back in front and locks itself; then it
+  /// stays where it is until the lock is opened.
+  void _takeRoute() => Future(() {
+    if (!mounted ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        ref.read(lockProvider).locked) {
+      return;
+    }
+
+    final route = ref.read(pendingRouteProvider);
+
+    if (route != null) _open(route);
+  });
+
+  /// Goes where a widget pointed.
+  Future<void> _open(AppRoute route) async {
+    if (_routing) return;
+
+    _routing = true;
+    // Taken before the work, so a rebuild does not open it twice.
+    ref.read(pendingRouteProvider.notifier).set(null);
+
+    try {
+      final messenger = ScaffoldMessenger.of(context);
+      final l = context.l;
+      final store = route.store;
+
+      if (store != null && store != ref.read(sessionProvider).domain) {
+        // The link may come from anywhere: only a store this account has.
+        final stores = await ref.read(authRepositoryProvider).myStores();
+
+        if (!mounted) return;
+
+        if (!stores.any((s) => s.domain == store)) {
+          messenger.showSnackBar(SnackBar(content: Text(l.storeSwitchFailed)));
+
+          return;
+        }
+
+        await ref.read(sessionProvider.notifier).switchTo(store);
+
+        if (!mounted) return;
+      }
+
+      final permission = route.screen.permission;
+
+      if (permission != null) {
+        final me = await ref.read(meProvider.future);
+
+        if (!mounted) return;
+
+        if (!me.can(permission)) {
+          messenger.showSnackBar(SnackBar(content: Text(l.permissionDenied)));
+
+          return;
+        }
+      }
+
+      _show(route);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      _routing = false;
+      // Another one tapped in the meantime.
+      _takeRoute();
+    }
+  }
+
+  void _show(AppRoute route) {
+    final navigator = Navigator.of(context);
+
+    navigator.popUntil((r) => r.isFirst);
+
+    void tab(int index) => ref.read(navIndexProvider.notifier).state = index;
+
+    void push(int under, Widget screen) {
+      tab(under);
+      navigator.push(MaterialPageRoute(builder: (_) => screen));
+    }
+
+    void orders(OrderFilter filter) {
+      ref.read(orderFilterProvider.notifier).state = filter;
+      tab(1);
+    }
+
+    void stock(StockFilter filter) {
+      ref.read(stockFilterProvider.notifier).state = filter;
+      ref.invalidate(stockListFilterProvider);
+      tab(2);
+    }
+
+    switch (route.screen) {
+      case AppScreen.home:
+        tab(0);
+      case AppScreen.orders:
+        orders(const OrderFilter());
+      case AppScreen.pending:
+        orders(
+          const OrderFilter(
+            statuses: {
+              OrderStatus.pending,
+              OrderStatus.paid,
+              OrderStatus.processing,
+            },
+          ),
+        );
+      case AppScreen.order:
+        push(1, OrderDetailScreen(orderId: route.id!));
+      case AppScreen.inventory:
+        stock(StockFilter.all);
+      case AppScreen.lowStock:
+        stock(StockFilter.low);
+      case AppScreen.outOfStock:
+        stock(StockFilter.out);
+      case AppScreen.products:
+        tab(3);
+      case AppScreen.scanner:
+        push(2, const ScannerScreen());
+      case AppScreen.search:
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const SearchScreen()),
+        );
+      case AppScreen.counts:
+        push(2, const CountsScreen());
+      case AppScreen.count:
+        push(2, CountDetailScreen(countId: route.id!));
+      case AppScreen.transfers:
+        push(2, const TransfersScreen());
+      case AppScreen.visitors:
+        push(0, const BehaviorScreen());
+    }
   }
 
   /// Work saved offline that the server then refused: it is gone from the
@@ -141,7 +340,22 @@ class _AppShellState extends ConsumerState<AppShell>
     // Starting these here, once, keeps the alert wiring alive for the whole
     // signed-in session regardless of which tab is on screen.
     // Only for who may see what they announce.
-    if (ref.allowed(Perm.ordersView)) ref.watch(orderAlertsProvider);
+    if (ref.allowed(Perm.ordersView)) {
+      ref.watch(orderAlertsProvider);
+      // The same events move the widgets and a followed order.
+      ref.listen(orderEventsProvider, (_, next) {
+        final event = next.value;
+
+        if (event == null) return;
+
+        HomeWidgets.reload();
+        syncFollowedOrder(
+          event.orderId,
+          event.currentStatus,
+          label: l.orderStatusLabel(event.currentStatus),
+        );
+      });
+    }
     if (ref.allowed(Perm.inventoryView)) ref.watch(lowStockAlertProvider);
 
     // Tapping an order notification opens that order. The shell is the lowest

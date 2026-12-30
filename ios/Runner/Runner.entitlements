@@ -4,6 +4,14 @@
 <dict>
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Orders come through a Focus; PushService asks for it. -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
+	<!-- What the app shares with the widgets; KomeroShared.appGroup. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.ge.komero.komeroMobile</string>
+	</array>
 	<!-- Lets iOS treat https://www.komero.ge/pair… as this app: it fetches
 	     /.well-known/apple-app-site-association from each host and, if this
 	     bundle is listed there, hands the scanned sign-in link straight to the

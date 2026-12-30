@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The slots of lib/src/core/theme/tokens.dart the widgets use. -->
+<resources>
+    <color name="wg_primary">#0A84FF</color>
+    <color name="wg_on_primary">#FFFFFF</color>
+    <color name="wg_card">#1C1C1E</color>
+    <color name="wg_tile">#2C2C2E</color>
+    <color name="wg_border">#2C2C2E</color>
+    <color name="wg_text">#FFFFFF</color>
+    <color name="wg_muted">#8E8E93</color>
+    <color name="wg_success">#30D158</color>
+    <color name="wg_warning">#FF9F0A</color>
+    <color name="wg_error">#FF453A</color>
+</resources>

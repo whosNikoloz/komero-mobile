@@ -1989,8 +1989,8 @@ class LEn extends L {
   String get countApplied => 'Applied';
 
   @override
-  String countProgress(int counted, int lines) {
-    return '$counted of $lines counted';
+  String countProgress(int done, int total) {
+    return 'Counted $done of $total';
   }
 
   @override
@@ -2533,4 +2533,10 @@ class LEn extends L {
   @override
   String get cameraTips =>
       '• Hold one product inside the square, with good light and a calm background.\n• Turn it so the side with the most print faces the camera.\n• For several products, leave a little space between them.\n• Not recognized? Scan the barcode, then save the view.';
+
+  @override
+  String get followOrder => 'Keep on the Lock Screen';
+
+  @override
+  String get unfollowOrder => 'Remove from the Lock Screen';
 }

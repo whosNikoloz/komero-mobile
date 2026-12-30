@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/home_widgets.dart';
 import '../../core/net/api_client.dart';
 import '../../core/prefs.dart';
+import '../../core/session.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories.dart';
 import '../../l10n_ext.dart';
@@ -24,6 +26,7 @@ import 'product_search_field.dart';
 import '../auth/access.dart';
 import '../../models/perm.dart';
 import '../../widgets/product_thumb.dart';
+import '../shell/app_route.dart';
 
 enum _LineFilter { all, uncounted, differences }
 
@@ -176,6 +179,14 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
         _view = view;
         _error = null;
       });
+
+      final id = LiveActivity.countId(widget.countId);
+
+      if (view.count.isDraft) {
+        LiveActivity.update(id, _progress(view.count));
+      } else {
+        LiveActivity.end(id, _progress(view.count));
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -220,12 +231,38 @@ class _CountDetailScreenState extends ConsumerState<CountDetailScreen> {
     }
   }
 
+  LiveState _progress(StockCountSummary count) => LiveState(
+    headline: context.l.countProgress(count.counted, count.lines),
+    detail: count.categoryName ?? '',
+    done: count.counted,
+    total: count.lines,
+  );
+
   Future<void> _scan() async {
+    final count = _view?.count;
+
+    // Picking up the scanner is the start of the work: from here the count
+    // stays on the Lock Screen until it is applied or swiped away.
+    if (count != null) {
+      LiveActivity.start(
+        LiveActivity.countId(widget.countId),
+        kind: 'count',
+        title: count.locationName ?? context.l.invCounts,
+        url: AppRoute(
+          AppScreen.count,
+          id: widget.countId,
+          store: ref.read(sessionProvider).domain,
+        ).url,
+        state: _progress(count),
+      );
+    }
+
     final scanned = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => CountScanScreen(
           countId: widget.countId,
           locationName: _view?.count.locationName,
+          progress: count,
         ),
       ),
     );

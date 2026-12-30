@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/app_localizations.dart';
 import 'src/core/app_lock.dart';
+import 'src/core/home_widgets.dart';
 import 'src/core/net/api_client.dart';
 import 'src/core/net/offline_queue.dart';
 import 'src/core/prefs.dart';
@@ -108,6 +109,8 @@ class KomeroApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(prefsProvider);
     final session = ref.watch(sessionProvider);
+
+    ref.watch(homeWidgetSyncProvider);
 
     // Every cached page of store data hangs off apiProvider — the repositories
     // watch it, and the screens' providers watch the repositories. Dropping it
