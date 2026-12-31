@@ -11,4 +11,6 @@
     <color name="wg_success">#30D158</color>
     <color name="wg_warning">#FF9F0A</color>
     <color name="wg_error">#FF453A</color>
+    <color name="wg_trend_top">#290A84FF</color>
+    <color name="wg_trend_bottom">#000A84FF</color>
 </resources>

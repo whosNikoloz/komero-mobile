@@ -2,8 +2,11 @@ package ge.komero.komero_mobile.widgets
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
@@ -134,6 +137,70 @@ class WidgetPainter(val context: Context, private val canvas: Canvas) {
 
     fun tile(width: Float, height: Float) =
         canvas.drawRoundRect(0f, 0f, width * density, height * density, 12 * density, 12 * density, fill(R.color.wg_tile))
+
+    /** The round Komero mark. */
+    fun mark(left: Float, top: Float, size: Float) {
+        val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.komero_mark) ?: return
+
+        val scale = size * density / bitmap.width
+        val shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(Matrix().apply {
+                setScale(scale, scale)
+                postTranslate(left * density, top * density)
+            })
+        }
+
+        // The file is square; the app shows it round.
+        canvas.drawCircle(
+            (left + size / 2) * density, (top + size / 2) * density, size / 2 * density,
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.shader = shader },
+        )
+    }
+
+    /** The app's filled button. Returns its width. */
+    fun pill(label: String, left: Float, top: Float, right: Float, height: Float, align: Align = Align.START): Float {
+        val width = (paint(13f, Weight.SEMIBOLD, R.color.wg_on_primary).measureText(label) / density + 32)
+            .coerceAtMost(right - left)
+        val start = if (align == Align.END) right - width else left
+
+        canvas.drawRoundRect(
+            start * density, top * density, (start + width) * density, (top + height) * density,
+            10 * density, 10 * density, fill(R.color.wg_primary),
+        )
+        text(label, start + 8, top + height / 2, start + width - 8, 13f, Weight.SEMIBOLD, R.color.wg_on_primary, Align.CENTER, 0.7f)
+
+        return width
+    }
+
+    /** Whether [text] shows whole in [width], made no smaller than [least]. */
+    fun fits(text: String, width: Float, size: Float, least: Float = 1f): Boolean =
+        paint(size, Weight.MEDIUM, R.color.wg_text).measureText(text) * least <= width * density
+
+    /** Up to two lines, the last one ending at [bottom]. Returns their top. */
+    fun wrapped(text: String, left: Float, bottom: Float, right: Float, size: Float, weight: Weight, color: Int): Float {
+        val paint = paint(size, weight, color)
+        val room = (right - left) * density
+        val words = text.split(" ")
+        // As much as fits on the first line, the rest on the second.
+        val fit = (words.size downTo 1).firstOrNull { paint.measureText(words.take(it).joinToString(" ")) <= room } ?: 1
+        val lines = listOf(words.take(fit), words.drop(fit)).filter { it.isNotEmpty() }.map { it.joinToString(" ") }
+        // Both lines shrink together, for the longer one.
+        val shown = size * (room / lines.maxOf { paint.measureText(it) } * 0.98f).coerceIn(0.6f, 1f)
+        val line = shown * 1.25f * textScale
+
+        lines.forEachIndexed { i, one ->
+            text(one, left, bottom - line * (lines.size - i - 0.5f), right, shown, weight, color)
+        }
+
+        return bottom - line * lines.size
+    }
+
+    /** Whatever [draw] paints, see-through. */
+    fun faded(alpha: Float, draw: WidgetPainter.() -> Unit) {
+        val layer = canvas.saveLayerAlpha(null, (alpha * 255).toInt())
+        draw()
+        canvas.restoreToCount(layer)
+    }
 
     /** `trendPath` of lib/src/widgets/figures.dart: the line never dips past a day. */
     fun trend(values: List<Double>, left: Float, top: Float, right: Float, bottom: Float) {

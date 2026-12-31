@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the widget picker shows until the app has published a drawn preview
+     (Android 15+), and always on Android 12 to 14. Sample figures. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_background" android:clipToOutline="true"
+    android:orientation="vertical" android:padding="14dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_today" android:textSize="13dp" android:textColor="@color/wg_muted" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="₾2,480" android:textSize="28dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_revenue" android:textSize="12dp" android:textColor="@color/wg_muted" android:maxLines="1" android:ellipsize="end" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="bottom" android:orientation="horizontal">
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18" android:textSize="17dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_orders" android:textSize="11dp" android:textColor="@color/wg_muted" android:maxLines="1" android:ellipsize="end" /></LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5" android:textSize="17dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_pending" android:textSize="11dp" android:textColor="@color/wg_muted" android:maxLines="1" android:ellipsize="end" /></LinearLayout>
+</LinearLayout>
+</LinearLayout>
+<ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0.8" android:layout_marginStart="12dp" android:layout_marginTop="8dp" android:contentDescription="@null" android:scaleType="fitXY" android:src="@drawable/widget_preview_trend" />
+</LinearLayout>
+</LinearLayout>

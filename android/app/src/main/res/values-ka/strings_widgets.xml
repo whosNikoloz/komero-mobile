@@ -44,8 +44,10 @@
     <string name="wg_numbers_about">შემოსავალი, შეკვეთები, მარაგი და ვიზიტორები. რა გამოჩნდეს, თქვენ ირჩევთ.</string>
     <string name="wg_list_about">ბოლო ან დასამუშავებელი შეკვეთები, ამოწურვადი მარაგი ან ტოპ პროდუქტები.</string>
     <string name="wg_shortcuts_about">სკანერი, ძიება, ინვენტარიზაცია და სხვა ერთი დაჭერით.</string>
-    <string name="wg_signed_out">შედით Komero-ში</string>
-    <string name="wg_denied">ამისთვის უფლება არ გაქვთ</string>
+    <string name="wg_signed_out">შედით თქვენს მაღაზიაში</string>
+    <string name="wg_signed_out_about">შეკვეთები, მარაგი და გაყიდვები</string>
+    <string name="wg_sign_in">შესვლა</string>
+    <string name="wg_denied">უფლება არ გაქვთ</string>
     <string name="wg_unreachable">კავშირი არ არის</string>
     <string name="wg_empty">ჯერ არაფერია</string>
     <string name="wg_guest">სტუმარი</string>

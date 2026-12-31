@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the widget picker shows until the app has published a drawn preview
+     (Android 15+), and always on Android 12 to 14. Sample figures. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_background" android:clipToOutline="true"
+    android:orientation="vertical" android:padding="10dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal">
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/widget_preview_tile" android:gravity="center" android:orientation="vertical">
+<ImageView android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:src="@drawable/wg_scan_barcode" android:tint="@color/wg_primary" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_scanner" android:textSize="11dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginTop="4dp" />
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp" android:background="@drawable/widget_preview_tile" android:gravity="center" android:orientation="vertical">
+<ImageView android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:src="@drawable/wg_search" android:tint="@color/wg_primary" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_search" android:textSize="11dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginTop="4dp" />
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp" android:background="@drawable/widget_preview_tile" android:gravity="center" android:orientation="vertical">
+<ImageView android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:src="@drawable/wg_clipboard_list" android:tint="@color/wg_primary" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_counts" android:textSize="11dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginTop="4dp" />
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp" android:background="@drawable/widget_preview_tile" android:gravity="center" android:orientation="vertical">
+<ImageView android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:src="@drawable/wg_receipt_text" android:tint="@color/wg_primary" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_orders" android:textSize="11dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginTop="4dp" />
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>

@@ -1,4 +1,5 @@
 import AppIntents
+import Charts
 import SwiftUI
 import WidgetKit
 
@@ -134,7 +135,7 @@ enum Problem {
 
   var text: String {
     switch self {
-    case .signedOut: return t("Sign in to Komero")
+    case .signedOut: return t("Sign in to your store")
     case .denied: return t("You do not have access")
     case .unreachable: return t("No connection")
     }
@@ -164,15 +165,85 @@ struct ProblemView: View {
       }
       .accessibilityLabel(problem.text)
     default:
-      VStack(spacing: 8) {
-        Icon(problem.icon, 24).foregroundStyle(Brand.muted)
-        Text(problem.text)
-          .font(.komero(13))
-          .multilineTextAlignment(.center)
-          .foregroundStyle(Brand.text)
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      full
     }
+  }
+
+  private var isSmall: Bool { family == .systemSmall }
+
+  private var full: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .top, spacing: 14) {
+        badge
+        if problem == .signedOut { hint } else { Spacer(minLength: 0) }
+      }
+      .frame(maxHeight: .infinity, alignment: .top)
+
+      Text(problem.text)
+        .font(.komero(isSmall ? 15 : 18, .bold)).foregroundStyle(Brand.text)
+        .lineLimit(2).minimumScaleFactor(0.8)
+        .padding(.top, 6)
+      if problem == .signedOut, !isSmall {
+        Text(t("Orders, stock and sales at a glance"))
+          .font(.komero(12)).foregroundStyle(Brand.muted).lineLimit(1)
+          .padding(.top, 2)
+      }
+      action.padding(.top, 10)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder private var badge: some View {
+    if problem == .signedOut {
+      Image("komero_mark").resizable().scaledToFit()
+        .frame(width: 34, height: 34)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+    } else {
+      Icon(problem.icon, 17).foregroundStyle(Brand.primary)
+        .frame(width: 34, height: 34)
+        .background(Brand.tile, in: Circle())
+    }
+  }
+
+  /// Signing in is a tap anywhere: the widget's own link opens the app.
+  @ViewBuilder private var action: some View {
+    switch problem {
+    case .signedOut:
+      pill(t("Sign in"))
+    case .unreachable:
+      Button(intent: RefreshIntent()) { pill(t("Refresh")) }.buttonStyle(.plain)
+    case .denied:
+      EmptyView()
+    }
+  }
+
+  private func pill(_ label: String) -> some View {
+    Text(label).font(.komero(13, .semibold)).foregroundStyle(.white).lineLimit(1)
+      .padding(.horizontal, 16).padding(.vertical, 8)
+      .background(Brand.primary, in: RoundedRectangle(cornerRadius: 10))
+  }
+
+  /// Not a figure of anyone's store: a hint of what will be here.
+  private var hint: some View {
+    let days: [Double] = [3, 5, 4, 7, 6, 8.5, 10]
+    return Chart(Array(days.enumerated()), id: \.offset) { day in
+      AreaMark(x: .value("Day", day.offset), y: .value("Revenue", day.element))
+        .foregroundStyle(
+          LinearGradient(
+            colors: [Brand.primary.opacity(0.16), Brand.primary.opacity(0)],
+            startPoint: .top, endPoint: .bottom))
+        .interpolationMethod(.monotone)
+      LineMark(x: .value("Day", day.offset), y: .value("Revenue", day.element))
+        .foregroundStyle(Brand.primary)
+        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+        .interpolationMethod(.monotone)
+    }
+    .chartXScale(domain: 0...(days.count - 1))
+    .chartXAxis(.hidden)
+    .chartYAxis(.hidden)
+    .opacity(0.45)
+    .accessibilityHidden(true)
   }
 }
 

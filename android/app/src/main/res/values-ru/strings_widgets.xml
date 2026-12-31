@@ -44,7 +44,9 @@
     <string name="wg_numbers_about">Выручка, заказы, склад и посетители. Что показывать, решаете вы.</string>
     <string name="wg_list_about">Последние заказы, заказы к обработке, заканчивающиеся или самые продаваемые товары.</string>
     <string name="wg_shortcuts_about">Сканер, поиск, инвентаризация и другое в одно касание.</string>
-    <string name="wg_signed_out">Войдите в Komero</string>
+    <string name="wg_signed_out">Войдите в свой магазин</string>
+    <string name="wg_signed_out_about">Заказы, склад и продажи</string>
+    <string name="wg_sign_in">Войти</string>
     <string name="wg_denied">Нет доступа</string>
     <string name="wg_unreachable">Нет соединения</string>
     <string name="wg_empty">Пока пусто</string>

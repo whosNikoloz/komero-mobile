@@ -9,6 +9,7 @@
     android:minHeight="40dp"
     android:minResizeWidth="50dp"
     android:minResizeHeight="40dp"
+    android:previewLayout="@layout/widget_preview_shortcuts"
     android:previewImage="@mipmap/ic_launcher"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"

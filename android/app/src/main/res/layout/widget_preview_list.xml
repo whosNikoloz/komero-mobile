@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the widget picker shows until the app has published a drawn preview
+     (Android 15+), and always on Android 12 to 14. Sample figures. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_background" android:clipToOutline="true"
+    android:orientation="vertical" android:padding="14dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_recent_orders" android:textSize="13dp" android:textColor="@color/wg_muted" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+<ImageView android:layout_width="7dp" android:layout_height="7dp" android:layout_marginEnd="11dp" android:contentDescription="@null" android:src="@drawable/widget_preview_dot" android:tint="@color/wg_warning" />
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Nino B." android:textSize="14dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_status_pending" android:textSize="11dp" android:textColor="@color/wg_muted" android:maxLines="1" android:ellipsize="end" /></LinearLayout>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="₾149" android:textSize="14dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+</LinearLayout>
+<ImageView android:layout_width="match_parent" android:layout_height="1dp" android:contentDescription="@null" android:src="@color/wg_border" android:scaleType="fitXY" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+<ImageView android:layout_width="7dp" android:layout_height="7dp" android:layout_marginEnd="11dp" android:contentDescription="@null" android:src="@drawable/widget_preview_dot" android:tint="@color/wg_success" />
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Giorgi K." android:textSize="14dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_status_paid" android:textSize="11dp" android:textColor="@color/wg_muted" android:maxLines="1" android:ellipsize="end" /></LinearLayout>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="₾129" android:textSize="14dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+</LinearLayout>
+<ImageView android:layout_width="match_parent" android:layout_height="1dp" android:contentDescription="@null" android:src="@color/wg_border" android:scaleType="fitXY" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+<ImageView android:layout_width="7dp" android:layout_height="7dp" android:layout_marginEnd="11dp" android:contentDescription="@null" android:src="@drawable/widget_preview_dot" android:tint="@color/wg_primary" />
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ana M." android:textSize="14dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wg_status_shipped" android:textSize="11dp" android:textColor="@color/wg_muted" android:maxLines="1" android:ellipsize="end" /></LinearLayout>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="₾109" android:textSize="14dp" android:textColor="@color/wg_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+</LinearLayout>
+</LinearLayout>

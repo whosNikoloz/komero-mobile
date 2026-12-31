@@ -9,6 +9,8 @@ import io.flutter.plugin.common.MethodChannel
 class WidgetBridge(private val context: Context, messenger: BinaryMessenger) {
     init {
         MethodChannel(messenger, "komero/widgets").setMethodCallHandler(::handle)
+        // Signed in or not: the picker is open to anyone who has the app.
+        KomeroWidget.publishPreviews(context)
     }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {

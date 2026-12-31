@@ -49,8 +49,10 @@
 "Revenue, orders, stock and visitors. You choose which." = "შემოსავალი, შეკვეთები, მარაგი და ვიზიტორები. რა გამოჩნდეს, თქვენ ირჩევთ.";
 "Recent orders, orders to fulfil, stock running out or top products." = "ბოლო ან დასამუშავებელი შეკვეთები, ამოწურვადი მარაგი ან ტოპ პროდუქტები.";
 "Scanner, search, stock counts and more in one tap." = "სკანერი, ძიება, ინვენტარიზაცია და სხვა ერთი დაჭერით.";
-"Sign in to Komero" = "შედით Komero-ში";
-"You do not have access" = "ამისთვის უფლება არ გაქვთ";
+"Sign in to your store" = "შედით თქვენს მაღაზიაში";
+"Orders, stock and sales at a glance" = "შეკვეთები, მარაგი და გაყიდვები";
+"Sign in" = "შესვლა";
+"You do not have access" = "უფლება არ გაქვთ";
 "No connection" = "კავშირი არ არის";
 "Sales by day" = "გაყიდვები დღეების მიხედვით";
 "Nothing here" = "ჯერ არაფერია";

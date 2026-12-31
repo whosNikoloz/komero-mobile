@@ -15,10 +15,10 @@ import java.util.Calendar
 import java.util.Locale
 
 /** Why a widget has nothing to show. */
-enum class Problem(val text: Int, val icon: Int) {
-    SIGNED_OUT(R.string.wg_signed_out, R.drawable.wg_user_round),
+enum class Problem(val text: Int, val icon: Int, val button: Int? = null) {
+    SIGNED_OUT(R.string.wg_signed_out, R.drawable.wg_user_round, R.string.wg_sign_in),
     DENIED(R.string.wg_denied, R.drawable.wg_lock),
-    UNREACHABLE(R.string.wg_unreachable, R.drawable.wg_wifi_off),
+    UNREACHABLE(R.string.wg_unreachable, R.drawable.wg_wifi_off, R.string.wg_refresh),
 }
 
 class ApiFailure(val problem: Problem) : Exception()

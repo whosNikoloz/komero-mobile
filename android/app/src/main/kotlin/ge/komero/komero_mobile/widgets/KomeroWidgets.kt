@@ -119,13 +119,15 @@ abstract class KomeroWidget : AppWidgetProvider() {
                 if (prefs.getString("previews", null) == key) return@execute
 
                 val manager = AppWidgetManager.getInstance(context)
+                // About what the picker gives a widget four cells wide.
+                val width = (context.resources.configuration.smallestScreenWidthDp * 0.9f).coerceIn(280f, 480f)
                 // The system allows only a few of these an hour and says so
                 // with false; the next start tries again.
                 val done = all.map { type ->
                     runCatching {
                         val build = WidgetBuild(
-                            context, WidgetConfig(), type, 0, 360f,
-                            if (type == ShortcutsWidget::class.java) 95f else 200f,
+                            context, WidgetConfig(), type, 0, width,
+                            width * if (type == ShortcutsWidget::class.java) 0.26f else 0.56f,
                         )
                         type.getDeclaredConstructor().newInstance().sample(build)
                         manager.setWidgetPreview(
@@ -223,10 +225,7 @@ internal class WidgetBuild(
         }
         root.setOnClickPendingIntent(
             R.id.widget_refresh,
-            PendingIntent.getBroadcast(
-                base, id, KomeroWidget.intent(base, type, intArrayOf(id)),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            ),
+            refreshIntent(),
         )
 
         return REFRESH
@@ -253,26 +252,94 @@ internal class WidgetBuild(
         root.addView(R.id.widget_content, views)
     }
 
-    fun problem(problem: Problem) {
-        val text = context.getString(problem.text)
+    /** Asks for this widget's numbers again. */
+    private fun refreshIntent() = PendingIntent.getBroadcast(
+        base, id, KomeroWidget.intent(base, type, intArrayOf(id)),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
-        openOnTap("home")
-        piece(height, text) {
-            if (isStrip && width < 110) {
+    /**
+     * Nothing to show, and what to do about it. Drawn edge to edge, so the
+     * line can run off the side.
+     */
+    fun problem(problem: Problem) {
+        val signedOut = problem == Problem.SIGNED_OUT
+        val title = context.getString(problem.text)
+        val about = if (signedOut) context.getString(R.string.wg_signed_out_about) else ""
+        val button = problem.button?.let { context.getString(it) }
+        val w = width + pad * 2
+        val h = height + pad * 2
+        val edge = if (w < 110) 10f else 18f
+
+        root.setViewPadding(R.id.widget_root, 0, 0, 0, 0)
+        if (problem == Problem.UNREACHABLE) {
+            root.setOnClickPendingIntent(R.id.widget_root, refreshIntent())
+        } else {
+            openOnTap("home")
+        }
+
+        fun WidgetPainter.badge(left: Float, top: Float, size: Float) {
+            if (signedOut) return mark(left, top, size)
+
+            dot(left + size / 2, top + size / 2, size / 2, R.color.wg_tile)
+            icon(problem.icon, left + size * 0.25f, top + size * 0.25f, size * 0.5f, R.color.wg_primary)
+        }
+
+        piece(h, listOf(title, about).filter { it.isNotEmpty() }.joinToString(), width = w) {
+            when {
                 // No room for the words; they are still read out.
-                icon(problem.icon, width / 2 - 12, height / 2 - 12, 24f, R.color.wg_muted)
-            } else if (isStrip) {
-                icon(problem.icon, 0f, height / 2 - 9, 18f, R.color.wg_muted)
-                text(text, 26f, height / 2, width, 13f)
-            } else {
-                icon(problem.icon, width / 2 - 12, height / 2 - 26, 24f, R.color.wg_muted)
-                text(text, 0f, height / 2 + 14, width, 13f, align = Align.CENTER, least = 0.4f)
+                w < 110 -> badge(w / 2 - 20, h / 2 - 20, 40f)
+
+                h < 160 -> {
+                    val size = 36f
+                    val right = if (button != null && w >= 260) {
+                        w - edge - pill(button, edge, h / 2 - 17, w - edge, 34f, Align.END) - 10
+                    } else w - edge
+                    val left = edge + size + 10
+
+                    badge(edge, h / 2 - size / 2, size)
+                    if (about.isNotEmpty() && fits(about, right - left, 11.5f, 0.85f)) {
+                        text(title, left, h / 2 - 9, right, 14f, Weight.BOLD, least = 0.8f)
+                        text(about, left, h / 2 + 10, right, 11.5f, color = R.color.wg_muted, least = 0.85f)
+                    } else {
+                        text(title, left, h / 2, right, 14f, Weight.BOLD, least = 0.7f)
+                    }
+                }
+
+                else -> {
+                    val size = 38f
+                    var bottom = h - edge
+
+                    if (button != null) {
+                        pill(button, edge, bottom - 36, w - edge, 36f)
+                        bottom -= 36 + 12
+                    }
+                    if (about.isNotEmpty() && h >= 175 && fits(about, w - edge * 2, 12f, 0.85f)) {
+                        text(about, edge, bottom - 7, w - edge, 12f, color = R.color.wg_muted, least = 0.85f)
+                        bottom -= 14 + 4
+                    }
+                    val top = wrapped(title, edge, bottom, w - edge, if (w < 220) 16f else 19f, Weight.BOLD, R.color.wg_text)
+
+                    // Not a figure of anyone's store: a hint of what will be here.
+                    if (signedOut) {
+                        val tall = top - edge - size > 110
+
+                        faded(0.45f) {
+                            trend(
+                                HINT, if (tall) 0f else edge + size + 14,
+                                if (tall) edge + size + 12 else edge, w + 2, top - 6,
+                            )
+                        }
+                    }
+                    badge(edge, edge, size)
+                }
             }
         }
     }
 
     companion object {
         const val REFRESH = 24f
+        private val HINT = listOf(3.0, 5.0, 4.0, 7.0, 6.0, 8.5, 10.0)
     }
 }
 
@@ -357,7 +424,8 @@ class NumbersWidget : KomeroWidget() {
                 if (body > 90) figure(rest[0], 0f, width, body)
             }
 
-            body < 190 -> piece(body, spoken(config.metrics)) {
+            // Below 250 the rows of the tall layout leave the chart no room.
+            body < (if (chart) 250 else 190) -> piece(body, spoken(config.metrics)) {
                 val middle = if (chart) width * 0.56f else width * 0.44f
 
                 headline(if (body > 100) 6f else 0f, middle, if (body > 100) 30f else 26f)
